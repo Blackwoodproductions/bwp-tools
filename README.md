@@ -8,7 +8,7 @@ Blackwood Productions' Claude plugins. This public repo **is** the marketplace (
 | `seolocal` | `seolocal-db-queries`, `seolocal-admin` (create domain, add keywords, change package — SEO Local staff admins; via cade-mcp) | seolocal-app |
 | `ranking` | `ranking-db-queries` | ranking-service |
 | `hosted` | `overview`, `site`, `check`: onboard sites onto CADE's hosted renderer (create the connection, the rewrite or DNS change per host, the rewrite check that names who answered and the fix; via cade-mcp, creating a connection is for admins) | hosted renderer onboarding |
-| `manual` | `work-jobs`, `article`, `keywords`: work CADE manual-mode jobs with your own Claude (claim a job, write an article's keyword, brief, outline, metadata and draft from its packet, fix CADE's findings, research keywords; via cade-mcp) | manual-mode articles |
+| `manual` | `work-jobs`, `article`, `site-profile`, `keywords`, `faq`, `summary`, `feedtext`: work CADE manual-mode jobs with your own Claude (start and claim jobs, write each job type's stages from its packet, fix CADE's findings, research keywords; via cade-mcp) | manual-mode jobs |
 | `bwp-rw` | `execute_sql_{cade,seo,ranking}_rw`: **UPDATE** access to prod (SELECT + UPDATE only, never DELETE); `bwp_admins` only | only if you need to fix row state |
 | `bwp-core` | The shared connectors: **DBHub** (read-only SQL over prod) and **Logfire** | installed automatically with the three above |
 

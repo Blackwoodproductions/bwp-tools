@@ -44,7 +44,7 @@
     {
       "name": "manual",
       "source": "./plugins/manual",
-      "description": "Work CADE manual-mode jobs with your own Claude (work-jobs, article, keywords). Sign in with your company Google account."
+      "description": "Work CADE manual-mode jobs with your own Claude (work-jobs, article, site-profile, keywords, faq, summary, feedtext). Sign in with your company Google account."
     }
   ]
 }
