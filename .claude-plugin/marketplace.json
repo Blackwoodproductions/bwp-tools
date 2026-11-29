@@ -40,6 +40,11 @@
       "name": "hosted",
       "source": "./plugins/hosted",
       "description": "Onboard sites onto CADE's hosted renderer (overview, site setup per host, rewrite check). Sign in with your company Google account."
+    },
+    {
+      "name": "manual",
+      "source": "./plugins/manual",
+      "description": "Work CADE manual-mode jobs with your own Claude (work-jobs, article, keywords). Sign in with your company Google account."
     }
   ]
 }
