@@ -55,6 +55,6 @@ An article job has eight stages. You write five (`keyword`, `brief`, `outline`, 
 - Keep each section within 10% of its `word_count`, make its points, and answer its questions. Claim nothing the outline's points don't carry.
 - Links: only the section's outlined links, as `[anchor](url)`. The anchor must describe the linked page.
 - Include every disclaimer in `context.site.required_disclaimers` where a reader will see it.
-- Leave `faq`, `feedtext` and `summary` null: the packet doesn't say yet when a site wants them.
+- Leave `faq` and `summary` null: the packet doesn't say yet when a site wants them. Send no `feedtext` key: the group's topical index is a job of its own.
 
 After `draft` is approved, CADE runs `media`, `finish` and `publish`. A reviewer may still reopen one of your stages with a note, and that note comes first in the next packet.
