@@ -37,7 +37,7 @@ An article job has eight stages. You write five (`keyword`, `brief`, `outline`, 
 
 - `sections`: an introduction, the body sections, a conclusion. Each `id` is unique and short (`intro`, `cost`, `aftercare`); `level` is 2 or 3.
 - Every keyword-stage question appears, exactly as written there, in one section's `questions`.
-- `points`: one sentence each, with `basis` set to a source URL from the brief or a site page. The sources' summaries and keypoints, or the site's facts, must state every detail of the point. Drop any point they don't.
+- `points`: one sentence each, with `basis` set to a source URL from the brief or a site page. The check reads only the brief's source summaries and keypoints and `context.site.facts`, never a site page's text: a detail from a site page passes only when the facts state it too. Drop any point they don't fully state.
 - `links`: URLs from the brief's `sources` and `internal_links` only, each with the anchor you will write.
 - `title`: one line, containing every word of the keyword, and not a question.
 - `images`: exactly one per entry of `context.image_slots`, with `slot` copied from it. Give a `section_id` from the outline and a `prompt`, `alt` and `caption`.
@@ -52,7 +52,7 @@ An article job has eight stages. You write five (`keyword`, `brief`, `outline`, 
 
 - `sections`: one per outlined section, with the same `id`, in the same order.
 - `body` is Markdown, with no heading (CADE takes it from the outline) and no HTML.
-- Write each section to its `word_count`, make its points, and answer its questions.
+- Keep each section within 10% of its `word_count`, make its points, and answer its questions. Claim nothing the outline's points don't carry.
 - Links: only the section's outlined links, as `[anchor](url)`. The anchor must describe the linked page.
 - Include every disclaimer in `context.site.required_disclaimers` where a reader will see it.
 - Leave `faq`, `feedtext` and `summary` null: the packet doesn't say yet when a site wants them.
