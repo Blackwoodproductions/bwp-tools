@@ -1,6 +1,6 @@
 ---
 name: work-jobs
-description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release or skip. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext) and names the skill for each. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "release job {id}", "skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "redo the site profile for {domain}".
+description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext) and names the skill for each. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release job {id}", "skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
 ---
 
 # manual: work-jobs
@@ -51,13 +51,14 @@ Report one line per domain with its `outcome`:
 - `jobs_list()` lists the waiting jobs, the ones you may claim.
 - `jobs_list(mine=true)` lists your leases, and `jobs_list(state=null)` lists jobs in every state.
 - You can filter by `task_type`, `domain` or `stage`.
+- `job_get(job_id)` reads one job as CADE has it now: its `job_status`, open `stage`, lease, `auto_cancel_at`, and each stage's status, approval and last findings, without outputs.
 
-Show one table, overdue first (`scheduled_at` in the past): `id | type | domain | stage | scheduled_at | lease`.
+Show one table in the order CADE returns, which is the order `job_claim_next` takes jobs: pinned domains first, then site profile jobs, then the oldest due. Finished jobs come last, newest first. Columns: `id | type | domain | stage | job_status | scheduled_at | lease`. Mark a pinned domain (`pinned`) and an overdue job (`overdue`, more than a day past due).
 
 ## One job
 
-1. **Claim.** Use `job_claim(job_id)` for a named job, or `job_claim_next()` for the oldest one you may claim (site profile jobs come first). "No job is waiting" means nothing is left: say so and stop. A lease lasts 60 minutes, and claiming the same job again extends it. CADE refuses a claim with a 409:
-   - `claimed`: another seat holds the job until the time CADE names. Take another job.
+1. **Claim.** Use `job_claim(job_id)` for a named job, or `job_claim_next()` for the next one you may claim in CADE's order (pinned domains, then site profile jobs, then the oldest due). "No job is waiting" means nothing is left: say so and stop. A lease lasts 60 minutes, and claiming the same job again extends it. CADE refuses a claim with a 409:
+   - `claimed`: another seat holds the job until the time CADE names. Take another job. Only when the operator asks you to take this job over, call `job_claim(job_id, take_over=true)`. It works on a waiting job only and is for admins: cade-mcp refuses it from anyone else and sends nothing. CADE moves the lease to you for 60 minutes, keeps the findings and rounds, and refuses the other seat's next submission.
    - `not_waiting`: the job is in review, running on CADE's side, or finished. Take another job.
    - `site_profile_not_validated`: a person must validate the domain's site profile first. Every job but the site profile waits for that. Take another job and name this one in the report.
 2. **Read the packet** in this order:
@@ -74,19 +75,38 @@ Show one table, overdue first (`scheduled_at` in the past): `id | type | domain 
 | `fixing` | Fix every finding. Each one names its `check`, its `field` and the fix. Then submit the whole output again |
 | `auto_approved` | If `next_packet` is set, go back to step 2 with it. If it is `null`, CADE runs the next stage itself and the job is done for you |
 | `in_review` | A person reviews the stage and your lease is released. Stop this job |
-| `needs_person` | The stage's round cap is reached (3 by default). Stop and report the open findings |
+| `needs_person` | The stage's round cap is reached (3 by default). Stop. Report the open findings and the job's `auto_cancel_at` from `job_get`: CADE cancels the job on that date unless a person acts first |
+
+   If `job_submit` answers 409 `not_claimed`, your lease ran out or an admin took the job over. Call `job_claim(job_id)` once: if it succeeds, submit again; if it answers `claimed`, stop this job and report who holds it.
 
 5. **Stuck.** If you can't finish a stage (the site's facts are too thin, no usable source exists, the packet contradicts itself), call `job_release(job_id)` and say why. A finding that says "a person skips it" means the job's article, question or work group is gone: release the job and report it. `job_skip(job_id, reason)` cancels the job and refunds its quota, and it can't be undone. Skip only when the operator asks, or when the job can never be done, for example when its topic is one the site avoids.
+6. **Report** what CADE says, not what the session remembers: call `job_get(job_id)` and give its `job_status` and `stage`, with `auto_cancel_at` when it is set.
 
 ## A batch
 
 For "work 5 jobs" or "drain the queue", give each job a fresh context: in Claude Code, run each job in its own sub-agent, one `job_claim_next` and its stages per sub-agent. Elsewhere, work one job per conversation. A long conversation re-reads every earlier job on each call.
 
-Stop at the number asked for, or when nothing is waiting. Report one line per job (id, type, domain, the stage reached, the last status), then list every job that needs a person.
+Stop at the number asked for, or when nothing is waiting. Report one line per job from `job_get` (id, type, domain, stage, `job_status`), then list every job that needs a person with its `auto_cancel_at`.
+
+## Unattended runs
+
+A run is unattended when its prompt says "This is an unattended run". Nobody is there to answer, so:
+
+- Never ask a question. Where this skill says to ask the operator or get a yes, the answer is no.
+- Work one job per session: one `job_claim_next()`, then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session.
+- Never start, skip, force or take over a job. Those wait for a person.
+- When you are stuck (step 5), call `job_release(job_id)` and write one line saying why just above the `RESULT` line. `job_release` takes no reason, so that line is the only record of it.
+- Make the last line of your final message one of these, in plain text with no formatting:
+  - `RESULT job=<id> type=<task_type> domain=<domain> stage=<stage> status=<job_status>` once the job has left your hands, filled from a fresh `job_get(job_id)` (`-` when `stage` is null).
+  - `RESULT none` when `job_claim_next` answers "No job is waiting".
+  - `RESULT stop reason=identity` when cade-mcp refuses who you are: a "Pomerium identity" error, a request to sign in, a 401 or a 403. Stop at once.
+  - `RESULT stop reason=error` when a tool fails in a way you can't work around, such as CADE or cade-mcp not answering or a tool missing. Release a job you hold first.
+
+Setting up the runs (the loop, its permissions, reading the `RESULT` lines) is in [unattended.md](unattended.md), for operators. CADE never starts a run.
 
 ## Never
 
 - Submit for a job you haven't claimed, or keep working a job after `in_review` or `needs_person`.
 - Change a value CADE supplied: `context.fixed_keyword`, an image `slot`, a FAQ `question_id`, a candidate site's `url`.
 - Skip or release a job to make the queue look shorter.
-- Start jobs the operator didn't ask for.
+- Start jobs the operator didn't ask for, or take over a job the operator didn't name.
