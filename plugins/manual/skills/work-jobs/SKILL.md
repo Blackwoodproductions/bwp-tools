@@ -93,7 +93,7 @@ Stop at the number asked for, or when nothing is waiting. Report one line per jo
 A run is unattended when its prompt says "This is an unattended run". Nobody is there to answer, so:
 
 - Never ask a question. Where this skill says to ask the operator or get a yes, the answer is no.
-- Work one job per session: one `job_claim_next()`, then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session.
+- Work one job per session: one `job_claim_next()`, then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
 - Never start, skip, force or take over a job. Those wait for a person.
 - When you are stuck (step 5), call `job_release(job_id)` and write one line saying why just above the `RESULT` line. `job_release` takes no reason, so that line is the only record of it.
 - Make the last line of your final message one of these, in plain text with no formatting:

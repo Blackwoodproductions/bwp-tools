@@ -116,7 +116,8 @@ Each session's output, its `RESULT` line included, goes to its own log in `runs/
 A cloud scheduled task runs a prompt on a schedule on Anthropic's side. A run needs cade-mcp as a connector (the URL in this plugin's `.mcp.json`) and the `manual` plugin; how a cloud run gets both, and keeps the cade-mcp sign-in, is not verified yet.
 
 - Runs are capped per day. The reported caps (15 a day on Max, 25 on Team) are unofficial.
-- One job per run can't keep pace under such a cap, so a cloud run works a small batch, one sub-agent per job: "Work 5 manual-mode jobs, one sub-agent per job. This is an unattended run." Each sub-agent ends with its own `RESULT` line.
+- One job per run can't keep pace under such a cap, so a cloud run works a small batch, one sub-agent per job: "Work 5 manual-mode jobs, one sub-agent per job. This is an unattended run." The skill has the run give each sub-agent "This is an unattended run." too, so each one keeps the unattended rules and ends with its own `RESULT` line.
+- The loop's `--disallowedTools` doesn't reach a cloud run, so only the skill keeps `jobs_start` and `job_skip` out of it.
 
 ## Usage
 
