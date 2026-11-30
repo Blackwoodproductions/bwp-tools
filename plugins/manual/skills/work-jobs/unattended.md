@@ -39,7 +39,7 @@ released=
 while :; do
   n=$((n + 1))
   log="runs/$(date -u +%Y%m%dT%H%M%SZ)-$n.log"
-  timeout 3600 claude -p "Work the next manual-mode job. This is an unattended run." \
+  timeout 7200 claude -p "Work the next manual-mode job. This is an unattended run." \
     --permission-mode dontAsk --max-turns 80 \
     --allowedTools Skill WebSearch WebFetch \
       ${T}__jobs_list ${T}__job_get ${T}__job_claim ${T}__job_claim_next ${T}__job_submit ${T}__job_release \
@@ -86,7 +86,8 @@ done
 - **Allowed:** the `manual` skills, web search and fetch, and cade-mcp's job, site and keyword tools. `--permission-mode dontAsk` denies, without asking, any tool that neither this list nor your own settings allow, so a session never stalls on a prompt.
 - **Denied by name:** Bash, Edit, Write, `jobs_start` and `job_skip`. An allow rule in your own settings still counts under `dontAsk`, but a denial here wins over it.
 - **Take over:** permissions match a tool's name, not its arguments, so they can't keep `job_claim(take_over=true)` out. The skill forbids it in an unattended run, and cade-mcp refuses it from anyone who is not an admin.
-- **Limits:** `--max-turns 80` (an article took 44 turns in testing), and `timeout 3600` to match the 60-minute lease: a session still running after that has lost its job anyway.
+- **Limits:** `--max-turns 80` bounds a working session (an article took 44 turns and 8 minutes in testing). `timeout 7200` only ends a session that hangs. It is not the lease: a claim, and each submission that keeps the job (`fixing`, or `auto_approved` with the next stage to write), sets the lease to 60 minutes from then, so a session that keeps submitting can hold its job for more than an hour.
+- **Cut off mid-job:** the turn cap, the time limit or a usage limit can end a session in the middle of a job. It then writes no `RESULT` line and releases nothing, and the work it had not submitted is lost. Its job stays leased to your sign-in until the lease runs out, at most 60 minutes after its last claim or submission, and `job_claim_next` passes over it until then. The job then goes back to the queue, and whoever claims it next carries on from its last submission.
 
 ### What the loop does with each RESULT line
 
@@ -97,7 +98,7 @@ Each session's output, its `RESULT` line included, goes to its own log in `runs/
 | `RESULT job=… status=…` | Starts the next session at once |
 | `RESULT none` (nothing is waiting) | Sleeps 30 minutes. An idle check is a whole session on your subscription, and a job goes overdue only after a day |
 | `RESULT stop reason=identity` | Stops. Sign in again through `/mcp` and restart it |
-| `RESULT stop reason=error`, or no `RESULT` line (turn cap, timeout, a usage limit) | Waits 15 minutes and tries again; stops after three in a row |
+| `RESULT stop reason=error`, or no `RESULT` line (turn cap, time limit, a usage limit) | Waits 15 minutes and tries again; stops after three in a row |
 | The same job released twice in a row (`status=open` or `status=fixing`) | Stops. A released job goes back to the head of the queue, so that job needs a person |
 
 `status` is CADE's own word for the job once the session is done with it:
