@@ -53,7 +53,7 @@ while :; do
       failed=0
       sleep 1800 ;;
     "RESULT stop reason=identity")
-      echo "cade-mcp refused the sign-in: start claude here, run /mcp, sign in again, then restart" >&2
+      echo "the cade-mcp sign-in lapsed, or cade-mcp can't be reached: start claude here, run /mcp, sign in again if it asks, then restart" >&2
       exit 1 ;;
     "RESULT job="*)
       failed=0
@@ -97,7 +97,7 @@ Each session's output, its `RESULT` line included, goes to its own log in `runs/
 |---|---|
 | `RESULT job=… status=…` | Starts the next session at once |
 | `RESULT none` (nothing is waiting) | Sleeps 30 minutes. An idle check is a whole session on your subscription, and a job goes overdue only after a day |
-| `RESULT stop reason=identity` | Stops. Sign in again through `/mcp` and restart it |
+| `RESULT stop reason=identity` (the cade-mcp sign-in lapsed or was refused; a session sees a cade-mcp it can't reach the same way) | Stops. Check it with `/mcp`, sign in again if it asks, and restart the loop |
 | `RESULT stop reason=error`, or no `RESULT` line (turn cap, time limit, a usage limit) | Waits 15 minutes and tries again; stops after three in a row |
 | The same job released twice in a row (`status=open` or `status=fixing`) | Stops. A released job goes back to the head of the queue, so that job needs a person |
 

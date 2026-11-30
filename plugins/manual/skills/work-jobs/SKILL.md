@@ -5,7 +5,7 @@ description: Work CADE manual-mode jobs through the cade-mcp job tools - start j
 
 # manual: work-jobs
 
-A manual-mode job is a CADE task whose agent stages your agent writes instead of CADE's pipeline. CADE keeps the job, runs the checks and holds the review; you work it through cade-mcp. If any tool fails with "Pomerium identity", tell the operator to reconnect the cade-mcp connector (Settings → Connectors) and stop.
+A manual-mode job is a CADE task whose agent stages your agent writes instead of CADE's pipeline. CADE keeps the job, runs the checks and holds the review; you work it through cade-mcp. If any tool fails with "Pomerium identity", or cade-mcp's job tools are missing because it is waiting for a sign-in (the session lists it as needing authentication, or offers only its `authenticate` tool), tell the operator to sign in to cade-mcp again (`/mcp` in Claude Code, Settings → Connectors on claude.ai) and stop.
 
 ## Job types
 
@@ -99,8 +99,8 @@ A run is unattended when its prompt says "This is an unattended run". Nobody is 
 - Make the last line of your final message one of these, in plain text with no formatting:
   - `RESULT job=<id> type=<task_type> domain=<domain> stage=<stage> status=<job_status>` once the job has left your hands, filled from a fresh `job_get(job_id)` (`-` when `stage` is null).
   - `RESULT none` when `job_claim_next` answers "No job is waiting".
-  - `RESULT stop reason=identity` when cade-mcp refuses who you are: a "Pomerium identity" error, a request to sign in, a 401 or a 403. Stop at once.
-  - `RESULT stop reason=error` when a tool fails in a way you can't work around, such as CADE or cade-mcp not answering or a tool missing. Release a job you hold first.
+  - `RESULT stop reason=identity` when cade-mcp doesn't let you in: a "Pomerium identity" error, a request to sign in, a 401 or a 403, or its job tools missing because it is waiting for a sign-in (the session lists it as needing authentication, or offers only its `authenticate` tool). A lapsed sign-in shows up that way, and so can a cade-mcp that can't be reached; count it as identity, not error. Don't try to sign in. Stop at once.
+  - `RESULT stop reason=error` when a tool fails in a way you can't work around: a CADE or cade-mcp call that times out or fails on the server's side, or one job tool missing while the others are there. Release a job you hold first.
 
 Setting up the runs (the loop, its permissions, reading the `RESULT` lines) is in [unattended.md](unattended.md), for operators. CADE never starts a run.
 
