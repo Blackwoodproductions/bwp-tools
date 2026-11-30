@@ -82,7 +82,8 @@ Credentials are encrypted at both the connection and profile level.
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| **pages** | One row per crawled page. | `id`, `domain_id` (FK), `url`, `title`, `html`, `markdown`, `crawled_at`, `status_code`, `importance_score` (indexed). Composite index on (domain_id, importance_score). |
+| **pages** | One row per crawled page; a recrawl deletes and re-inserts the row, so `id` changes. | `id`, `domain_id` (FK), `url`, `title`, `html`, `markdown`, `crawled_at`, `status_code` (first response of a redirect chain), `importance_score` (indexed). Audit evidence, NULL on rows no crawl since 2026-11-30 fetched: `head_html` (text), `structured_data` (JSONB list of JSON-LD blocks), `response_headers` (JSONB, **lowercased keys**, only x-robots-tag, content-type, link, cache-control, last-modified, content-language), `final_url`, `final_status_code` (last response of the chain), `processing_error` (text; set when CADE failed to process the page, as opposed to the site answering 500). Composite index on (domain_id, importance_score). |
+| **page_links** | One link found on a crawled page. Keyed on URLs, not page ids; only the latest crawl of a source page is kept. | `id`, `domain_id` (FK, CASCADE), `source_url`, `target_url`, `target_url_normalized` (nullable), `link_type` (`internal` = the page's own host, `external`), `nofollow`, `sponsored`, `ugc`, `anchor_text`, `target_status` (nothing writes it yet; always NULL). Indexes: (domain_id, source_url), (domain_id, target_url_normalized). |
 | **content_chunks** | Text chunk from a page for semantic search / RAG. | `id`, `page_id` (FK), `content`, `title`, `summary`, `sequence_number`, `embedding` (Vector 1536, nullable). Composite index on (page_id, sequence_number). |
 | **content_chunk_meta** | Chunk provenance. | `id`, `chunk_id` (FK), `source`, `chunk_size`, `crawled_at`, `url_path`. Composite indexes on (chunk_id, chunk_size), (chunk_id, source). |
 
@@ -131,6 +132,25 @@ Tables in this section live in the **`cade_scheduling` schema**, not `public`. A
 | Table | Purpose | Key columns |
 |---|---|---|
 | **domain_knowledge_base_processes** | Knowledge-base pipeline (separate from content generation). | `id`, `domain_id` (FK, nullable), `acg_process_id` (FK, nullable), `process_type` (indexed, default `KnowledgeBaseProcessType.NEW`), `stage` (indexed, default `KnowledgeBaseProcessStage.PENDING`) |
+
+---
+
+## 13. SEO audit
+
+An audit runs after each crawl (live since 2026-11-30), or when staff queue one. Each run is written once, when it finishes.
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| **audit_runs** | One audit of one domain. Index on (domain_id, finished_at). | `id`, `domain_id` (FK, CASCADE), `trigger` (`crawl` / `staff`), `catalog_version`, `started_at`, `finished_at` (timestamptz), `pages_checked`, `crawled_at` (**plain timestamp**, no time zone: the newest page fetch the run read), `score` (int, NULL when no package could be measured), `scorecard` (JSONB list, one entry per package: score, passed, warned, failed, not_measured) |
+| **audit_findings** | One check that did not pass on one run. Unique on (run_id, check_id). **Passed checks have no row.** | `id`, `run_id` (FK → audit_runs, CASCADE), `check_id` (e.g. `1.20`), `package`, `stage`, `result` (`fail` / `warn` / `not_measured`), `severity`, `effort`, `judgement` (bool, model-judged check), `pages` (JSONB array of `{url, detail}`, **capped at 50**), `page_count` (the full total), `reason` (text, set only for `not_measured`) |
+
+Latest run per domain:
+
+```sql
+SELECT DISTINCT ON (r.domain_id) d.domain, r.trigger, r.finished_at, r.score, r.pages_checked
+FROM audit_runs r JOIN domains d ON d.id = r.domain_id
+ORDER BY r.domain_id, r.finished_at DESC;
+```
 
 ---
 
