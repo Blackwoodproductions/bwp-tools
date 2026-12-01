@@ -2,15 +2,7 @@
 
 An unattended run works manual-mode jobs with nobody watching. Your own Claude, on your own subscription, claims the next job, works its stages, reports one `RESULT` line and stops. CADE never starts a run and never holds your Claude sign-in: the run lives in your Claude account and on your machine.
 
-Two ways to run one:
-
-| | A loop on an always-on machine | Cloud scheduled tasks |
-|---|---|---|
-| How | A shell loop runs `claude -p`, one session per job | A scheduled run in your Claude account, on Anthropic's side |
-| Limit | Your plan's usage limits | Your plan's usage limits, plus a daily cap on runs |
-| Tried | Single sessions with these flags, in testing | Not yet |
-
-Use the loop. Which one a seat uses for good is not settled: that waits on a full-day trial of one seat and on the choice of plan.
+Unattended runs live on a machine that stays on: a shell loop runs `claude -p`, one session per job, within your plan's usage limits. Its flags were tried on single sessions in testing. Cloud scheduled tasks are not supported (see [below](#cloud-scheduled-tasks)).
 
 ## The loop
 
@@ -113,11 +105,11 @@ Each session's output, its `RESULT` line included, goes to its own log in `runs/
 
 ## Cloud scheduled tasks
 
-A cloud scheduled task runs a prompt on a schedule on Anthropic's side. A run needs cade-mcp as a connector (the URL in this plugin's `.mcp.json`) and the `manual` plugin; how a cloud run gets both, and keeps the cade-mcp sign-in, is not verified yet.
+Not supported: don't schedule manual-mode jobs as a cloud scheduled task, and run the loop above on a machine that stays on instead. A cloud scheduled task runs a prompt on Anthropic's side, and it doesn't fit these runs:
 
-- Runs are capped per day. The reported caps (15 a day on Max, 25 on Team) are unofficial.
-- One job per run can't keep pace under such a cap, so a cloud run works a small batch, one sub-agent per job: "Work 5 manual-mode jobs, one sub-agent per job. This is an unattended run." The skill has the run give each sub-agent "This is an unattended run." too, so each one keeps the unattended rules and ends with its own `RESULT` line.
-- The loop's `--disallowedTools` doesn't reach a cloud run, so only the skill keeps `jobs_start` and `job_skip` out of it.
+- A run would need cade-mcp as a connector and the `manual` plugin, and would have to keep the cade-mcp sign-in. None of that has been tried.
+- Runs are capped per day (reported, unofficially, at 15 a day on Max and 25 on Team), so one job per run can't keep pace.
+- The loop's `--disallowedTools` doesn't reach a cloud run, so only the skill would keep `jobs_start` and `job_skip` out of it.
 
 ## Usage
 
