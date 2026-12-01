@@ -77,7 +77,7 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 | `in_review` | A person reviews the stage and your lease is released. Stop this job |
 | `needs_person` | The stage's round cap is reached (3 by default). Stop. Report the open findings and the job's `auto_cancel_at` from `job_get`: CADE cancels the job on that date unless a person acts first |
 
-   If `job_submit` answers 409 `not_claimed`, your lease ran out or an admin took the job over. Call `job_claim(job_id)` once: if it succeeds, submit again; if it answers `claimed`, stop this job and report who holds it.
+   If `job_submit` answers 409 `not_claimed`, your lease ran out or an admin took the job over. Call `job_claim(job_id)` once: if it succeeds, submit again; if it answers `claimed`, stop this job and report that another seat holds it until the time CADE gives. The refusal never names that seat: `claimed_by` in `job_get(job_id)` does.
 
 5. **Stuck.** If you can't finish a stage (the site's facts are too thin, no usable source exists, the packet contradicts itself), call `job_release(job_id)` and say why. A finding that says "a person skips it" means the job's article, question or work group is gone: release the job and report it. `job_skip(job_id, reason)` cancels the job and refunds its quota, and it can't be undone. Skip only when the operator asks, or when the job can never be done, for example when its topic is one the site avoids.
 6. **Report** what CADE says, not what the session remembers: call `job_get(job_id)` and give its `job_status` and `stage`, with `auto_cancel_at` when it is set.
