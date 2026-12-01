@@ -8,6 +8,7 @@ Blackwood Productions' Claude plugins. This public repo **is** the marketplace (
 | `seolocal` | `seolocal-db-queries`, `seolocal-admin` (create domain, add keywords, change package — SEO Local staff admins; via cade-mcp) | seolocal-app |
 | `ranking` | `ranking-db-queries` | ranking-service |
 | `hosted` | `overview`, `site`, `check`: onboard sites onto CADE's hosted renderer (create the connection, the rewrite or DNS change per host, the rewrite check that names who answered and the fix; via cade-mcp, creating a connection is for admins) | hosted renderer onboarding |
+| `manual` | `work-jobs`, `article`, `site-profile`, `keywords`, `faq`, `summary`, `feedtext`: work CADE manual-mode jobs with your own Claude (start and claim jobs, write each job type's stages from its packet, fix CADE's findings, research keywords, run jobs unattended in a `claude -p` loop, see [unattended runs](plugins/manual/skills/work-jobs/unattended.md); via cade-mcp) | manual-mode jobs |
 | `bwp-rw` | `execute_sql_{cade,seo,ranking}_rw`: **UPDATE** access to prod (SELECT + UPDATE only, never DELETE); `bwp_admins` only | only if you need to fix row state |
 | `bwp-core` | The shared connectors: **DBHub** (read-only SQL over prod) and **Logfire** | installed automatically with the three above |
 
@@ -79,6 +80,7 @@ Customize → Plugins → **Add marketplace** → `Blackwoodproductions/bwp-tool
 | `*-db-queries` skills (read) + Logfire | ✅ | ✅ |
 | `cade:related-domains` (sign in to cade-mcp when asked) | ✅ | ✅ |
 | `cade:content`, `cade:jobs` (sign in to cade-mcp when asked) | ✅ | ✅ |
+| `manual` skills (sign in to cade-mcp when asked; batches run one sub-agent per job, and unattended loops run, in Claude Code only) | ✅ | ✅ |
 | `cade-task-failure-auditor` agent | ✅ | Cowork only |
 | `bwp-rw` (UPDATE, `bwp_admins` only) | ✅ | ✅ |
 | cade script skills (§2) | ✅ | ✗ |
@@ -100,7 +102,7 @@ A plugin or connector you add from your own Customize page is **individual**: on
 
 **Owner, once:**
 
-1. Org admin settings → plugins: add the marketplace `Blackwoodproductions/bwp-tools`, then enable `bwp-core`, `cade`, `seolocal`, `ranking` and `wp-migration` for the org. `bwp-rw` is safe to enable too: anyone not on `bwp_admins` gets 403.
+1. Org admin settings → plugins: add the marketplace `Blackwoodproductions/bwp-tools`, then enable `bwp-core`, `cade`, `seolocal`, `ranking`, `wp-migration` and `manual` for the org. `bwp-rw` is safe to enable too: anyone not on `bwp_admins` gets 403.
 2. Org admin settings → connectors: if members need these outside the plugins, add them as custom connectors:
    - `https://dbhub.imagehosting.space/mcp` (DBHub)
    - `https://logfire-us.pydantic.dev/mcp` (Logfire)
@@ -109,7 +111,7 @@ A plugin or connector you add from your own Customize page is **individual**: on
    ```json
    {
      "extraKnownMarketplaces": { "bwp-tools": { "source": { "source": "github", "repo": "Blackwoodproductions/bwp-tools" } } },
-     "enabledPlugins": { "bwp-core@bwp-tools": true, "cade@bwp-tools": true, "seolocal@bwp-tools": true, "ranking@bwp-tools": true, "wp-migration@bwp-tools": true }
+     "enabledPlugins": { "bwp-core@bwp-tools": true, "cade@bwp-tools": true, "seolocal@bwp-tools": true, "ranking@bwp-tools": true, "wp-migration@bwp-tools": true, "manual@bwp-tools": true }
    }
    ```
 4. Remove your personal installs of the same plugins and connectors so you don't end up with two copies.
