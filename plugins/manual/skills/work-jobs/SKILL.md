@@ -94,13 +94,17 @@ When a job leaves your hands, you can wait for it in the background and carry on
 
 Anywhere else (Claude desktop chat, claude.ai), stop there and tell the operator to come back with "pick up job {id}".
 
-**Start.** Call `job_get(job_id)`, put its `watch.url` and `watch.token` into this script, run it with Bash and `run_in_background: true`, say in one line what you are watching, and end your turn. It checks the job every 15 seconds and exits on the first change that needs you. A failed check, a 5xx or a 429 just tries again.
+**Start.** Call `job_get(job_id)`, put its `watch.url` and `watch.token` into this script, run it with Bash and `run_in_background: true`, say in one line what you are watching, and end your turn. It checks the job every 15 seconds and exits on the first change that needs you. A 5xx or a 429 just tries again, and so does a check that can't connect, up to 40 in a row (about 10 minutes).
 
 ```sh
-u='<watch.url>'; t='<watch.token>'
+u='<watch.url>'; t='<watch.token>'; n=0
 while :; do
   r=$(curl -s -m 10 -w ' http=%{http_code}' -H "X-Job-Watch: $t" "$u")
-  case "$r" in *'"turn":"agent"'*|*'"turn":"ended"'*|*http=401|*http=404) echo "$r"; exit 0;; esac
+  case "$r" in
+    *'"turn":"agent"'*|*'"turn":"ended"'*|*http=401|*http=404) echo "$r"; exit 0;;
+    *http=000) n=$((n+1)); [ "$n" -ge 40 ] && { echo "unreachable $r"; exit 0; };;
+    *) n=0;;
+  esac
   sleep 15
 done
 ```
@@ -115,6 +119,7 @@ Run one watcher per job, in one session. Never poll `job_get` yourself.
 | `"turn":"ended"` | Report its `job_status`, and its `published_url` once published. Stop |
 | `http=401` | The token's 24 hours are up. Call `job_get(job_id)` and start a new watcher |
 | `http=404` | The job is gone. Report it and stop |
+| Starts with `unreachable` | The watcher couldn't reach the job for about 10 minutes (no network from this session, or a sandbox that blocks it). Tell the operator the job can't be watched from here, and stop as you would without a watcher: they come back with "pick up job {id}" |
 
 **Stop** the watcher's background task when the operator says stop. It also ends with the conversation.
 
