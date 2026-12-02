@@ -11,7 +11,7 @@ A manual-mode job is a CADE task whose agent stages your agent writes instead of
 
 | `task_type` | Stages you write | Skill | After your stages |
 |---|---|---|---|
-| `article` | `keyword`, `brief`, `outline`, `metadata`, `draft` | `manual:article` | CADE runs `media`, `finish`, `publish` |
+| `article` | `keyword`, `brief`, `outline`, `metadata`, `draft`, then `repair` when the fact check rejects a rewrite | `manual:article` | CADE runs `media` and `rewrite` after `draft`, then `finish` and `publish` |
 | `categorization` (the site profile) | `location`, `business_profile`, `categories`, `services`, `brand_voice`, `compliance` | `manual:site-profile` | CADE assembles `profile`; a person always approves it |
 | `keyword_discovery` | `peers`, `keywords` | `manual:keywords` | CADE stores the topics as candidates |
 | `faq` | `answers` | `manual:faq` | CADE publishes the answer |
