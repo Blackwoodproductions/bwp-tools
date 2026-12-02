@@ -1,6 +1,6 @@
 ---
 name: work-jobs
-description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext) and names the skill for each. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release job {id}", "skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
+description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext) and names the skill for each. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release job {id}", "skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
 ---
 
 # manual: work-jobs
@@ -73,18 +73,56 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 | `status` | Do |
 |---|---|
 | `fixing` | Fix every finding. Each one names its `check`, its `field` and the fix. Then submit the whole output again |
-| `auto_approved` | If `next_packet` is set, go back to step 2 with it. If it is `null`, CADE runs the next stage itself and the job is done for you |
-| `in_review` | A person reviews the stage and your lease is released. Stop this job |
-| `needs_person` | The stage's round cap is reached (3 by default). Stop. Report the open findings and the job's `auto_cancel_at` from `job_get`: CADE cancels the job on that date unless a person acts first |
+| `auto_approved` | If `next_packet` is set, go back to step 2 with it. If it is `null`, CADE runs the next stage itself: watch the job (see "Waiting for the person"), or where you can't, the job is done for you |
+| `in_review` | A person reviews the stage and your lease is released. Watch the job, or where you can't, stop this job |
+| `needs_person` | The stage's round cap is reached (3 by default). Report the open findings and the job's `auto_cancel_at` from `job_get`: CADE cancels the job on that date unless a person acts first. Then watch the job, or where you can't, stop |
 
    If `job_submit` answers 409 `not_claimed`, your lease ran out or an admin took the job over. Call `job_claim(job_id)` once: if it succeeds, submit again; if it answers `claimed`, stop this job and report that another seat holds it until the time CADE gives. The refusal never names that seat: `claimed_by` in `job_get(job_id)` does.
 
 5. **Stuck.** If you can't finish a stage (the site's facts are too thin, no usable source exists, the packet contradicts itself), call `job_release(job_id)` and say why. A finding that says "a person skips it" means the job's article, question or work group is gone: release the job and report it. `job_skip(job_id, reason)` cancels the job and refunds its quota, and it can't be undone. Skip only when the operator asks, or when the job can never be done, for example when its topic is one the site avoids.
 6. **Report** what CADE says, not what the session remembers: call `job_get(job_id)` and give its `job_status` and `stage`, with `auto_cancel_at` when it is set.
 
+## Waiting for the person
+
+When a job leaves your hands, you can wait for it in the background and carry on as soon as it comes back, until it ends.
+
+**When.** Only in an attended session that can run a shell command in the background (Bash with `run_in_background`, as in Claude Code), never in an unattended run or a batch. Start a watcher after:
+
+- `in_review`;
+- `needs_person`;
+- `auto_approved` with `next_packet` `null`, while CADE runs its own stages.
+
+Anywhere else (Claude desktop chat, claude.ai), stop there and tell the operator to come back with "pick up job {id}".
+
+**Start.** Call `job_get(job_id)`, put its `watch.url` and `watch.token` into this script, run it with Bash and `run_in_background: true`, say in one line what you are watching, and end your turn. It checks the job every 15 seconds and exits on the first change that needs you. A failed check, a 5xx or a 429 just tries again.
+
+```sh
+u='<watch.url>'; t='<watch.token>'
+while :; do
+  r=$(curl -s -m 10 -w ' http=%{http_code}' -H "X-Job-Watch: $t" "$u")
+  case "$r" in *'"turn":"agent"'*|*'"turn":"ended"'*|*http=401|*http=404) echo "$r"; exit 0;; esac
+  sleep 15
+done
+```
+
+Run one watcher per job, in one session. Never poll `job_get` yourself.
+
+**When it wakes you,** act on the line it printed:
+
+| The line has | Do |
+|---|---|
+| `"turn":"agent"` | The job is yours again: a stage was approved and the next one is yours, or a reviewer left a note (`note_waiting` is true). Call `job_claim(job_id)` and go on from step 2 of "One job", notes first. If the claim answers 409 `claimed`, another seat holds the job: start a new watcher and say so |
+| `"turn":"ended"` | Report its `job_status`, and its `published_url` once published. Stop |
+| `http=401` | The token's 24 hours are up. Call `job_get(job_id)` and start a new watcher |
+| `http=404` | The job is gone. Report it and stop |
+
+**Stop** the watcher's background task when the operator says stop. It also ends with the conversation.
+
 ## A batch
 
 For "work 5 jobs" or "drain the queue", give each job a fresh context: in Claude Code, run each job in its own sub-agent, one `job_claim_next` and its stages per sub-agent. Elsewhere, work one job per conversation. A long conversation re-reads every earlier job on each call.
+
+A batch never watches. Give each sub-agent "Work the next manual-mode job. This is one job of a batch: don't watch it." so it ends where its job leaves its hands.
 
 Stop at the number asked for, or when nothing is waiting. Report one line per job from `job_get` (id, type, domain, stage, `job_status`), then list every job that needs a person with its `auto_cancel_at`.
 
@@ -95,6 +133,7 @@ A run is unattended when its prompt says "This is an unattended run". Nobody is 
 - Never ask a question. Where this skill says to ask the operator or get a yes, the answer is no.
 - Work one job per session: one `job_claim_next()`, then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
 - Never start, skip, force or take over a job. Those wait for a person.
+- Never watch a job. When it leaves your hands, write the `RESULT` line and end: a later session claims it once it is back in the queue.
 - When you are stuck (step 5), call `job_release(job_id)` and write one line saying why just above the `RESULT` line. `job_release` takes no reason, so that line is the only record of it.
 - Make the last line of your final message one of these, in plain text with no formatting:
   - `RESULT job=<id> type=<task_type> domain=<domain> stage=<stage> status=<job_status>` once the job has left your hands, filled from a fresh `job_get(job_id)` (`-` when `stage` is null).
@@ -106,7 +145,8 @@ Setting up the runs (the loop, its permissions, reading the `RESULT` lines) is i
 
 ## Never
 
-- Submit for a job you haven't claimed, or keep working a job after `in_review` or `needs_person`.
+- Submit for a job you haven't claimed, or work a job after `in_review` or `needs_person` before it comes back to you: its watcher wakes you with `"turn":"agent"`, or the operator says "pick up job {id}".
+- Poll `job_get` in a loop, run two watchers on one job, or watch in an unattended run or a batch.
 - Change a value CADE supplied: `context.fixed_keyword`, an image `slot`, a FAQ `question_id`, a candidate site's `url`.
 - Skip or release a job to make the queue look shorter.
 - Start jobs the operator didn't ask for, or take over a job the operator didn't name.
