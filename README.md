@@ -80,7 +80,7 @@ Customize → Plugins → **Add marketplace** → `Blackwoodproductions/bwp-tool
 | `*-db-queries` skills (read) + Logfire | ✅ | ✅ |
 | `cade:related-domains` (sign in to cade-mcp when asked) | ✅ | ✅ |
 | `cade:content`, `cade:jobs` (sign in to cade-mcp when asked) | ✅ | ✅ |
-| `manual` skills (sign in to cade-mcp when asked; batches run one sub-agent per job, and unattended loops run, in Claude Code only) | ✅ | ✅ |
+| `manual` skills (sign in to cade-mcp when asked; batches run one sub-agent per job, unattended loops run, and a job that waits for a person is watched in the background, in Claude Code only) | ✅ | ✅ |
 | `cade-task-failure-auditor` agent | ✅ | Cowork only |
 | `bwp-rw` (UPDATE, `bwp_admins` only) | ✅ | ✅ |
 | cade script skills (§2) | ✅ | ✗ |
