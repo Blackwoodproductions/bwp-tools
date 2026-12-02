@@ -57,7 +57,7 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 
 ## One job
 
-1. **Claim.** Use `job_claim(job_id)` for a named job, or `job_claim_next()` for the next one you may claim in CADE's order (pinned domains, then site profile jobs, then the oldest due). "No job is waiting" means nothing is left: say so and stop. A lease lasts 60 minutes, and claiming the same job again extends it. CADE refuses a claim with a 409:
+1. **Claim.** Use `job_claim(job_id)` for a named job, or `job_claim_next()` for the next one you may claim in CADE's order (pinned domains, then site profile jobs, then the oldest due). "No job is waiting" means nothing is left: say so and stop. A lease lasts 60 minutes, and claiming the same job again extends it. CADE refuses a claim with a 409; this list is for a claim made before you hold a job, and after a watcher's wake its table (see "Waiting for the person") says what to do instead:
    - `claimed`: another seat holds the job until the time CADE names. Take another job. Only when the operator asks you to take this job over, call `job_claim(job_id, take_over=true)`. It works on a waiting job only and is for admins: cade-mcp refuses it from anyone else and sends nothing. CADE moves the lease to you for 60 minutes, keeps the findings and rounds, and refuses the other seat's next submission.
    - `not_waiting`: the job is in review, running on CADE's side, or finished. Take another job.
    - `site_profile_not_validated`: a person must validate the domain's site profile first. Every job but the site profile waits for that. Take another job and name this one in the report.
@@ -94,32 +94,34 @@ When a job leaves your hands, you can wait for it in the background and carry on
 
 Anywhere else (Claude desktop chat, claude.ai), stop there and tell the operator to come back with "pick up job {id}".
 
-**Start.** Call `job_get(job_id)`, put its `watch.url` and `watch.token` into this script, run it with Bash and `run_in_background: true`, say in one line what you are watching, and end your turn. It checks the job every 15 seconds and exits on the first change that needs you. A 5xx or a 429 just tries again, and so does a check that can't connect, up to 40 in a row (about 10 minutes).
+**Start.** Call `job_get(job_id)`. If it has no `watch`, stop as you would without a watcher. Otherwise put its `watch.url` and `watch.token` into this script, run it with Bash and `run_in_background: true`, and end your turn after one line that says what you are watching and asks the operator not to pick this job up in another session meanwhile. The script checks the job every 15 seconds and exits on the first change that needs you. A 429 just tries again. Any other 4xx ends it at once. A check with no usable answer (no connection, a 5xx, a page that isn't CADE's answer, no curl) tries again, up to 40 in a row (10 to 17 minutes), then ends it with `unreachable`.
 
 ```sh
 u='<watch.url>'; t='<watch.token>'; n=0
 while :; do
   r=$(curl -s -m 10 -w ' http=%{http_code}' -H "X-Job-Watch: $t" "$u")
   case "$r" in
-    *'"turn":"agent"'*|*'"turn":"ended"'*|*http=401|*http=404) echo "$r"; exit 0;;
-    *http=000) n=$((n+1)); [ "$n" -ge 40 ] && { echo "unreachable $r"; exit 0; };;
-    *) n=0;;
+    *'"turn":"agent"'*|*'"turn":"ended"'*) printf '%s\n' "$r"; exit 0;;
+    *'"success":true'*|*http=429) n=0;;
+    *http=4[0-9][0-9]) printf '%s\n' "$r"; exit 0;;
+    *) n=$((n+1)); [ "$n" -ge 40 ] && { printf 'unreachable %s\n' "$r"; exit 0; };;
   esac
   sleep 15
 done
 ```
 
-Run one watcher per job, in one session. Never poll `job_get` yourself.
+Run one watcher per job, in one session. Before you start one, or claim the job for any reason but a watcher's wake (the operator says "pick up job {id}", say), stop any watcher still running for that job. Never poll `job_get` yourself.
 
 **When it wakes you,** act on the line it printed:
 
 | The line has | Do |
 |---|---|
-| `"turn":"agent"` | The job is yours again: a stage was approved and the next one is yours, or a reviewer left a note (`note_waiting` is true). Call `job_claim(job_id)` and go on from step 2 of "One job", notes first. If the claim answers 409 `claimed`, another seat holds the job: start a new watcher and say so |
+| `"turn":"agent"` | The job is yours again: a stage was approved and the next one is yours, or a reviewer left a note (`note_waiting` is true). Call `job_claim(job_id)` and go on from step 2 of "One job", notes first. If the claim answers 409 `claimed`, another seat holds the job: start a new watcher and say so. Any other refusal (`not_waiting`, `site_profile_not_validated`): report it and stop. Never take another job from a wake |
 | `"turn":"ended"` | Report its `job_status`, and its `published_url` once published. Stop |
-| `http=401` | The token's 24 hours are up. Call `job_get(job_id)` and start a new watcher |
+| `http=401` | The token's 24 hours are up. Call `job_get(job_id)` once and start a new watcher. If that one also ends with `http=401` straight away, report it and stop |
 | `http=404` | The job is gone. Report it and stop |
-| Starts with `unreachable` | The watcher couldn't reach the job for about 10 minutes (no network from this session, or a sandbox that blocks it). Tell the operator the job can't be watched from here, and stop as you would without a watcher: they come back with "pick up job {id}" |
+| Any other `http=4xx` | The watch was refused, for example by a firewall. Tell the operator, and stop as you would without a watcher: they come back with "pick up job {id}" |
+| Starts with `unreachable` | The watcher got no usable answer for 10 to 17 minutes: no network from this session, a sandbox that blocks it, server errors, or no curl. Tell the operator the job can't be watched from here, and stop as you would without a watcher: they come back with "pick up job {id}" |
 
 **Stop** the watcher's background task when the operator says stop. It also ends with the conversation.
 
