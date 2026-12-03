@@ -1,11 +1,11 @@
 ---
 name: manage
-description: Manage a CADE domain's WordPress site through its stored connection - read and change posts, pages, media (with image, PDF and video uploads), menus, categories, comments, widgets, templates and settings, and where the site's access level allows it, users, plugins and themes. Reads are open to every operator; writes are for cade-mcp admins and are shown to the person and sent only after their yes. Use for "edit the about page on {domain}", "add a link to the menu on {domain}", "change the site title", "which plugins are active on {domain}", "restore the previous version of a post", "draft a new page on {domain}", "upload this image to {domain}", "set the featured image".
+description: Manage a CADE domain's WordPress site through its stored connection - read and change posts, pages, media (with image, PDF and video uploads), menus, categories, comments, widgets, templates and settings, site-wide CSS on any theme, and Elementor pages and templates, and where the site's access level allows it, users, plugins and themes. Reads are open to every operator; writes are for cade-mcp admins and are shown to the person and sent only after their yes. Use for "edit the about page on {domain}", "add a link to the menu on {domain}", "add this CSS to every page of {domain}", "fix the blog template spacing", "change the heading on the Elementor home page", "edit the Elementor footer", "which plugins are active on {domain}", "restore the previous version of a post", "upload this image to {domain}".
 ---
 
 # WordPress management
 
-CADE forwards one WordPress REST call under the site's `wp/v2` with the connection's stored credential. You reach it through the cade-mcp tools `api_get` and `api_write`. A read changes nothing. A write changes the live site at once, for every visitor.
+CADE forwards one WordPress REST call under the site's `wp/v2`, or to one of the few `seo-toolkit/` routes of the site's own plugin (cade-seo), with the connection's stored credential. You reach it through the cade-mcp tools `api_get` and `api_write`. A read changes nothing. A write changes the live site at once, for every visitor.
 
 Every call uses this CADE path, called `{wp}` below:
 
@@ -65,6 +65,50 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
 - A large video can outlast the connector's 100 seconds. If no answer comes back, list the newest `media` before trying again, so the file is not uploaded twice.
 - An uploaded file cannot be deleted from here (media has no trash), so check the address before sending.
 
+## Site-wide CSS
+
+`seo-toolkit/site-css` is one block of CSS that the site's plugin prints in the head of every page, after the theme's and the page builder's own CSS. It works on every theme: classic ones such as Hello Elementor, Astra or Divi, and block themes. Use it for a rule that must reach every page. `global-styles` only prints on block themes, so on a classic theme it is accepted and never shows.
+
+1. **Read the block:** `api_get("{wp}/seo-toolkit/site-css")` answers `{"css": ..., "bytes": ...}`. Keep it: it is the undo.
+2. **Show the change:** the rule you will add or change, and where it goes in the block. Wait for a clear yes.
+3. **Send the whole block back**, every existing rule kept, with the change:
+
+   ```
+   api_write("PUT", "{wp}/seo-toolkit/site-css", confirm_path="{wp}/seo-toolkit/site-css",
+             body={"confirm_route": "seo-toolkit/site-css", "body": {"css": "{the whole block}"}})
+   ```
+
+4. **Check it** on a post, the blog page and an archive, adding `?v=` and a new number to each address so a cache does not answer with the old page.
+
+- The block cannot contain `<` (inside a CSS string, write `\3c`), and holds up to 65,536 bytes. Either refusal answers `data.status` 400, `code` `invalid_css`, and keeps the old block.
+- Write selectors as the live page shows them. CADE's own article classes (`cade-…`) carry a per-site prefix on the page; the plugin renames `cade-` selectors in this block too, so either form matches.
+- `""` clears the block. To undo, send back the block from step 1.
+
+## Elementor pages and templates
+
+A page built with Elementor keeps its layout in Elementor's own data, not in `content`: a write to `pages/{id}` changes nothing a visitor sees there. These routes change the layout through Elementor itself, which rebuilds the page's CSS on its next view.
+
+1. **Find the document:** `api_get("{wp}/seo-toolkit/elementor/documents", {"search": "about"})` lists pages, posts and theme-builder templates, newest change first. `template_type` says which: `wp-page`, `wp-post`, `header`, `footer`, `single-post`, `archive`, `section`, and so on; filter with `{"type": "footer"}`. A post that is not listed is not built with Elementor: edit it through `posts` or `pages`.
+2. **Read the outline:** `api_get("{wp}/seo-toolkit/elementor/documents/{id}")` lists the elements in page order, each with `id`, `parent`, `type`, `widget` and a `summary` of its text, and the document's `version`. Find the element by its summary, then read its settings with `{"elements": "{element id},{element id}"}`.
+3. **Show the change:** each element (by its summary), each setting, its current and new value. Wait for a clear yes.
+4. **Send it** with the `version` from step 2:
+
+   ```
+   api_write("POST", "{wp}/seo-toolkit/elementor/documents/{id}",
+             confirm_path="{wp}/seo-toolkit/elementor/documents/{id}",
+             body={"confirm_route": "seo-toolkit/elementor/documents/{id}",
+                   "body": {"version": "{version}", "changes": [{"id": "{element id}", "settings": {"title": "..."}}]}})
+   ```
+
+5. **Keep the answer.** `changed` holds each element's `previous` values: sending them back as `settings`, with the answer's new `version`, is the undo. Read the page back with `?v=` and a new number.
+
+- Settings use Elementor's own names, as step 2 shows them: `title` on a heading, `editor` (HTML) on a text editor, `text` and `link` on a button, `image` on an image. Elementor 4 widgets (`e-heading`, `e-paragraph` and others) keep a setting as `{"$$type": ..., "value": ...}`: send that same shape back.
+- Up to 50 changes in one write. A setting sent as `null` goes back to the widget's default. Elements cannot be added, moved or removed here: that is work for the Elementor editor in wp-admin.
+- A `header`, `footer`, `single-post` or `archive` template shows on every page that uses it. Say so before changing one.
+- `stale_version` means the document was saved since your read: read it again and redo the change on the new outline.
+- Each save also leaves a WordPress revision, which Elementor's History panel in wp-admin can restore.
+- On an Elementor Pro site at the full level, `elementor_snippet` (Pro's Custom Code) also exists. Prefer site-wide CSS for CSS: a snippet can carry scripts and needs display conditions set in wp-admin before it prints.
+
 ## Delete and undo
 
 - A delete moves posts, pages, comments, reusable blocks and templates to the trash, and a widget to the inactive widgets. They can be restored in the WordPress dashboard.
@@ -78,7 +122,8 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
 - Changing the WordPress user that publishes the site's articles, or deactivating the plugin that publishes them (cade-seo, shown on sites as SEO Toolkit for WordPress).
 - Deleting any plugin. Deactivate it instead.
 - Changing the site address or the permalink structure: every published article would move.
-- Routes outside wp/v2, such as the cade-seo plugin's own routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
+- Routes outside wp/v2 other than `seo-toolkit/site-css` and `seo-toolkit/elementor/documents`, such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
+- Adding, moving or removing Elementor elements, and Elementor's global colours, fonts and site settings.
 
 ## When CADE refuses
 
@@ -100,7 +145,18 @@ CADE answers with a code. Explain it and give the next step:
 | `WORDPRESS_CONNECTION_REJECTED` | The site refused the stored credential (often a revoked application password). The connection needs fixing, not the request |
 | `WORDPRESS_UNREACHABLE` | A firewall, a challenge page or a slow host. On a read, try again in a few minutes; on a write, read the item first |
 
-A WordPress error comes back with WordPress's own status and message inside `body`: explain it from the table in the content reference.
+A WordPress error comes back with WordPress's own status and message inside `body`: explain it from the table in the content reference. The `seo-toolkit/` routes answer the same way, with `body` `{"error": ..., "code": ...}`:
+
+| `code` | Means, and next step |
+|---|---|
+| `rest_no_route` (`data.status` 404) | The site's plugin is older than 0.16.0. Update it: `api_get("/domains/{domain}/platform-connections")` for the connection id, then `api_write("POST", "/domains/{domain}/platform-connections/{id}/plugin-update", same path)`. A 409 "predates remote updates" means it must be updated once by hand in wp-admin |
+| `invalid_css` | The block has a `<` or is over 65,536 bytes; the old block is kept |
+| `elementor_inactive` | Elementor is not active on the site: use `pages`, `posts` or site-wide CSS |
+| `not_built_with_elementor` | Edit the post through `posts` or `pages` |
+| `not_found` | No post has this id: list the documents again |
+| `stale_version` | Saved since your read: read the outline again |
+| `unknown_element`, `invalid_changes` | Use element ids from the outline; 1 to 50 changes, each `{"id", "settings"}` |
+| `not_editable` | Elementor would not let CADE's WordPress user save the document; it needs a look in wp-admin |
 
 ## Never
 
