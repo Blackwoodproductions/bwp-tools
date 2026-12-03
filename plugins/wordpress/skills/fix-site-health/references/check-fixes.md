@@ -53,6 +53,9 @@ the service rewrites it on its next update. List it as needing a person.
 
 ## Crawling, indexing and status
 
+Before a fix for 1.04, 1.06 to 1.08 or 1.13, find the source with the `indexing-blockers` skill: it names the
+plugin, theme or setting behind a noindex, a header or a block, and tells a real block from a fake-Googlebot one.
+
 | Check | Fix touches | Mark |
 |---|---|---|
 | 1.01 Page status | the page, or a redirect | part: a page left in draft or in the trash can be published again (`status: publish`, after a yes); a redirect needs a person |

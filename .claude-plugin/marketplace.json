@@ -49,7 +49,7 @@
     {
       "name": "wordpress",
       "source": "./plugins/wordpress",
-      "description": "Manage a CADE domain's WordPress site through its stored connection (manage) and fix its SEO audit findings (fix-site-health): wp/v2 reads for every operator, writes for cade-mcp admins, plus site-wide CSS, Elementor pages and templates, the FAQ address, page caches (clear-cache), and a page's SEO plugin fields and the site's SEO settings (seo-fields). Sign in with your company Google account."
+      "description": "Manage a CADE domain's WordPress site through its stored connection (manage) and fix its SEO audit findings (fix-site-health): wp/v2 reads for every operator, writes for cade-mcp admins, plus site-wide CSS, Elementor pages and templates, the FAQ address, page caches (clear-cache), and a page's SEO plugin fields and the site's SEO settings (seo-fields), and what keeps the site out of Google (indexing-blockers). Sign in with your company Google account."
     }
   ]
 }
