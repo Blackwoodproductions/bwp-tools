@@ -78,7 +78,7 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
              body={"confirm_route": "seo-toolkit/site-css", "body": {"css": "{the whole block}"}})
    ```
 
-4. **Check it** on a post, the blog page and an archive, adding `?v=` and a new number to each address so a cache does not answer with the old page.
+4. **Check it** on a post, the blog page and an archive, adding `?v=` and a new number to each address so a cache does not answer with the old page. If visitors still get the old page without `?v=`, use the `clear-cache` skill for one whole-site clear.
 
 - The block cannot contain `<` (inside a CSS string, write `\3c`), and holds up to 65,536 bytes. Either refusal answers `data.status` 400, `code` `invalid_css`, and keeps the old block.
 - Write selectors as the live page shows them. CADE's own article classes (`cade-…`) carry a per-site prefix on the page; the plugin renames `cade-` selectors in this block too, so either form matches.
@@ -98,7 +98,7 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
              body={"confirm_route": "seo-toolkit/faq-base", "body": {"slug": "faq"}})
    ```
 
-5. **Check it.** Open one FAQ at its new address (200) and at its old one (301 to the new), and `/{slug}/` itself, each with `?v=` and a new number. A 404 or the old page usually means a host cache: purge it (LiteSpeed, RunCloud, Cloudflare).
+5. **Check it.** Open one FAQ at its new address (200) and at its old one (301 to the new), and `/{slug}/` itself, each with `?v=` and a new number. A 404 or the old page usually means a cache: clear it with the `clear-cache` skill.
 
 - The old addresses answer 301 to the new ones, so links in published articles and on other sites keep landing. They are not rewritten.
 - A page the site owner has exactly at the new base stays there: it shows at `/faq/` and the FAQs sit under it. The move is refused only when something else answers under the base (`faq_base_taken`).
@@ -145,7 +145,7 @@ A page built with Elementor keeps its layout in Elementor's own data, not in `co
 - Changing the WordPress user that publishes the site's articles, or deactivating the plugin that publishes them (cade-seo, shown on sites as SEO Toolkit for WordPress).
 - Deleting any plugin. Deactivate it instead.
 - Changing the site address or the permalink structure: every published article would move, with nothing forwarding the old addresses. Only the FAQ address above can move.
-- Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base` and `seo-toolkit/elementor/documents`, such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
+- Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base`, `seo-toolkit/elementor/documents` and `seo-toolkit/cache` (the `clear-cache` skill), such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
 - Adding, moving or removing Elementor elements, and Elementor's global colours, fonts and site settings.
 
 ## When CADE refuses
@@ -167,12 +167,12 @@ CADE answers with a code. Explain it and give the next step:
 | `SITE_RATE_LIMITED` | The site has had its 30 calls for this minute. Wait the `Retry-After` seconds; batch reads with `per_page` and `_fields` |
 | `WORDPRESS_CONNECTION_REJECTED` | The site refused the stored credential (often a revoked application password). The connection needs fixing, not the request |
 | `WORDPRESS_UNREACHABLE` | A firewall, a challenge page or a slow host. On a read, try again in a few minutes; on a write, read the item first |
+| `PLUGIN_ROUTE_MISSING` | The site's plugin is too old for that `seo-toolkit/` route (older CADE answered `data.status` 404 `rest_no_route`). Update it: `api_get("/domains/{domain}/platform-connections")` for the connection id, then `api_write("POST", "/domains/{domain}/platform-connections/{id}/plugin-update", same path)`. A 409 "predates remote updates" means it must be updated once by hand in wp-admin |
 
 A WordPress error comes back with WordPress's own status and message inside `body`: explain it from the table in the content reference. The `seo-toolkit/` routes answer the same way, with `body` `{"error": ..., "code": ...}`:
 
 | `code` | Means, and next step |
 |---|---|
-| `rest_no_route` (`data.status` 404) | The site's plugin is older than 0.16.0 (0.17.0 for `faq-base`). Update it: `api_get("/domains/{domain}/platform-connections")` for the connection id, then `api_write("POST", "/domains/{domain}/platform-connections/{id}/plugin-update", same path)`. A 409 "predates remote updates" means it must be updated once by hand in wp-admin |
 | `invalid_css` | The block has a `<` or is over 65,536 bytes; the old block is kept |
 | `invalid_slug` | The FAQ base must be one lowercase segment of letters, digits and hyphens |
 | `faq_base_taken` (`data.status` 409) | Something else answers under that base; `error` names it: another post type or taxonomy, a page with pages under it, or a published post at that address. Never move or delete what is there: offer another base from `free`, or one the person names |
