@@ -1,7 +1,7 @@
 {
   "name": "wordpress",
-  "version": "0.2.0",
-  "description": "Manage a CADE domain's WordPress site through its stored connection: pages, posts, menus, media (with uploads), comments, widgets and settings, and where the site's access level allows it, users, plugins and themes; and fix its SEO audit findings, each fix recorded with the finding until a new audit confirms it. Reads for every operator, writes for cade-mcp admins, each shown first and sent only after a yes. Actions go through the cade-mcp connector (company Google sign-in).",
+  "version": "0.3.0",
+  "description": "Manage a CADE domain's WordPress site through its stored connection: pages, posts, menus, media (with uploads), comments, widgets and settings, site-wide CSS on any theme, Elementor pages and templates, and where the site's access level allows it, users, plugins and themes; and fix its SEO audit findings, each fix recorded with the finding until a new audit confirms it. Reads for every operator, writes for cade-mcp admins, each shown first and sent only after a yes. Actions go through the cade-mcp connector (company Google sign-in).",
   "author": {
     "name": "rascoder_og"
   }

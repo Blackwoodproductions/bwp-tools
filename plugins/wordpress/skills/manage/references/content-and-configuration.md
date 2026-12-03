@@ -159,6 +159,8 @@ Routes: `templates`, `templates/lookup`, `templates/{id}`, `template-parts`, `te
 
 ### Global styles
 
+WordPress prints global styles only on a block theme (`is_block_theme` on the active theme). On a classic theme, such as Hello Elementor or Astra, a write here is accepted and never reaches the page: use site-wide CSS (`seo-toolkit/site-css`, in the skill) instead.
+
 Routes: `global-styles/{id}`, its `revisions`, and read-only `global-styles/themes/{stylesheet}` and `.../variations`. The site's own styles id is in the active theme's links (`themes` with `params: {"status": "active"}`, which needs the plugins and themes group; see `users-plugins-themes.md`). Fields: `styles`, `settings`.
 
 ### Block types and rendering
