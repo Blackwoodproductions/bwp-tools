@@ -31,7 +31,11 @@ Tested on WordPress 7.1 with Yoast SEO 29.0 and Rank Math 1.0.283.
 
 1. The homepage: `settings` gives `show_on_front`; when it is `page`, `page_on_front` is the page id.
 2. Any other URL: take the last path segment as the slug and read `pages` with `{"slug": "...", "_fields": "id,link,status"}`,
-   then `posts`. Keep the item whose `link` is the URL (any form: `www.` or bare, trailing slash or not).
+   then `posts`. Keep the item whose `link` is the URL (any form: `www.` or bare, trailing slash or not), and note
+   whether it is a page or a post: the write goes to `pages/{id}` or `posts/{id}` to match.
+   For 1.01, a missing page may be a draft or in the trash, which a plain read leaves out: read again with
+   `{"slug": "...", "status": "draft,pending,private,future,trash", "context": "edit", "_fields": "id,link,status,title"}`
+   and match the slug and title before offering to publish it.
 3. No match: the URL is an archive, a category or tag page, or a plugin's page. Its title and content come from the
    theme or that plugin: needs a person.
 
@@ -115,7 +119,7 @@ changes (Yoast leaves noindex pages out).
 | 4.11 Description length | the meta description | yoast |
 | 4.12 Description quality | the meta description | ask |
 | 4.13 Main heading present | the page's H1 | part: when the theme prints no title, add one heading block at the top of the content; otherwise the theme |
-| 4.14 Several H1s | headings in content | yes: make the extra H1s in the content H2s |
+| 4.14 Several H1s | headings in content or the theme | part: an extra H1 inside the content becomes an H2; an H1 the theme prints (the page title, a logo) needs a person |
 | 4.15 Heading order | headings in content | yes: fix the levels in the content |
 | 4.16 Headings describe the sections | headings | ask |
 | 4.17 Thin page | the page's text | no: the text is the person's to write. Offer a draft only when asked |

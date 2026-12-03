@@ -65,14 +65,14 @@ For each finding the person picked:
 5. **Send each write with the finding it fixes:**
 
    ```
-   api_write("POST", "{wp}/pages/{id}", confirm_path="{wp}/pages/{id}",
-             body={"confirm_route": "pages/{id}",
+   api_write("POST", "{wp}/{type}/{id}", confirm_path="{wp}/{type}/{id}",
+             body={"confirm_route": "{type}/{id}",
                    "body": {the fields that change},
                    "audit_fix": {"check_id": "4.03", "page_url": "{the page as the finding lists it}",
                                  "summary": "Title shortened from 74 to 58 characters"}})
    ```
 
-   `summary` is one line, under 300 characters, that a site owner can read: what changed, with the old and new
+   `{type}` is `pages` or `posts`, as the lookup found the item. `summary` is one line, under 300 characters, that a site owner can read: what changed, with the old and new
    value when short. Leave out `page_url` only for a fix that is not about one page. The report lists the change until
    a run confirms it.
 6. **Read it back.** Check the field holds the new value: a 200 is no proof (Rank Math saves nothing and still answers
@@ -94,7 +94,9 @@ it finishes, `api_get("/domains/{domain}/audits/fixes")` shows each fix as `conf
 - Rewrite text for an advisory finding (`judgement: true`), or for a thin page, unless the person asks for it by name.
 - Delete anything, install or deactivate a plugin, or change a theme.
 - Change a slug without a redirect from the old address in place first.
-- Change anything outside the pages the finding lists, or more than its fix needs.
+- Change anything outside the pages the finding lists, or more than its fix needs. One exception: for a link
+  finding (1.21, 8.03, 8.05) the fix is a link on another page; name that page in the plan, show its change, and
+  change it only after the yes.
 - Edit an article CADE published (its `meta` holds a `cadeID`) through the WordPress route: CADE rewrites it on its
   next update. Edit its publication with the `cade` skill instead.
 - Send a write without `audit_fix` while fixing a finding, or with a `check_id` the finding does not have.
