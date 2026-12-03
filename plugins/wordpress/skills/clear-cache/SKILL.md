@@ -21,7 +21,7 @@ A clear with no changed page behind it does nothing useful and leaves every visi
 
 ## Steps
 
-1. **Check from outside first.** Fetch the page's address as it is, and again with `?v=` and a new number. New with `?v=` but old without: a cache holds the old page. Old in both: the change itself did not take, so go back to `manage` and read the item.
+1. **Check from outside first.** Fetch the page's address as it is, and again with `?v=` and a new number (`&v=` when the address already has a query, and always before any `#`). New with `?v=` but old without: a cache holds the old page. Old in both: the change itself did not take, so go back to `manage` and read the item.
 2. **Read the layers:** `api_get("{wp}/seo-toolkit/cache")` answers `layers` (the cache plugins found), `clear_all_wait_seconds` and `not_cleared`. An empty `layers` means no cache plugin the route knows: go to step 6.
 3. **Choose the smallest scope:**
    - one post or page: `{"scope": "post", "id": 412}`. Find the id with `api_get("{wp}/pages", {"search": "about", "_fields": "id,link"})`, or `posts`;
@@ -36,7 +36,7 @@ A clear with no changed page behind it does nothing useful and leaves every visi
    ```
 
    Report each layer's `result`. WP Fastest Cache and Breeze also clear the post's archives and the home page; that is their own choice, not a whole-site clear.
-6. **Check from outside again**, without `?v=`. New: done. Still old: a cache the route cannot reach holds it. With a shell, `curl -sI {address}` shows which:
+6. **Check from outside again**, without `?v=`. New: done. Still old: a cache the route cannot reach holds it. With a shell, `curl -sI '{address}'` shows which:
 
    | The answer's headers show | Likely cache | What the person can do |
    |---|---|---|
@@ -44,7 +44,7 @@ A clear with no changed page behind it does nothing useful and leaves every visi
    | `x-sucuri-cache: HIT` | Sucuri firewall | Clear the cache in the Sucuri dashboard |
    | `x-litespeed-cache: hit`, and no `litespeed` in `layers` | LiteSpeed server without its plugin | Purge in the host panel, or install LiteSpeed Cache |
    | `age` above 0 or `x-cache: HIT`, none of the above | A host cache (Kinsta, WP Engine, Flywheel, SiteGround, Varnish) | Purge it in the host's panel |
-   | none of these | The person's browser | Reload without the cache, or open the page in a private window |
+   | none of these | A cache that does not name itself | Say the cache is unknown; ask which host and CDN serve the site, and purge there |
 
 ## When the site refuses
 
