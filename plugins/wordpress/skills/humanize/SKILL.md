@@ -35,17 +35,17 @@ Send only prose: a `<p>` (a paragraph block's `<p>`), or a text-editor widget's 
 
 1. `humanize_text(domain, paragraphs=[{"id": "p1", "text": "..."}], keyword=...)`. Each comes back `reworded`, `kept_as_written` (a code check failed, see `reason`) or `not_sent`. `status` `service_unavailable` means nothing was reworded: stop and say so.
 2. `review_rewrite(domain, paragraphs=[{"id": "p1", "original": "{what you sent}", "rewrite": "{what came back}"}])` for every `reworded` one.
-3. Run the stop-or-continue test (section 5) on this first review.
+3. Run the stop-or-continue test (section 5) on this first review. Tests 1 and 3 end the run here; after test 2, still make the repairs, then stop and ask.
 4. For each `flagged` paragraph, write one repair yourself: each `fix` problem, reword that sentence (or, when `sentence` is null, the smallest part of the paragraph) so it says what the original says; each `restore`, put that point of the original back. Keep the rest of the rewrite as it is.
-5. `review_rewrite` again on the repairs only. `clean`: use the repair. Anything else: the paragraph goes back to its original wording. One round only.
+5. `review_rewrite` again on the repairs only. `clean`: use the repair. Anything else: the paragraph goes back to its original wording. One round only. A repair that comes out as the original word for word is simply put back: do not review it again.
 
 ## 5. The stop-or-continue test
 
 Apply it to the first review, in this order:
 
 1. **`check_status` is `did_not_run`** (in either review): stop. Write nothing. Say the fact check is down and nothing on the page changed.
-2. **A problem says the rewrite "makes a claim this business must avoid", "drops a disclaimer this business requires" or "implies a service this business does not offer"**: stop. Show that paragraph's original, rewrite and problem. Ask before any write, even after a clean repair.
-3. **More than 3 in 10 reworded paragraphs are flagged**: stop. Say the page loses meaning when reworded. Offer to write only the clean ones.
+2. **A problem says the rewrite "makes a claim this business must avoid", "drops a disclaimer this business requires" or "implies a service this business does not offer"**: make the repairs, then stop. Show that paragraph's original, rewrite, problem and what the repair did, with the table, and ask before any write, even when the repair passed.
+3. **More than 3 in 10 reworded paragraphs are flagged, and at least two are**: stop. Say the page loses meaning when reworded. Offer to write only the clean ones.
 4. **Fewer than 1 in 4 picked paragraphs were reworded**: say humanizing changed little here, and ask whether to go on.
 5. Otherwise: show the table (section 6) and ask for a yes.
 
@@ -62,7 +62,7 @@ Write nothing until the person says yes to this table. A yes to one page does no
 - **Classic editor or blocks:** in `content.raw`, replace each changed paragraph's inner text, exactly once each, keeping the `<p>` and its attributes, the block comments, and each link's own `<a>` tag (its `href`, `rel`, `target` and `class`); only the words around them change. Send the whole `content` in one `api_write` to `pages/{id}` (or `posts/{id}`). WordPress keeps a revision: that is the undo.
 - **Elementor:** one write of `changes` to the document with the `version` from step 1, each widget's `editor` with its paragraphs replaced. Keep the answer's `previous` values: they are the undo.
 
-Read the page back with `?v=` and a new number. When a cache still shows the old text, use the `clear-cache` skill for this one page.
+Read it back with `api_get("{wp}/pages/{id}", {"context": "edit"})` (or the Elementor document), then fetch the page's address as a visitor gets it, with `?v=` and a new number. When a cache still shows the old text, use the `clear-cache` skill for this one page.
 
 ## 8. Report
 
