@@ -75,8 +75,10 @@ For each finding the person picked:
    `{type}` is `pages` or `posts`, as the lookup found the item. `summary` is one line, under 300 characters, that a site owner can read: what changed, with the old and new
    value when short. Leave out `page_url` only for a fix that is not about one page. The report lists the change until
    a run confirms it.
-6. **Read it back.** Check the field holds the new value: a 200 is no proof (Rank Math saves nothing and still answers
-   200). If it did not take, say so and move the finding to "needs a person".
+   A title, description, canonical or noindex goes through `seo-toolkit/seo-fields/{id}` instead, with the same
+   `audit_fix` (`references/check-fixes.md`, "SEO plugin fields").
+6. **Read it back.** Check the field holds the new value: a 200 is no proof. For SEO fields compare `effective`. If it
+   did not take, say so and move the finding to "needs a person".
 
 Then go to the next finding.
 
