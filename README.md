@@ -9,7 +9,7 @@ Blackwood Productions' Claude plugins. This public repo **is** the marketplace (
 | `ranking` | `ranking-db-queries` | ranking-service |
 | `hosted` | `overview`, `site`, `check`: onboard sites onto CADE's hosted renderer (create the connection, the rewrite or DNS change per host, the rewrite check that names who answered and the fix; via cade-mcp, creating a connection is for admins) | hosted renderer onboarding |
 | `manual` | `work-jobs`, `article`, `site-profile`, `keywords`, `faq`, `summary`, `feedtext`: work CADE manual-mode jobs with your own Claude (start and claim jobs, write each job type's stages from its packet, fix CADE's findings, research keywords, run jobs unattended in a `claude -p` loop, see [unattended runs](plugins/manual/skills/work-jobs/unattended.md); via cade-mcp) | manual-mode jobs |
-| `wordpress` | `manage`: read and change a domain's WordPress site through its stored CADE connection, any core `wp/v2` route the site's access level opens (posts, pages, menus, media (with uploads), comments, widgets, settings, and users, plugins and themes); via cade-mcp, reads for every operator, writes for admins | editing a customer's WordPress site |
+| `wordpress` | `manage`: read and change a domain's WordPress site through its stored CADE connection, any core `wp/v2` route the site's access level opens (posts, pages, menus, media (with uploads), comments, widgets, settings, and users, plugins and themes); `fix-site-health`: fix the domain's SEO audit findings one at a time, each recorded with its finding until a new audit confirms it; via cade-mcp, reads for every operator, writes for admins | editing a customer's WordPress site |
 | `bwp-rw` | `execute_sql_{cade,seo,ranking}_rw`: **UPDATE** access to prod (SELECT + UPDATE only, never DELETE); `bwp_admins` only | only if you need to fix row state |
 | `bwp-core` | The shared connectors: **DBHub** (read-only SQL over prod) and **Logfire** | installed automatically with the three above |
 
@@ -82,7 +82,7 @@ Customize → Plugins → **Add marketplace** → `Blackwoodproductions/bwp-tool
 | `cade:related-domains` (sign in to cade-mcp when asked) | ✅ | ✅ |
 | `cade:content`, `cade:jobs` (sign in to cade-mcp when asked) | ✅ | ✅ |
 | `manual` skills (sign in to cade-mcp when asked; batches run one sub-agent per job, unattended loops run, and a job that waits for a person is watched in the background, in Claude Code only) | ✅ | ✅ |
-| `wordpress:manage` (sign in to cade-mcp when asked) | ✅ | ✅ |
+| `wordpress:manage`, `wordpress:fix-site-health` (sign in to cade-mcp when asked) | ✅ | ✅ |
 | `cade-task-failure-auditor` agent | ✅ | Cowork only |
 | `bwp-rw` (UPDATE, `bwp_admins` only) | ✅ | ✅ |
 | cade script skills (§2) | ✅ | ✗ |
