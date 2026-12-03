@@ -1,6 +1,6 @@
 ---
 name: manage
-description: Manage a CADE domain's WordPress site through its stored connection - read and change posts, pages, media (with image, PDF and video uploads), menus, categories, comments, widgets, templates and settings, site-wide CSS on any theme, and Elementor pages and templates, and where the site's access level allows it, users, plugins and themes. Reads are open to every operator; writes are for cade-mcp admins and are shown to the person and sent only after their yes. Use for "edit the about page on {domain}", "add a link to the menu on {domain}", "add this CSS to every page of {domain}", "fix the blog template spacing", "change the heading on the Elementor home page", "edit the Elementor footer", "which plugins are active on {domain}", "restore the previous version of a post", "upload this image to {domain}".
+description: Manage a CADE domain's WordPress site through its stored connection - read and change posts, pages, media (with image, PDF and video uploads), menus, categories, comments, widgets, templates and settings, site-wide CSS on any theme, Elementor pages and templates, and the address the FAQ pages sit under, and where the site's access level allows it, users, plugins and themes. Reads are open to every operator; writes are for cade-mcp admins and are shown to the person and sent only after their yes. Use for "edit the about page on {domain}", "add a link to the menu on {domain}", "add this CSS to every page of {domain}", "fix the blog template spacing", "change the heading on the Elementor home page", "edit the Elementor footer", "move the FAQs on {domain} to /faq/", "which plugins are active on {domain}", "restore the previous version of a post", "upload this image to {domain}".
 ---
 
 # WordPress management
@@ -84,6 +84,29 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
 - Write selectors as the live page shows them. CADE's own article classes (`cade-…`) carry a per-site prefix on the page; the plugin renames `cade-` selectors in this block too, so either form matches.
 - `""` clears the block. To undo, send back the block from step 1.
 
+## FAQ address
+
+`seo-toolkit/faq-base` is the address the site's FAQ pages sit under: `/cade-faq/{question}/` on a site that had FAQs before plugin 0.17.0, `/faq/{question}/` on a site that started after. Moving it changes the address of every FAQ on the site at once, so move it only when the person asks for it.
+
+1. **Read it:** `api_get("{wp}/seo-toolkit/faq-base")` answers `{"slug": ..., "managed": ..., "free": [...]}`. `slug` is the base now, and the undo. `free` lists which of `faq` and `questions` nothing else on the site uses. `managed: false` means the legacy CADE AI plugin registers the FAQ pages: the base cannot move until that plugin is deactivated.
+2. **Choose the base.** `faq` unless the person names another; on a Spanish site offer `preguntas`. One lowercase segment: letters, digits, hyphens.
+3. **Show the change:** the site, the base now and the new one, and a FAQ's address before and after when the person gave one. Say that every FAQ address moves and the old ones forward. Wait for a clear yes.
+4. **Send it:**
+
+   ```
+   api_write("PUT", "{wp}/seo-toolkit/faq-base", confirm_path="{wp}/seo-toolkit/faq-base",
+             body={"confirm_route": "seo-toolkit/faq-base", "body": {"slug": "faq"}})
+   ```
+
+5. **Check it.** Open one FAQ at its new address (200) and at its old one (301 to the new), and `/{slug}/` itself, each with `?v=` and a new number. A 404 or the old page usually means a host cache: purge it (LiteSpeed, RunCloud, Cloudflare).
+
+- The old addresses answer 301 to the new ones, so links in published articles and on other sites keep landing. They are not rewritten.
+- A page the site owner has exactly at the new base stays there: it shows at `/faq/` and the FAQs sit under it. The move is refused only when something else answers under the base (`faq_base_taken`).
+- CADE re-reads the FAQ addresses in the same call, so its own records show the new base.
+- On a cut-over site, run `footer_sync` afterwards so the footer's FAQ link is the new one.
+- Search results keep the old addresses for a while and follow the 301; Search Console history for FAQ pages splits at the move.
+- To undo, send the `slug` from step 1. The addresses in between then forward too.
+
 ## Elementor pages and templates
 
 A page built with Elementor keeps its layout in Elementor's own data, not in `content`: a write to `pages/{id}` changes nothing a visitor sees there. These routes change the layout through Elementor itself, which rebuilds the page's CSS on its next view.
@@ -121,8 +144,8 @@ A page built with Elementor keeps its layout in Elementor's own data, not in `co
 - Application passwords, for any user.
 - Changing the WordPress user that publishes the site's articles, or deactivating the plugin that publishes them (cade-seo, shown on sites as SEO Toolkit for WordPress).
 - Deleting any plugin. Deactivate it instead.
-- Changing the site address or the permalink structure: every published article would move.
-- Routes outside wp/v2 other than `seo-toolkit/site-css` and `seo-toolkit/elementor/documents`, such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
+- Changing the site address or the permalink structure: every published article would move, with nothing forwarding the old addresses. Only the FAQ address above can move.
+- Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base` and `seo-toolkit/elementor/documents`, such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
 - Adding, moving or removing Elementor elements, and Elementor's global colours, fonts and site settings.
 
 ## When CADE refuses
@@ -149,8 +172,11 @@ A WordPress error comes back with WordPress's own status and message inside `bod
 
 | `code` | Means, and next step |
 |---|---|
-| `rest_no_route` (`data.status` 404) | The site's plugin is older than 0.16.0. Update it: `api_get("/domains/{domain}/platform-connections")` for the connection id, then `api_write("POST", "/domains/{domain}/platform-connections/{id}/plugin-update", same path)`. A 409 "predates remote updates" means it must be updated once by hand in wp-admin |
+| `rest_no_route` (`data.status` 404) | The site's plugin is older than 0.16.0 (0.17.0 for `faq-base`). Update it: `api_get("/domains/{domain}/platform-connections")` for the connection id, then `api_write("POST", "/domains/{domain}/platform-connections/{id}/plugin-update", same path)`. A 409 "predates remote updates" means it must be updated once by hand in wp-admin |
 | `invalid_css` | The block has a `<` or is over 65,536 bytes; the old block is kept |
+| `invalid_slug` | The FAQ base must be one lowercase segment of letters, digits and hyphens |
+| `faq_base_taken` (`data.status` 409) | Something else answers under that base; `error` names it: another post type or taxonomy, a page with pages under it, or a published post at that address. Never move or delete what is there: offer another base from `free`, or one the person names |
+| `faq_base_unmanaged` (`data.status` 409) | The legacy CADE AI plugin registers the FAQ pages. The base stays until that plugin is deactivated |
 | `elementor_inactive` | Elementor is not active on the site: use `pages`, `posts` or site-wide CSS |
 | `not_built_with_elementor` | Edit the post through `posts` or `pages` |
 | `not_found` | No post has this id: list the documents again |
