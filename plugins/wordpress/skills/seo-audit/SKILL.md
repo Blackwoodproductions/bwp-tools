@@ -40,8 +40,9 @@ pages were not checked. With a shell, the outside view is its script, one run fo
 thinner view. The inside view is one diagnostics call per path.
 
 Sort each page with that skill's verdict test. A **confirmed** or **likely** blocker goes to the top of the plan.
-Every page it blocks is **held**: no page fix on it until the blocker is cleared. A person asking to fix a held page
-anyway does not release it: say why it waits, and keep it held. A site-wide cause ("Discourage
+Every page it blocks is **held**: no page fix on it until the blocker is cleared. A person who asks to fix a held
+page anyway, after hearing why it waits, gets the fix: say it does nothing in Google until the blocker is cleared, and
+keep the blocker at the top of the report. A site-wide cause ("Discourage
 search engines", a maintenance page, robots.txt disallowing everything, a firewall blocking every visitor) holds every
 page. An **unproven** verdict holds nothing; it asks for the Search Console check.
 
@@ -71,6 +72,7 @@ Hand each chosen group to its skill, one at a time, and follow that skill's step
 |---|---|
 | A finding | `fix-site-health`, one finding at a time, each write with its `audit_fix` |
 | A blocker's noindex or a setting not tied to a finding | `seo-fields` |
+| "Discourage search engines" | `manage`: a `settings` write of `{"blog_public": 1}`, when `api_get("{wp}/settings")` lists `blog_public`, with `audit_fix` for 1.06 and no `page_url` (it is not about one page); without the field, the person unticks it in wp-admin |
 | A blocker another plugin causes | only what `indexing-blockers` sends to `manage`, after its own yes |
 | A blocker a person must clear | tell the person what to change and where; wait for them |
 
@@ -113,7 +115,7 @@ Then offer a new crawl and audit to confirm the fixes (step 1's call, admins onl
 ## Never
 
 - Start humanizing, or reword text, as part of the audit.
-- Fix a page behind a blocker that is not cleared.
+- Fix a page behind a blocker that is not cleared, unless the person asks for it after hearing why it waits.
 - Skip a skill's own yes, or let one yes cover two groups.
 - Run the indexing script in a loop, or for more than 10 pages.
 - Clear the whole site for a page change.

@@ -63,7 +63,7 @@ plugin, theme or setting behind a noindex, a header or a block, and tells a real
 | 1.03 robots.txt valid | robots.txt | no |
 | 1.04 Important URLs not blocked | robots.txt | no |
 | 1.05 CSS and JavaScript not blocked | robots.txt | no |
-| 1.06 Unwanted `noindex` | the page's robots meta | yoast: `_yoast_wpseo_meta-robots-noindex` to `"0"`. A noindex on every page is usually Settings > Reading > "Discourage search engines": a person |
+| 1.06 Unwanted `noindex` | the page's robots meta | yoast: `_yoast_wpseo_meta-robots-noindex` to `"0"`. A noindex on every page is usually Settings > Reading > "Discourage search engines": a `settings` write of `{"blog_public": 1}` when the settings read lists `blog_public`, else a person |
 | 1.07 `noindex` hidden by robots.txt | robots.txt | no |
 | 1.08 Directive conflicts | robots meta, headers, robots.txt | part: yoast for the page's own noindex; the rest no |
 | 1.09 Viewport tag | the theme | no |

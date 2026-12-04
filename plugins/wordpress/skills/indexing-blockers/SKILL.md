@@ -106,7 +106,7 @@ Each fix is a separate, confirmed write through another skill:
 
 | Cause | Fix, through |
 |---|---|
-| "Discourage search engines" | the person unticks it in wp-admin, Settings, Reading; WordPress's `settings` route does not expose it |
+| "Discourage search engines" | `manage`: a `settings` write of `{"blog_public": 1}`, when `api_get("{wp}/settings")` lists `blog_public` (the site's plugin adds it there); without it, the person unticks it in wp-admin, Settings, Reading. Then, when pages still show the old tag from outside, one whole-site clear with `clear-cache` |
 | SEO plugin, one page | `seo-fields`: `robots_index` `index` or `default` |
 | SEO plugin, a post type or archive | `seo-fields` settings half: `noindex.{type}` `false` |
 | A plugin or theme | name the plugin and the setting; deactivating a plugin goes through `manage`, after the person's yes |
