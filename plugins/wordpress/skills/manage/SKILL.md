@@ -47,6 +47,8 @@ Writes are for cade-mcp admins; anyone else is refused before anything is sent. 
 
 If no answer comes back from a write, the change may or may not have been made: read the item before trying again.
 
+**Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for a chosen item, so step 3 is skipped: write only that item's `proposed` value and send `"job": {"id": "{job_id}", "item_id": "{item id}"}` beside `confirm_route`.
+
 ## Upload a file
 
 An upload is a write, so the steps above apply: show the person the file's address, the name and the alt text, and wait for their yes.
@@ -186,6 +188,6 @@ A WordPress error comes back with WordPress's own status and message inside `bod
 
 ## Never
 
-- Send a write the person has not approved in this conversation, or more than the change they approved.
+- Send a write the person has not approved in this conversation (or, inside an Assistant audit job, in its approved plan), or more than the change they approved.
 - Guess an id: read it from the site first.
 - Change an administrator account, or install or deactivate a plugin, without saying what it means for the site.

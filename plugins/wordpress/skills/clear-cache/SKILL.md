@@ -9,6 +9,8 @@ Load the `manage` skill first. It finds the site's connection (`{wp}` below), an
 
 The site's plugin answers `seo-toolkit/cache`. It calls each cache plugin's own hook or function and never deletes files itself.
 
+**Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for the clear its chosen items need, so step 4 is skipped: send `"job": {"id": "{job_id}"}` beside `confirm_route`, with no `item_id`. "When to clear" still holds.
+
 ## When to clear
 
 Clear only when one of these is true:
