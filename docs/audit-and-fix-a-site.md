@@ -112,7 +112,8 @@ sequenceDiagram
      can be edited there first. Claude watches the job in Claude Code and carries on once you approve; elsewhere,
      come back with "work assistant audit job {id}".
    - **Automatically:** only on a domain staff opted in. CADE then chooses every blocker and page field, never a
-     site-wide setting or a change that hides pages from search. Claude tells you before it submits.
+     site-wide setting, a change that hides pages from search, or a page's noindex. Claude tells you before it
+     submits.
 4. **Fixes.** Claude makes each chosen change through the `seo-fields`, `manage` and `clear-cache` skills, blockers
    first, without asking again: the approval is the yes. Each write names the job and the item, and CADE refuses any
    write for an item that was not chosen. After a blocker is cleared, Claude checks one page it blocked again. A held

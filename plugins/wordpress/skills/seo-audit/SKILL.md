@@ -70,7 +70,7 @@ Show the plan as one table (id, group, page, field, now, new, held by), then `ne
 - **In the chat.** They name items, a group ("the blockers"), all, or none. Submit the plan with `"chat_approval": {"chosen": [ids]}`. CADE answers `approved`, with `next_packet` for `fixes`. `[]` approves the report only: `fixes` is skipped, the job ends and `next_packet` is `null`.
 - **In the dashboard.** Submit the plan without `chat_approval` and say: "Approve it in the dashboard (Jobs, or Audit Tools → Assistant audit), I'll watch." It lands `in_review`: watch the job as `manual:work-jobs` says. On `"turn":"agent"`, `job_claim(job_id)` and go on at `fixes`; on `"turn":"ended"`, report what `job_get` says. Where you cannot watch, the person comes back with "work assistant audit job {id}".
 
-Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its `plan` stage has `auto_approves: true`, staff opted the domain in: CADE approves the plan at once with every `blocker` and `seo_field` item, never a `setting` or an item with `hides_pages`, and answers `auto_approved` with the `fixes` packet. Tell the person before you submit.
+Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its `plan` stage has `auto_approves: true`, staff opted the domain in: CADE approves the plan at once with every `blocker` and `seo_field` item, never a `setting`, an item with `hides_pages`, or a `robots_index` item of any group whose `proposed` noindexes the page (`noindex`, `false`), and answers `auto_approved` with the `fixes` packet. Tell the person before you submit.
 
 `fixing`: fix the findings and submit again. If a fix changes an item the person chose in the chat, show it and ask again first.
 
