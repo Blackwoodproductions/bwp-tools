@@ -145,7 +145,7 @@ A run is unattended when its prompt says "This is an unattended run". Nobody is 
 - Work one job per session: one `job_claim_next()`, then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
 - Never start, skip, force or take over a job. Those wait for a person.
 - In an Assistant audit, never send `chat_approval`: nobody chose in a chat. A plan that lands `in_review` ends the session with its `RESULT` line.
-- Send an `api_write` only with a `job` field for the claimed Assistant audit job. No other write.
+- Send a site write only as `job_write` for the claimed Assistant audit job. No other write.
 - Never watch a job. When it leaves your hands, write the `RESULT` line and end: a later session claims it once it is back in the queue.
 - When you are stuck (step 5), call `job_release(job_id)` and write one line saying why just above the `RESULT` line. `job_release` takes no reason, so that line is the only record of it.
 - Make the last line of your final message one of these, in plain text with no formatting:

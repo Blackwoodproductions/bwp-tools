@@ -33,8 +33,8 @@ Claude Code, or Customize → Connectors → **Connect** in Desktop.
 
 | You are | You can |
 |---|---|
-| Any signed-in operator | Start an audit, have Claude run the checks and the plan, and approve the plan in the chat. Nothing on the site changes |
-| A cade-mcp admin (your email in `CADE_MCP_ADMINS`) | Also have Claude make the approved changes |
+| Any signed-in operator | Start an audit, have Claude run the checks and the plan, approve the plan in the chat, and have Claude make the approved changes while you hold the job (`job_write`) |
+| A cade-mcp admin (your email in `CADE_MCP_ADMINS`) | Also turn on automatic plan approval for a domain, and change the site outside a job |
 
 **Check the site.** The domain needs a WordPress connection in CADE; without one the start is refused. What Claude
 can check and change depends on the site's SEO Toolkit plugin (cade-seo) and on the connection's access level:
@@ -165,8 +165,9 @@ person, whatever the setting.
 ## Unattended runs
 
 The `manual` plugin's [unattended runs](https://github.com/Blackwoodproductions/bwp-tools/blob/main/plugins/manual/skills/work-jobs/unattended.md)
-work Assistant audits too, once their setup installs `wordpress` and allows `api_get` and `api_write`. Nobody is there
-to choose, so an unattended session never approves a plan. On a domain opted in, the plan approves itself and the
+work Assistant audits too, once their setup installs `wordpress` and allows `api_get` and `job_write` (and denies
+`api_write`). A session's only site write is `job_write`, which CADE sends only for the approved items of the job it
+holds. Nobody is there to choose, so an unattended session never approves a plan. On a domain opted in, the plan approves itself and the
 session goes on to the fixes; elsewhere the plan waits for a person and the session ends. With no shell, the outside
 view is always the thinner one.
 

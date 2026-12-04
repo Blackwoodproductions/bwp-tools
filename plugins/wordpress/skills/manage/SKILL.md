@@ -47,7 +47,7 @@ Writes are for cade-mcp admins; anyone else is refused before anything is sent. 
 
 If no answer comes back from a write, the change may or may not have been made: read the item before trying again.
 
-**Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for a chosen item, so step 3 is skipped: write only that item's `proposed` value and send `"job": {"id": "{job_id}", "item_id": "{item id}"}` beside `confirm_route`.
+**Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for a chosen item, so step 3 is skipped: write only that item's `proposed` value, and send step 4 as `job_write(job_id, method, route, confirm_route, item_id, body)` with the same method and route, the item's id and the inner `body` (a DELETE takes no `destructive` and sends no body), never `api_write`. Any operator who holds the claim may send it, admin or not.
 
 ## Upload a file
 

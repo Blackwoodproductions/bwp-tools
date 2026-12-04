@@ -1,6 +1,6 @@
 ---
 name: seo-audit
-description: Work a CADE Assistant audit job (task type assistant_audit) on a domain's WordPress site - start it after the person's yes or claim the job they name, then write its three stages - checks (what keeps up to 10 pages out of Google, and what the SEO plugin holds), plan (each change with its current and new value, indexing blockers first), approved in the chat or in the dashboard while the job is watched, and fixes (each chosen item written with the job named, blockers first, read back). No Site health, no crawl. Reads for every operator; fixes for cade-mcp admins. Use for "audit {domain}", "audit and fix {domain}", "run an SEO audit on {domain}", "full SEO check of {domain}", "start an assistant audit on {domain}", "work assistant audit job {id}", and when a claimed job's task type is assistant_audit. Site health findings are fix-site-health; a Search Console audit is the seo-gsc-wizard plugin.
+description: Work a CADE Assistant audit job (task type assistant_audit) on a domain's WordPress site - start it after the person's yes or claim the job they name, then write its three stages - checks (what keeps up to 10 pages out of Google, and what the SEO plugin holds), plan (each change with its current and new value, indexing blockers first), approved in the chat or in the dashboard while the job is watched, and fixes (each chosen item written with the job named, blockers first, read back). No Site health, no crawl. Reads for every operator; fixes for the operator who holds the job's claim. Use for "audit {domain}", "audit and fix {domain}", "run an SEO audit on {domain}", "full SEO check of {domain}", "start an assistant audit on {domain}", "work assistant audit job {id}", and when a claimed job's task type is assistant_audit. Site health findings are fix-site-health; a Search Console audit is the seo-gsc-wizard plugin.
 ---
 
 # The Assistant audit job
@@ -83,13 +83,12 @@ Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its
 3. **Recheck each blocker** on one page it blocked: one diagnostics call and the outside view for that path. `rechecked` is `clear` or `still_there`.
 4. **The `seo_field` items.** One held by a chosen blocker goes ahead only once every chosen blocker that covers its page, its `held_by` among them, is `done` or `done_by_person` with `rechecked: "clear"`; otherwise it is `skipped` ("waits on b1"). One whose blocker the person left out goes ahead: say it shows in Google only once the blocker is cleared.
 
-Every write carries `job` beside `confirm_route`:
+Every write is a `job_write(job_id, method, route, confirm_route, item_id, body)`, never `api_write`. Where a skill's step sends `api_write(method, "{wp}/{route}", …, body={"confirm_route": "{route}", "body": {…}})`, send `job_write` with the same method and route, the item's id, and the inner `body`. It goes to the job's own site, and CADE sends it only while you hold the job at `fixes` and the plan chose the item:
 
 ```
-api_write("POST", "{wp}/seo-toolkit/seo-fields/{id}", confirm_path="{wp}/seo-toolkit/seo-fields/{id}",
-          body={"confirm_route": "seo-toolkit/seo-fields/{id}",
-                "job": {"id": "{job_id}", "item_id": "f3"},
-                "body": {"version": "{version}", "fields": {"title": "..."}}})
+job_write(job_id="{job_id}", method="POST", route="seo-toolkit/seo-fields/{id}",
+          confirm_route="seo-toolkit/seo-fields/{id}", item_id="f3",
+          body={"version": "{version}", "fields": {"title": "..."}})
 ```
 
 | Item | How |
@@ -98,7 +97,7 @@ api_write("POST", "{wp}/seo-toolkit/seo-fields/{id}", confirm_path="{wp}/seo-too
 | `setting`, a `noindex.{type}` blocker | `seo-fields` settings steps 1 and 3, with `page_counts` for a noindex |
 | `blog_public` | `manage`: a `settings` write of `{"blog_public": 1}` |
 | A blocker a person clears | Give them the `needs_person` steps, wait, recheck: `done_by_person` |
-| The whole-site clear | `clear-cache` with `scope: all` and `"job": {"id": "{job_id}"}`, no `item_id` |
+| The whole-site clear | `clear-cache` steps 1 to 3, then `job_write(job_id, "POST", "seo-toolkit/cache", confirm_route="seo-toolkit/cache", body={"scope": "all"})`, no `item_id` |
 
 Each chosen item gets one outcome:
 
@@ -116,7 +115,7 @@ Submit `fixes` with `outcomes[]`, `rechecked` on each blocker. Then report from 
 When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold, and:
 
 - Submit the plan without `chat_approval`. `in_review`: write the `RESULT` line and end. `auto_approved`: go on to `fixes`.
-- Send an `api_write` only with `job` naming the claimed job.
+- Every site write is a `job_write` for the claimed job; the setup does not allow `api_write`.
 - With no shell, `outside_view` is `thin`.
 - A blocker a person clears is `skipped` ("a person clears it").
 
@@ -130,7 +129,7 @@ When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold
 | "Other operators are migrating {domain}" | Nothing was sent. `force=true` only when the person says the hand-over is agreed |
 | 409 `JOB_NOT_CLAIMED` | You do not hold the job at `fixes`: the lease ran out, another seat took it, or the plan is not approved yet. Nothing was sent. `job_claim(job_id)` once and send again; on `claimed`, stop |
 | 409 `ITEM_NOT_APPROVED` | The item is not in `context.chosen`, or a write other than the cache clear named no item. Nothing was sent; never send it another way |
-| `api_write` refused for a non-admin | The fixes need a cade-mcp admin: `job_release(job_id)` and say so |
+| `job_write` refused by cade-mcp | Nothing was sent. `confirm_route` must repeat `route` and every write but the cache clear names its item: fix the call. The site has no WordPress connection or several: `job_release(job_id)` and say so |
 | A finding at `job_submit` | It names the field and the fix: the home page missing, a page not checked or off the domain, an article CADE published, a canonical off the domain, `hides_pages` missing, `held_by` not a blocker, `approval` sent, an outcome missing or extra, a `done` with no accepted write, a held item done too soon. Fix it and submit again |
 
 ## Never
@@ -138,7 +137,7 @@ When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold
 - Start an audit without the person's yes.
 - Start a crawl, read Site health, send `audit_fix` or humanize inside the job.
 - Write to the site before the plan is approved, for an item not chosen, or with a value other than its `proposed`.
-- Send a site write without `job` while you hold the job.
+- Send a site write other than `job_write` while you hold the job.
 - Send `chat_approval` without the person's choice in this chat, or in an unattended run.
 - Deactivate a plugin, or edit robots.txt, a firewall or a server file: a person does.
 - Run the indexing script in a loop or for more than 10 pages, or clear the whole site for a page change.
