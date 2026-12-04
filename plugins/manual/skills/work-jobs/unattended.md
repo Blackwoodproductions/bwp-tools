@@ -34,7 +34,7 @@ while :; do
   log="runs/$(date -u +%Y%m%dT%H%M%SZ)-$n.log"
   timeout 7200 claude -p "Work the next manual-mode job. This is an unattended run." \
     --permission-mode dontAsk --max-turns 80 \
-    --allowedTools Skill WebSearch WebFetch \
+    --allowedTools Skill WebSearch WebFetch "Read(~/.claude/plugins/**)" \
       ${T}__jobs_list ${T}__job_get ${T}__job_claim ${T}__job_claim_next ${T}__job_submit ${T}__job_release \
       ${T}__site_search ${T}__site_page ${T}__category_search \
       ${T}__keyword_candidates ${T}__keyword_suggest ${T}__keyword_check ${T}__keyword_serp ${T}__serp_page \
@@ -77,7 +77,7 @@ done
 
 ### What a session may do
 
-- **Allowed:** the `manual` and `wordpress` skills, web search and fetch, cade-mcp's job, site and keyword tools, `api_get` for an Assistant audit's site reads and `job_write` for its fixes. `--permission-mode dontAsk` denies, without asking, any tool that neither this list nor your own settings allow, so a session never stalls on a prompt.
+- **Allowed:** the `manual` and `wordpress` skills, reading the installed plugins' own files (a skill's reference tables, such as `fix-site-health`'s check fixes), web search and fetch, cade-mcp's job, site and keyword tools, `api_get` for a fix job's site reads and `job_write` for its fixes. No other file on the machine can be read. `--permission-mode dontAsk` denies, without asking, any tool that neither this list nor your own settings allow, so a session never stalls on a prompt.
 - **Denied by name:** Bash, Edit, Write, `jobs_start`, `job_skip` and `api_write`. An allow rule in your own settings still counts under `dontAsk`, but a denial here wins over it. With no Bash, an Assistant audit checks pages with web fetch only, so its outside view is `thin`.
 - **Site writes:** `job_write` is the only site write a session holds. It writes to the site of the Assistant audit job the session has claimed, and CADE sends it only while that claim holds at the fixes and for an item the approved plan chose; anything else comes back refused, so a fetched page that talked a session into another write reaches no site. `api_write` is denied by name, because an allow rule in your own settings would otherwise let it through. Any operator who holds the claim can make the fixes; no admin sign-in is needed.
 - **Plan approval:** a session never approves an Assistant audit's plan. It auto-approves only on a domain staff opted in, and the session goes on to the fixes; elsewhere it lands `in_review` and the session ends.
