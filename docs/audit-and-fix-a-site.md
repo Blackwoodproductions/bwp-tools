@@ -117,9 +117,9 @@ sequenceDiagram
 4. **Fixes.** Claude makes each chosen change through the `seo-fields`, `manage` and `clear-cache` skills, blockers
    first, without asking again: the approval is the yes. Each write names the job and the item, and CADE refuses any
    write for an item that was not chosen. After a blocker is cleared, Claude checks one page it blocked again. A held
-   change goes ahead only once its blocker is clear; if you chose a held change without its blocker, Claude makes it
-   and says it will not show in Google until the blocker is gone. The whole site's cache is cleared once, only after
-   a site-wide change that pages still do not show.
+   change goes ahead only once every chosen blocker on its page is clear; if you chose a held change without its
+   blocker, Claude makes it and says it will not show in Google until the blocker is gone. The whole site's cache is
+   cleared once, only after a site-wide change that pages still do not show.
 5. **Report.** Every change, page by page, with its before and after (the before value is the undo), what failed or
    was skipped and why, what needs a person, and the Search Console checks. The job's record keeps the approval, who
    gave it and where, and every write. A finished audit's job status reads `published`.

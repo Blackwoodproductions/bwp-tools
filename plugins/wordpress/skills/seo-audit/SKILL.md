@@ -57,7 +57,7 @@ Each item:
 
 - `id`: short and unique (`b1`, `f1`, `s1`). `page_url`: a page from `checks`, or `null` for the whole site. `summary`: one line under 300 characters that a site owner can read.
 - `current`: the value now (`effective` for a field), `null` for none. `proposed`: the value to write, as text (`"false"`, `"|"`). A title runs 50 to 60 characters and a description 140 to 160, from the page's own text.
-- `held_by`: the blocker item a change waits on. A site-wide blocker (`blog_public`, a post type's noindex) holds every page it covers.
+- `held_by`: the blocker item a change waits on. A site-wide blocker (`blog_public`, a post type's noindex) holds every page it covers. It takes one id: when several blockers cover the page, name one; the fixes wait on all of them.
 - `hides_pages`: for any `noindex.…` setting set to `"true"`, how many pages leave search: `page_counts` for a post type (`"34 posts"`), the `total` of `api_get("{wp}/tags", {"per_page": 1})` for tag pages, else what it covers (`"every date archive"`).
 - Never `warning` or `approval`: CADE writes them.
 
@@ -81,7 +81,7 @@ Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its
 1. **Blockers and settings,** one write per item.
 2. **One whole-site cache clear** when a site-wide write was made and pages still show the old version from outside.
 3. **Recheck each blocker** on one page it blocked: one diagnostics call and the outside view for that path. `rechecked` is `clear` or `still_there`.
-4. **The `seo_field` items.** One held by a chosen blocker goes ahead only once that blocker is `done` or `done_by_person` with `rechecked: "clear"`; otherwise it is `skipped` ("waits on b1"). One whose blocker the person left out goes ahead: say it shows in Google only once the blocker is cleared.
+4. **The `seo_field` items.** One held by a chosen blocker goes ahead only once every chosen blocker that covers its page, its `held_by` among them, is `done` or `done_by_person` with `rechecked: "clear"`; otherwise it is `skipped` ("waits on b1"). One whose blocker the person left out goes ahead: say it shows in Google only once the blocker is cleared.
 
 Every write carries `job` beside `confirm_route`:
 
