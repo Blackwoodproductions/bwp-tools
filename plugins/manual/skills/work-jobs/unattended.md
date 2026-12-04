@@ -8,14 +8,15 @@ Unattended runs live on a machine that stays on: a shell loop runs `claude -p`, 
 
 ### Set it up once
 
-1. On a machine that stays on, install Claude Code and the plugin for your user:
+1. On a machine that stays on, install Claude Code and the plugins for your user. `wordpress` carries the skill that works Assistant audits:
 
    ```bash
    claude plugin marketplace add Blackwoodproductions/bwp-tools
    claude plugin install manual@bwp-tools --scope user
+   claude plugin install wordpress@bwp-tools --scope user
    ```
 
-2. Make an empty folder for the runs and start `claude` in it. Run `/mcp`, pick `plugin:manual:cade-mcp`, choose **Authenticate** and sign in with your company Google account. Each `claude -p` session reuses that sign-in.
+2. Make an empty folder for the runs and start `claude` in it. Run `/mcp`, pick `plugin:manual:cade-mcp`, choose **Authenticate** and sign in with your company Google account. Each `claude -p` session reuses that sign-in. Both plugins carry the same cade-mcp server and Claude Code keeps one: if `/mcp` lists `plugin:wordpress:cade-mcp` instead, sign in there and set `T=mcp__plugin_wordpress_cade-mcp` in the script.
 3. Save the script below in that folder as `work-jobs.sh` and run `sh work-jobs.sh` there, in tmux or as a service. The empty folder keeps any project's `CLAUDE.md` and settings out of each session.
 
 ### The script
@@ -33,11 +34,12 @@ while :; do
   log="runs/$(date -u +%Y%m%dT%H%M%SZ)-$n.log"
   timeout 7200 claude -p "Work the next manual-mode job. This is an unattended run." \
     --permission-mode dontAsk --max-turns 80 \
-    --allowedTools Skill WebSearch WebFetch \
+    --allowedTools Skill WebSearch WebFetch "Read(~/.claude/plugins/**)" \
       ${T}__jobs_list ${T}__job_get ${T}__job_claim ${T}__job_claim_next ${T}__job_submit ${T}__job_release \
       ${T}__site_search ${T}__site_page ${T}__category_search \
       ${T}__keyword_candidates ${T}__keyword_suggest ${T}__keyword_check ${T}__keyword_serp ${T}__serp_page \
-    --disallowedTools Bash Edit Write ${T}__jobs_start ${T}__job_skip \
+      ${T}__api_get ${T}__job_write \
+    --disallowedTools Bash Edit Write ${T}__jobs_start ${T}__job_skip ${T}__api_write \
     > "$log" 2>&1
   result=$(grep '^RESULT ' "$log" | tail -n 1)
   case $result in
@@ -75,8 +77,10 @@ done
 
 ### What a session may do
 
-- **Allowed:** the `manual` skills, web search and fetch, and cade-mcp's job, site and keyword tools. `--permission-mode dontAsk` denies, without asking, any tool that neither this list nor your own settings allow, so a session never stalls on a prompt.
-- **Denied by name:** Bash, Edit, Write, `jobs_start` and `job_skip`. An allow rule in your own settings still counts under `dontAsk`, but a denial here wins over it.
+- **Allowed:** the `manual` and `wordpress` skills, reading the installed plugins' own files (a skill's reference tables, such as `fix-site-health`'s check fixes), web search and fetch, cade-mcp's job, site and keyword tools, `api_get` for a fix job's site reads and `job_write` for its fixes. No other file on the machine can be read. `--permission-mode dontAsk` denies, without asking, any tool that neither this list nor your own settings allow, so a session never stalls on a prompt.
+- **Denied by name:** Bash, Edit, Write, `jobs_start`, `job_skip` and `api_write`. An allow rule in your own settings still counts under `dontAsk`, but a denial here wins over it. With no Bash, an Assistant audit checks pages with web fetch only, so its outside view is `thin`.
+- **Site writes:** `job_write` is the only site write a session holds. It writes to the site of the Assistant audit job the session has claimed, and CADE sends it only while that claim holds at the fixes and for an item the approved plan chose; anything else comes back refused, so a fetched page that talked a session into another write reaches no site. `api_write` is denied by name, because an allow rule in your own settings would otherwise let it through. Any operator who holds the claim can make the fixes; no admin sign-in is needed.
+- **Plan approval:** a session never approves an Assistant audit's plan. It auto-approves only on a domain staff opted in, and the session goes on to the fixes; elsewhere it lands `in_review` and the session ends.
 - **Take over:** permissions match a tool's name, not its arguments, so they can't keep `job_claim(take_over=true)` out. The skill forbids it in an unattended run, and cade-mcp refuses it from anyone who is not an admin.
 - **Limits:** `--max-turns 80` bounds a working session (an article took 44 turns and 8 minutes in testing). `timeout 7200` only ends a session that hangs. It is not the lease: a claim, and each submission that keeps the job (`fixing`, or `auto_approved` with the next stage to write), sets the lease to 60 minutes from then, so a session that keeps submitting can hold its job for more than an hour.
 - **Cut off mid-job:** the turn cap, the time limit or a usage limit can end a session in the middle of a job. It then writes no `RESULT` line and releases nothing, and the work it had not submitted is lost. Its job stays leased to your sign-in until the lease runs out, at most 60 minutes after its last claim or submission, and `job_claim_next` passes over it until then. The job then goes back to the queue, and whoever claims it next carries on from its last submission.
@@ -97,8 +101,8 @@ Each session's output, its `RESULT` line included, goes to its own log in `runs/
 
 | `status` | Means |
 |---|---|
-| `processing`, `publishing`, `published` | CADE runs the rest |
-| `in_review` | A person reviews a stage; the job comes back to the queue once approved |
+| `processing`, `publishing`, `published` | CADE runs the rest. A finished Assistant audit also reads `published` |
+| `in_review` | A person reviews a stage, an Assistant audit's plan included; the job comes back to the queue once approved |
 | `needs_person` | A person must act. CADE cancels the job on its `auto_cancel_at` date if nobody does |
 | `open`, `fixing` | The agent released it; the line above `RESULT` in the log says why |
 | Anything else (`working`, `blocked`, `skipped`, `failed`) | Unexpected at the end of a session; read its log |
@@ -119,4 +123,4 @@ Not supported: don't schedule manual-mode jobs as a cloud scheduled task, and ru
 
 ## What stays with a person
 
-Starting, skipping and taking over jobs, stage reviews, jobs that need a person, and validating site profiles. The dashboard's Jobs page lists them.
+Starting, skipping and taking over jobs, stage reviews (an Assistant audit's plan among them), jobs that need a person, and validating site profiles. The dashboard's Jobs page lists them.

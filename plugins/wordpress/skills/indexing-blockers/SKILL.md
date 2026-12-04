@@ -116,6 +116,8 @@ Each fix is a separate, confirmed write through another skill:
 
 Then clear the page's cache with `clear-cache` and run the outside view again for that page.
 
+**Inside a claimed Assistant audit job** (`seo-audit`), each fix is a plan item: the approved plan is the person's yes for a chosen one, and its write is a `job_write` naming the item, never an `api_write` or `audit_fix`.
+
 ## Refusals
 
 | Answer | Means, and next step |

@@ -7,6 +7,8 @@ description: Read and change a CADE domain's SEO plugin fields and settings, whi
 
 Load the `manage` skill first. It finds the site's connection (`{wp}` below), and its write steps apply here: show the change, wait for a clear yes, send once, check.
 
+**Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for a chosen item: write only that item's `proposed` value, one write per item, each a `job_write(job_id, method, route, confirm_route, item_id, body)` with the same method and route, the item's id and the inner `body`, never `api_write`. Reading first and reading back still apply.
+
 The site's plugin answers `seo-toolkit/seo-fields` (one page) and `seo-toolkit/seo-settings` (the whole site) for the one SEO plugin the site runs. Every page field in one shape:
 
 | Field | Holds | Empty (`""`) means |
@@ -99,11 +101,11 @@ The plugin's refusals come back in `data`, with `body` `{"error": ..., "code": .
 | `not_found` | No post has that id: look it up again |
 | `not_saved` | All in One SEO refused the save; pass its reason on |
 
-CADE's own `PLUGIN_ROUTE_MISSING` means the site's plugin predates the route (`seo-settings` came after `seo-fields`): update it as `manage` says. If it cannot be updated now and the site runs Yoast SEO, the page fields can go through the page's `meta` instead (`fix-site-health`, `references/check-fixes.md`); say that this path does not work for Rank Math or All in One SEO.
+CADE's own `PLUGIN_ROUTE_MISSING` means the site's plugin predates the route (`seo-settings` came after `seo-fields`): update it as `manage` says. If it cannot be updated now and the site runs Yoast SEO, the page fields can go through the page's `meta` instead (`fix-site-health`, `references/check-fixes.md`); say that this path does not work for Rank Math or All in One SEO. Never inside an Assistant audit job: there the item is `skipped` ("the site's plugin needs updating").
 
 ## Never
 
-- Write without the person's yes to the exact values.
+- Write without the person's yes to the exact values, or inside an Assistant audit job, without an approved item.
 - Retry a refused write, or send `stale_version` again with an old version.
 - Noindex a post type without naming how many pages leave search, or change a canonical to another domain.
 - Write a title, description or template the page's own text does not support.
