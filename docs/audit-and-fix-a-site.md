@@ -194,7 +194,7 @@ view is always the thinner one.
 | `409 PLUGIN_ROUTE_MISSING` | The site's plugin predates that route | Update the plugin, then start a new audit |
 | `403 ACCESS_LEVEL_TOO_LOW` | The connection's level does not open that route | The inside indexing check needs `full`; Claude goes on with the outside view and Search Console |
 | `no_seo_plugin`, `several_seo_plugins`, `seo_plugin_not_set_up` | No SEO plugin, more than one, or Rank Math's setup wizard not finished | A person installs one, removes the extra, or finishes the wizard |
-| `stale_version` | Someone changed the page or settings since Claude read them | Claude reads again before writing |
+| `stale_version` | Someone changed the page or settings since Claude read them | The item is marked failed and not sent again; a new audit plans it from what the site holds now |
 | `clear_all_too_soon` | The whole site was cleared less than 10 minutes ago | Claude clears the changed pages one by one |
 
 ## Customers
