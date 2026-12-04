@@ -58,7 +58,7 @@ Each item:
 - `id`: short and unique (`b1`, `f1`, `s1`). `page_url`: a page from `checks`, or `null` for the whole site. `summary`: one line under 300 characters that a site owner can read.
 - `current`: the value now (`effective` for a field), `null` for none. `proposed`: the value to write, as text (`"false"`, `"|"`). A title runs 50 to 60 characters and a description 140 to 160, from the page's own text.
 - `held_by`: the blocker item a change waits on. A site-wide blocker (`blog_public`, a post type's noindex) holds every page it covers.
-- `hides_pages`: for `noindex.{type}` set to `"true"`, how many pages leave search, from `page_counts` (`"34 posts"`).
+- `hides_pages`: for any `noindex.…` setting set to `"true"`, how many pages leave search: `page_counts` for a post type (`"34 posts"`), the `total` of `api_get("{wp}/tags", {"per_page": 1})` for tag pages, else what it covers (`"every date archive"`).
 - Never `warning` or `approval`: CADE writes them.
 
 `needs_person[]` (`page_url`, `reason`, `instruction` step by step) holds what no write here changes: each blocker a person clears, a second SEO plugin or none, Rank Math's unfinished setup wizard, an article CADE published (it changes through its publication). Each unproven verdict adds a line to `search_console_checks[]`, as `indexing-blockers` asks.
@@ -127,6 +127,7 @@ When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold
 | `refused`, `no_wordpress_connection` | The domain has no WordPress connection: nothing to audit |
 | `refused`, `start_limit` | Three audits were started on the domain today (UTC). Work the open one, or start tomorrow |
 | `refused`, `url_off_domain` | A named page is not the domain's: drop it and ask again |
+| "Other operators are migrating {domain}" | Nothing was sent. `force=true` only when the person says the hand-over is agreed |
 | 409 `JOB_NOT_CLAIMED` | You do not hold the job at `fixes`: the lease ran out, another seat took it, or the plan is not approved yet. Nothing was sent. `job_claim(job_id)` once and send again; on `claimed`, stop |
 | 409 `ITEM_NOT_APPROVED` | The item is not in `context.chosen`, or a write other than the cache clear named no item. Nothing was sent; never send it another way |
 | `api_write` refused for a non-admin | The fixes need a cade-mcp admin: `job_release(job_id)` and say so |
