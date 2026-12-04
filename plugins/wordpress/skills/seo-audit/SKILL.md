@@ -109,7 +109,7 @@ Each chosen item gets one outcome:
 | `skipped` | Not attempted; `reason` says why |
 | `done_by_person` | The person made the change |
 
-Submit `fixes` with `outcomes[]`, `rechecked` on each blocker. Then report from `job_get`: each change page by page with its before and after (the plan's `current` is the undo, a plain write after a yes, outside the job), what failed or was skipped and why, `needs_person` with its steps, and the Search Console checks.
+Submit `fixes` with `outcomes[]`, `rechecked` on each blocker. Then report from `job_get` (a finished audit's `job_status` reads `published`): each change page by page with its before and after (the plan's `current` is the undo, a plain write after a yes, outside the job), what failed or was skipped and why, `needs_person` with its steps, and the Search Console checks.
 
 ## Unattended runs
 
