@@ -1,124 +1,143 @@
 ---
 name: seo-audit
-description: Audit and fix a CADE domain's WordPress site in one run, in a fixed order - read CADE's Site health audit (offer a new crawl and audit when the last run is older than 7 days or missing), check the home page and the pages behind indexing findings for what keeps them out of Google, show one plan with indexing blockers first, fix the chosen parts through fix-site-health and seo-fields with each skill's own yes, clear only the caches of changed pages, then offer a new audit and report every change with its undo. Never starts humanizing. Reads for every operator; writes for cade-mcp admins. Use for "audit and fix {domain}", "run an SEO audit on {domain}", "full SEO check of {domain}", "check {domain}'s SEO and fix what you can". Not a Search Console audit (that is the seo-gsc-wizard plugin).
+description: Work a CADE Assistant audit job (task type assistant_audit) on a domain's WordPress site - start it after the person's yes or claim the job they name, then write its three stages - checks (what keeps up to 10 pages out of Google, and what the SEO plugin holds), plan (each change with its current and new value, indexing blockers first), approved in the chat or in the dashboard while the job is watched, and fixes (each chosen item written with the job named, blockers first, read back). No Site health, no crawl. Reads for every operator; fixes for cade-mcp admins. Use for "audit {domain}", "audit and fix {domain}", "run an SEO audit on {domain}", "full SEO check of {domain}", "start an assistant audit on {domain}", "work assistant audit job {id}", and when a claimed job's task type is assistant_audit. Site health findings are fix-site-health; a Search Console audit is the seo-gsc-wizard plugin.
 ---
 
-# Auditing and fixing a whole site
+# The Assistant audit job
 
-This skill runs the other `wordpress` skills in a fixed order, so one request covers the audit, indexing, the fixes
-and the cache. It owns no tool and no route: each step makes its calls the way the named skill makes them, and that
-skill keeps its own steps, above all showing the change and waiting for a yes. Load each skill when its step comes:
-`fix-site-health`, `indexing-blockers`, `seo-fields`, `clear-cache`, and `manage` for the connection and write
-mechanics.
+An Assistant audit (`assistant_audit`) is a CADE job with three stages, all yours: `checks`, `plan` and `fixes`. CADE checks each submission and gates each write. The site changes only between the plan's approval and the `fixes` submission, and only for the items a person chose.
 
-Indexing comes before every page fix: a title or description does nothing on a page Google cannot index.
+The job is not Site health: it starts no crawl, reads no audit run and sends no `audit_fix`. Site health findings are `fix-site-health`.
 
-## 1. The audit run
+Load each skill when its stage needs it: `manage` (the connection `{wp}`, write mechanics, CADE's codes), `indexing-blockers`, `seo-fields` and `clear-cache`. Claiming, `job_submit`'s statuses and watching a job follow `manual:work-jobs` when that plugin is installed.
 
-`api_get("/domains/{domain}/audits/latest")`. `crawled_at` is how old the evidence is.
+## Start
 
-- `404 NO_AUDIT_RUN`, or `crawled_at` more than 7 days ago: say so, and offer a new crawl and audit. After a yes
-  (admins only):
+- **A job id** ("work assistant audit job {id}", or a run the person started in the dashboard): `job_claim(job_id)`.
+- **"Audit {domain}":** first `jobs_list(task_type="assistant_audit", domain="{domain}", state=null)`. An audit that has not finished is the run: claim it when it waits, or say where it waits. Otherwise ask "Start an Assistant audit on {domain}?", naming any pages the person gave, and after a yes:
 
   ```
-  api_write("POST", "/domains/{domain}/crawls", confirm_path="/domains/{domain}/crawls", body={"refresh": true})
+  jobs_start(task_type="assistant_audit", domains=["{domain}"], confirm_count=1, options={"pages": [...]})
   ```
 
-  Then `api_get("/domains/{domain}/audits/progress")` every 30 seconds or slower, telling the person the `step` when
-  it changes. `idle` with a new run in `latest` means it finished. `failed`, or `idle` with the same run as before,
-  means it did not: say so.
-- No yes, not an admin, or the run did not finish: go on with the last run and put its date at the top of the plan.
-  With no run at all, stop: there is nothing to plan from.
+  `options.pages` holds up to 9 addresses of the domain that the person named, checked beside the home page; leave `options` out when there are none. `created` or `skipped` (an audit already open): claim its `job_id`. `refused`: see Refusals.
 
-Read the findings and the fixes already made as `fix-site-health` reads them ("Read the run").
+The job waits for an assistant on any domain, manual or automatic, and never for a site profile.
 
-## 2. Indexing
+**The packet.** `notes` first, then `findings` when you resubmit. `context.rules` are the stage's rules, `context.named_pages` the pages the job names, and at `fixes` `context.chosen` the items a person chose. `approved.checks` and `approved.plan` are the earlier stages.
 
-Run `indexing-blockers` once, on the home page (`/`) plus each page listed under findings 1.04, 1.06, 1.07, 1.08 and
-1.13: at most 10 paths in all. With more, keep the home page and the pages of the most severe findings, and say which
-pages were not checked. With a shell, the outside view is its script, one run for all the paths; without one, its
-thinner view. The inside view is one diagnostics call per path.
+## checks
 
-Sort each page with that skill's verdict test. A **confirmed** or **likely** blocker goes to the top of the plan.
-Every page it blocks is **held**: no page fix on it until the blocker is cleared. A person who asks to fix a held
-page anyway, after hearing why it waits, gets the fix: say it does nothing in Google until the blocker is cleared, and
-keep the blocker at the top of the report. A site-wide cause ("Discourage
-search engines", a maintenance page, robots.txt disallowing everything, a firewall blocking every visitor) holds every
-page. An **unproven** verdict holds nothing; it asks for the Search Console check.
+Read the site; write nothing.
 
-## 3. The plan
+1. **Pick the pages, 10 at most:** the home page, every page in `context.named_pages`, then the newest published item of each public post type until there are 10. The post types are the keys of `page_counts` in `api_get("{wp}/seo-toolkit/seo-settings")` (`pages` and `posts` when that route does not answer); `api_get("{wp}/types")` gives each one's `rest_base`, and `api_get("{wp}/{rest_base}", {"per_page": 1, "_fields": "id,link"})` its newest. Say which post types were left out.
+2. **Indexing:** `indexing-blockers` steps 1 to 3 on those pages: one outside view for all of them, one diagnostics call per page, then its verdict test.
+3. **SEO plugin:** `seo-toolkit/seo-settings` for the site and `seo-toolkit/seo-fields/{id}` for each page, read as `seo-fields` reads them. A page with no post behind it (a home page that lists posts, an archive) takes its fields from the outside view.
 
-One table, in this order:
+Output:
 
-1. **Indexing blockers:** page or "whole site", verdict, confidence, cause, and the fix and who makes it, from
-   `indexing-blockers`' Fixes table.
-2. **Findings `fix-site-health` can fix**, most severe first, sorted with its `references/check-fixes.md`. Mark each
-   page held behind a blocker as "held".
-3. **SEO field and setting changes** not tied to one finding: a blocker's noindex on a page or post type, a title
-   template that fixes many pages at once. These go through `seo-fields`.
-4. **Needs a person**, with the reason in a few words and the finding's `fix` text.
+- `pages[]`: `url`; `verdict` `blocked` for the test's rows 1 to 4, `indexable` for rows 5 and 7, `unknown` for row 6 or a page not checked; `confidence` `confirmed`, `likely` or `unproven`; `cause` in one sentence; `cause_owner` (the plugin's name, the theme, a WordPress setting or the server); `seen_outside`; `seen_inside`.
+- `outside_view`: `script` when a shell ran the script, `thin` when you fetched the pages yourself.
+- `seo_plugins`: the SEO plugins found active; `[]` for none, each name for `several_seo_plugins`.
+- `settings[]`: `name` as `seo-settings` gives it, `value` as text, and `note` when it works against the site (tag archives indexed, a title template without the site name, no sitemap).
+- `fields[]`: per page, `url` and the `title`, `description`, `canonical` and `robots` it prints, with `note` for one missing, too long or wrong.
+- `site_plugin_routes`: the `seo-toolkit/` routes that answered. One that answered `PLUGIN_ROUTE_MISSING` or `ACCESS_LEVEL_TOO_LOW` is left out; say in `seen_inside` what view is missing.
 
-Advisory findings (`judgement: true`) go in a short list after the table, marked "only if you ask". A page whose text
-reads as machine-written may get a note that the `humanize` skill exists; this skill never starts it.
+## plan
 
-Ask which parts to fix. The default is the blockers, then the fixable findings, most severe first. A person may also
-want the report only: end with step 6's report and nothing written.
+One item per change, each with its exact value. Blockers first: a title does nothing on a page Google cannot index.
 
-## 4. Fix
+| `group` | Changes | `field` |
+|---|---|---|
+| `blocker` | A confirmed or likely blocker | `robots_index` on a page, `noindex.{type}` to `false`, `blog_public`; or what a person changes where no route here reaches (a firewall, a robots.txt file, a maintenance plugin, a plugin to deactivate) |
+| `seo_field` | One page's SEO field | `title`, `description`, `canonical`, `robots_index`, `social_title`, `social_description` |
+| `setting` | One site-wide SEO setting | its `seo-settings` name: `noindex.tag`, `title_template.post`, `separator`, `sitemap.enabled` |
 
-Hand each chosen group to its skill, one at a time, and follow that skill's steps in full:
+Each item:
 
-| Group | Skill |
+- `id`: short and unique (`b1`, `f1`, `s1`). `page_url`: a page from `checks`, or `null` for the whole site. `summary`: one line under 300 characters that a site owner can read.
+- `current`: the value now (`effective` for a field), `null` for none. `proposed`: the value to write, as text (`"false"`, `"|"`). A title runs 50 to 60 characters and a description 140 to 160, from the page's own text.
+- `held_by`: the blocker item a change waits on. A site-wide blocker (`blog_public`, a post type's noindex) holds every page it covers.
+- `hides_pages`: for `noindex.{type}` set to `"true"`, how many pages leave search, from `page_counts` (`"34 posts"`).
+- Never `warning` or `approval`: CADE writes them.
+
+`needs_person[]` (`page_url`, `reason`, `instruction` step by step) holds what no write here changes: each blocker a person clears, a second SEO plugin or none, Rank Math's unfinished setup wizard, an article CADE published (it changes through its publication). Each unproven verdict adds a line to `search_console_checks[]`, as `indexing-blockers` asks.
+
+### Approval
+
+Show the plan as one table (id, group, page, field, now, new, held by), then `needs_person` and the Search Console checks. Ask how the person approves it:
+
+- **In the chat.** They name items, a group ("the blockers"), all, or none. Submit the plan with `"chat_approval": {"chosen": [ids]}`. CADE answers `approved`, with `next_packet` for `fixes`. `[]` approves the report only: `fixes` is skipped, the job ends and `next_packet` is `null`.
+- **In the dashboard.** Submit the plan without `chat_approval` and say: "Approve it in the dashboard (Jobs, or Audit Tools → Assistant audit), I'll watch." It lands `in_review`: watch the job as `manual:work-jobs` says. On `"turn":"agent"`, `job_claim(job_id)` and go on at `fixes`; on `"turn":"ended"`, report what `job_get` says. Where you cannot watch, the person comes back with "work assistant audit job {id}".
+
+Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its `plan` stage has `auto_approves: true`, staff opted the domain in: CADE approves the plan at once with every `blocker` and `seo_field` item, never a `setting` or an item with `hides_pages`, and answers `auto_approved` with the `fixes` packet. Tell the person before you submit.
+
+`fixing`: fix the findings and submit again. If a fix changes an item the person chose in the chat, show it and ask again first.
+
+## fixes
+
+`context.chosen` lists the items to make and `approved.plan.items` their values, as a person may have edited them in the dashboard. The approved plan is the person's yes for each chosen item, and only for its `proposed` value: make each through its skill's read, send and read-back steps, without that skill's own yes.
+
+1. **Blockers and settings,** one write per item.
+2. **One whole-site cache clear** when a site-wide write was made and pages still show the old version from outside.
+3. **Recheck each blocker** on one page it blocked: one diagnostics call and the outside view for that path. `rechecked` is `clear` or `still_there`.
+4. **The `seo_field` items.** One held by a chosen blocker goes ahead only once that blocker is `done` or `done_by_person` with `rechecked: "clear"`; otherwise it is `skipped` ("waits on b1"). One whose blocker the person left out goes ahead: say it shows in Google only once the blocker is cleared.
+
+Every write carries `job` beside `confirm_route`:
+
+```
+api_write("POST", "{wp}/seo-toolkit/seo-fields/{id}", confirm_path="{wp}/seo-toolkit/seo-fields/{id}",
+          body={"confirm_route": "seo-toolkit/seo-fields/{id}",
+                "job": {"id": "{job_id}", "item_id": "f3"},
+                "body": {"version": "{version}", "fields": {"title": "..."}}})
+```
+
+| Item | How |
 |---|---|
-| A finding | `fix-site-health`, one finding at a time, each write with its `audit_fix` |
-| A blocker's noindex or a setting not tied to a finding | `seo-fields` |
-| "Discourage search engines" | `manage`: a `settings` write of `{"blog_public": 1}`, when `api_get("{wp}/settings")` lists `blog_public`, with `audit_fix` for 1.06 and no `page_url` (it is not about one page); without the field, the person unticks it in wp-admin |
-| A blocker another plugin causes | only what `indexing-blockers` sends to `manage`, after its own yes |
-| A blocker a person must clear | tell the person what to change and where; wait for them |
+| `seo_field`, a page's `robots_index` blocker | `seo-fields` page steps 1, 2, 5 and 6 |
+| `setting`, a `noindex.{type}` blocker | `seo-fields` settings steps 1 and 3, with `page_counts` for a noindex |
+| `blog_public` | `manage`: a `settings` write of `{"blog_public": 1}` |
+| A blocker a person clears | Give them the `needs_person` steps, wait, recheck: `done_by_person` |
+| The whole-site clear | `clear-cache` with `scope: all` and `"job": {"id": "{job_id}"}`, no `item_id` |
 
-Each skill shows its own table and asks its own yes. A yes covers that table only; nothing carries over to the next
-group.
+Each chosen item gets one outcome:
 
-**Clearing a blocker.** When its fix is done (written and read back, or the person says they changed it), run the
-indexing check again on one blocked page: the diagnostics call, and the outside view for that one path. Clear: the
-held pages are released and their fixes may go ahead. Still there: say so, and keep them held. Clear inside but still
-there from outside: fetch the page with `?v=` as `clear-cache` step 1 does. New with `?v=` means a cache holds the old
-page: for a site-wide blocker that is step 5's one whole-site clear, made now; then fetch again.
+| `outcome` | When |
+|---|---|
+| `done` | The site accepted the write and it reads back as `proposed` (`read_back: "matches"`) |
+| `failed` | Refused, or accepted but reads back otherwise (`read_back: "differs"`); `reason` says what. Never retry |
+| `skipped` | Not attempted; `reason` says why |
+| `done_by_person` | The person made the change |
 
-## 5. Cache
+Submit `fixes` with `outcomes[]`, `rechecked` on each blocker. Then report from `job_get`: each change page by page with its before and after (the plan's `current` is the undo, a plain write after a yes, outside the job), what failed or was skipped and why, `needs_person` with its steps, and the Search Console checks.
 
-Only for pages that changed:
+## Unattended runs
 
-- A `seo-fields` page write already cleared that page's cache (its answer's `cache`).
-- Every other changed page: fetch it from outside as `clear-cache` step 1 does. Clear only a page that still shows
-  the old version, one page at a time.
-- A settings write through `seo-fields` ends with that skill's one whole-site clear (its step 4): that is this step's
-  clear, not a second one.
-- A site-wide change (a `settings` write, or a person clearing a site-wide blocker): when pages still show the old
-  version from outside, one whole-site clear, once, after the last such change. It covers every page, so no page
-  clears after it, unless a page changes later.
+When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold, and:
 
-Never clear a page that did not change.
+- Submit the plan without `chat_approval`. `in_review`: write the `RESULT` line and end. `auto_approved`: go on to `fixes`.
+- Send an `api_write` only with `job` naming the claimed job.
+- With no shell, `outside_view` is `thin`.
+- A blocker a person clears is `skipped` ("a person clears it").
 
-## 6. Close
+## Refusals
 
-Report, in one list:
-
-- every change, page by page: what changed, the finding it fixes, and its undo (a `seo-fields` write's `previous`
-  and new `version`; for a wp/v2 write the old values, as `manage` says);
-- what is still held, and why;
-- a change a person made in wp-admin, which has no fix record: the next audit shows it;
-- what needs a person, with the finding's `fix` text as the instruction to pass on;
-- the Search Console checks asked for.
-
-Then offer a new crawl and audit to confirm the fixes (step 1's call, admins only). After it finishes,
-`api_get("/domains/{domain}/audits/fixes")` shows each fix as `confirmed` or `still_failing`.
+| Answer | Means, and next step |
+|---|---|
+| `refused`, `no_wordpress_connection` | The domain has no WordPress connection: nothing to audit |
+| `refused`, `start_limit` | Three audits were started on the domain today (UTC). Work the open one, or start tomorrow |
+| `refused`, `url_off_domain` | A named page is not the domain's: drop it and ask again |
+| 409 `JOB_NOT_CLAIMED` | You do not hold the job at `fixes`: the lease ran out, another seat took it, or the plan is not approved yet. Nothing was sent. `job_claim(job_id)` once and send again; on `claimed`, stop |
+| 409 `ITEM_NOT_APPROVED` | The item is not in `context.chosen`, or a write other than the cache clear named no item. Nothing was sent; never send it another way |
+| `api_write` refused for a non-admin | The fixes need a cade-mcp admin: `job_release(job_id)` and say so |
+| A finding at `job_submit` | It names the field and the fix: the home page missing, a page not checked or off the domain, an article CADE published, a canonical off the domain, `hides_pages` missing, `held_by` not a blocker, `approval` sent, an outcome missing or extra, a `done` with no accepted write, a held item done too soon. Fix it and submit again |
 
 ## Never
 
-- Start humanizing, or reword text, as part of the audit.
-- Fix a page behind a blocker that is not cleared, unless the person asks for it after hearing why it waits.
-- Skip a skill's own yes, or let one yes cover two groups.
-- Run the indexing script in a loop, or for more than 10 pages.
-- Clear the whole site for a page change.
-- Start a crawl without a yes.
+- Start an audit without the person's yes.
+- Start a crawl, read Site health, send `audit_fix` or humanize inside the job.
+- Write to the site before the plan is approved, for an item not chosen, or with a value other than its `proposed`.
+- Send a site write without `job` while you hold the job.
+- Send `chat_approval` without the person's choice in this chat, or in an unattended run.
+- Deactivate a plugin, or edit robots.txt, a firewall or a server file: a person does.
+- Run the indexing script in a loop or for more than 10 pages, or clear the whole site for a page change.
