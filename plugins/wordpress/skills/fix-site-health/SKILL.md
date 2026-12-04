@@ -1,6 +1,6 @@
 ---
 name: fix-site-health
-description: Fix a CADE domain's SEO audit (Site health) findings on its WordPress site - read the latest run, sort each finding into what a WordPress write can fix and what needs a person, then fix one finding at a time after the person's yes, record each change with the finding it fixes, and offer a new crawl and audit to confirm. Reads for every operator; writes for cade-mcp admins. Also works a Site health fixes job (task type site_health_fix): CADE runs or reuses the audit, you write the plan, a person approves it item by item, and each chosen fix goes out with job_write. Use for "fix the site health of {domain}", "fix the audit findings on {domain}", "what can you fix from the audit", "fix the titles the audit flagged", "were my fixes confirmed", "start site health fixes on {domain}", "work site health fix job {id}", and when a claimed job's task type is site_health_fix.
+description: Fix a CADE domain's SEO audit (Site health) findings on its WordPress site - read the latest run, sort each finding into what a WordPress write can fix and what needs a person, then fix one finding at a time after the person's yes, record each change with the finding it fixes, and offer a new crawl and audit to confirm. Reads for every operator; writes for cade-mcp admins. Also works a Site health fixes job (task type site_health_fix), in which CADE runs or reuses the audit, you write the plan, a person approves it item by item, and each chosen fix goes out with job_write. Use for "fix the site health of {domain}", "fix the audit findings on {domain}", "what can you fix from the audit", "fix the titles the audit flagged", "were my fixes confirmed", "start site health fixes on {domain}", "work site health fix job {id}", and when a claimed job's task type is site_health_fix.
 ---
 
 # Fixing Site health findings
@@ -139,7 +139,8 @@ every page you change first (`context=edit`), so `current` is what it holds now.
   `pages`; `null` only for a finding that lists none), `summary` (one line under 300 characters, as the fix log will
   show it), `field` (the `seo-fields` field, or what else the write changes: `content`, `alt_text`, a link), `current`,
   `proposed` (the exact new value). A finding with more pages than its 10 gets items for those 10: the next run lists
-  the rest.
+  the rest. For a link finding (1.21, 8.03, 8.05) whose fix is a link on another page, `page_url` stays the finding's
+  page and `field` names the page that gets the link (`link on /services/`); the write goes to that page.
 - `needs_person[]` holds what no write fixes: `check_id`, `page_url`, `reason`, and `instruction`, the finding's
   `advice` as steps.
 - Never `warning` or `approval`: CADE writes them.
@@ -149,11 +150,13 @@ and ask how the person approves.
 
 - **In the chat:** they name items, a finding ("the titles"), all, or none. Submit with `"chat_approval": {"chosen":
   [ids]}`. CADE answers `approved` with the `fixes` packet; `[]` ends the job.
-- **In the dashboard:** submit without `chat_approval` and say "Approve it in the dashboard (Jobs, or Audit Tools →
-  Site health), I'll watch." It lands `in_review`; watch it, and on `"turn":"agent"` claim it and go on at `fixes`.
-- **Automatically:** where `job_get` shows the `plan` stage with `auto_approves: true`, CADE approves at once every
-  item with a `page_url`, except one that noindexes the page or changes its canonical; whole-site items wait. Tell the
-  person before you submit.
+- **Automatically:** before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its `plan` stage
+  has `auto_approves: true`, staff opted the domain in: CADE approves at once every item with a `page_url`, except one
+  that noindexes the page or changes its canonical, and answers `auto_approved` with the `fixes` packet; whole-site
+  items wait. Tell the person before you submit.
+- **In the dashboard** (any other domain): submit without `chat_approval` and say "Approve it in the dashboard (Jobs,
+  or Audit Tools → Site health), I'll watch." It lands `in_review`; watch it, and on `"turn":"agent"` claim it and go
+  on at `fixes`.
 
 ### fixes
 
