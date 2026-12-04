@@ -13,19 +13,28 @@ it. Sort each finding with this table before you plan.
 
 ## SEO plugin fields
 
-Tested on WordPress 7.1 with Yoast SEO 29.0 and Rank Math 1.0.283.
+Titles, descriptions, canonicals and noindex belong to the site's SEO plugin. Change them with the `seo-fields`
+skill: `seo-toolkit/seo-fields/{id}` reads and writes them in one shape for Yoast SEO, Rank Math and All in One SEO,
+through the SEO plugin's own code. Its write takes `audit_fix` like any other:
 
-- **Which plugin.** `plugins` (`_fields=plugin,status`) shows it when the site opens plugins. Otherwise read one page
-  with `context=edit`: Yoast puts `yoast_head_json` on every page and `_yoast_wpseo_*` keys in its `meta`.
-- **Yoast.** In the page's `meta`: `_yoast_wpseo_title` (SEO title), `_yoast_wpseo_metadesc` (meta description),
-  `_yoast_wpseo_canonical` (empty = the page's own address), `_yoast_wpseo_meta-robots-noindex` (`"1"` noindex, `"0"`
-  index, `""` the site default). Write them as `{"meta": {"_yoast_wpseo_metadesc": "..."}}`. Yoast prints no canonical
-  on a noindex page. An empty `_yoast_wpseo_title` means Yoast builds the title from the post title.
-- **Rank Math.** It keeps its fields out of `wp/v2`: a write of `rank_math_title` or `rank_math_description` answers
-  200 and saves nothing. Its title follows the post title unless someone set its own; the rest is manual.
+```
+api_write("POST", "{wp}/seo-toolkit/seo-fields/{id}", confirm_path="{wp}/seo-toolkit/seo-fields/{id}",
+          body={"confirm_route": "seo-toolkit/seo-fields/{id}",
+                "body": {"version": "{version}", "fields": {"description": "..."}},
+                "audit_fix": {"check_id": "...", "page_url": "...", "summary": "..."}})
+```
+
+- **Which plugin.** `api_get("{wp}/seo-toolkit/seo-fields")` names it. Its refusals `no_seo_plugin`,
+  `several_seo_plugins` and `seo_plugin_not_set_up` put every field finding under "needs a person", with that reason.
+- **Read back from `effective`**, not `stored`: it is what the page prints. Yoast SEO and Rank Math print no canonical
+  on a noindexed page.
+- **Older plugin (`PLUGIN_ROUTE_MISSING`).** Update the plugin as `manage` says. Until then only Yoast SEO can be
+  written, through the page's `meta`: `_yoast_wpseo_title`, `_yoast_wpseo_metadesc`, `_yoast_wpseo_canonical`,
+  `_yoast_wpseo_meta-robots-noindex` (`"1"` noindex, `"0"` index, `""` the site default), as
+  `{"meta": {"_yoast_wpseo_metadesc": "..."}}`, read back with `context=edit`. Rank Math answers 200 to such a write
+  and saves nothing; All in One SEO keeps its fields in its own table. Both need the updated plugin.
 - **No SEO plugin.** WordPress prints the post `title` and the site name, and prints no meta description at all, so
   description findings need an SEO plugin installed by a person.
-- **Always read back.** A 200 is no proof: read the page with `context=edit` and check the field holds the new value.
 
 ## Finding the WordPress item behind a URL
 
@@ -44,6 +53,9 @@ the service rewrites it on its next update. List it as needing a person.
 
 ## Crawling, indexing and status
 
+Before a fix for 1.04, 1.06 to 1.08 or 1.13, find the source with the `indexing-blockers` skill: it names the
+plugin, theme or setting behind a noindex, a header or a block, and tells a real block from a fake-Googlebot one.
+
 | Check | Fix touches | Mark |
 |---|---|---|
 | 1.01 Page status | the page, or a redirect | part: a page left in draft or in the trash can be published again (`status: publish`, after a yes); a redirect needs a person |
@@ -51,7 +63,7 @@ the service rewrites it on its next update. List it as needing a person.
 | 1.03 robots.txt valid | robots.txt | no |
 | 1.04 Important URLs not blocked | robots.txt | no |
 | 1.05 CSS and JavaScript not blocked | robots.txt | no |
-| 1.06 Unwanted `noindex` | the page's robots meta | yoast: `_yoast_wpseo_meta-robots-noindex` to `"0"`. A noindex on every page is usually Settings > Reading > "Discourage search engines": a person |
+| 1.06 Unwanted `noindex` | the page's robots meta | yoast: `_yoast_wpseo_meta-robots-noindex` to `"0"`. A noindex on every page is usually Settings > Reading > "Discourage search engines": a `settings` write of `{"blog_public": 1}` when the settings read lists `blog_public`, else a person |
 | 1.07 `noindex` hidden by robots.txt | robots.txt | no |
 | 1.08 Directive conflicts | robots meta, headers, robots.txt | part: yoast for the page's own noindex; the rest no |
 | 1.09 Viewport tag | the theme | no |
