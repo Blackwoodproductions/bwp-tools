@@ -92,7 +92,9 @@ Only for pages that changed:
 - A `seo-fields` page write already cleared that page's cache (its answer's `cache`).
 - Every other changed page: fetch it from outside as `clear-cache` step 1 does. Clear only a page that still shows
   the old version, one page at a time.
-- A site-wide change (a settings write, or a person clearing a site-wide blocker): when pages still show the old
+- A settings write through `seo-fields` ends with that skill's one whole-site clear (its step 4): that is this step's
+  clear, not a second one.
+- A site-wide change (a `settings` write, or a person clearing a site-wide blocker): when pages still show the old
   version from outside, one whole-site clear, once, after the last such change. It covers every page, so no page
   clears after it, unless a page changes later.
 

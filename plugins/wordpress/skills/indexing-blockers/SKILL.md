@@ -23,7 +23,7 @@ Three views, each blind where another sees:
    python3 <skill-dir>/scripts/outside_view.py {domain} / /services/ /blog/some-post/
    ```
 
-   It sends one request at a time, 2 seconds apart, at most 25, because some of our sites share a server that refuses
+   It sends one request at a time, 2 seconds apart, at most 25 (redirect hops and the crawler fetches count), because some of our sites share a server that refuses
    everything after a burst. Run it once per question, not in a loop. Without a shell, fetch each page as a visitor
    with whatever web tool you have, and say that the outside view is thinner.
 2. **Inside.** Load the `manage` skill to find `{wp}`. The route needs the `full` access level (`api_get("{wp}")`
@@ -35,7 +35,7 @@ Three views, each blind where another sees:
 
    With no `url` it checks the home page. Each answer also carries the site facts and robots.txt. The plugin fetches
    the page from its own server and records whose code did what (fields below).
-3. **Sort each page** with the verdict test below.
+3. **Sort each page** with the verdict test below. A page whose `browser` answer is `skipped` (the budget ran out) was not checked: give it no verdict, list it as not checked, and check it in a separate run. A robots.txt that answers a server error counts as disallowing everything. The `claims_to_be` fetches do not follow redirects: a 3xx there is not a block.
 4. **Report** one line per page: the verdict, its confidence, the evidence, and where the evidence came from. Then
    say what to change and who changes it, and ask for the Search Console check where the verdict says so.
 

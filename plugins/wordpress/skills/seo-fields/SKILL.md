@@ -33,7 +33,7 @@ The site's plugin answers `seo-toolkit/seo-fields` (one page) and `seo-toolkit/s
    ```
 
    The answer holds `stored`, the new `version`, `previous` (the old value of each changed field) and `cache` (that page's cache was cleared). Keep `previous` and the new `version`: they are the undo.
-6. **Read it back:** `api_get` the same route again. Compare `effective` with what you sent. A field that still shows the old or the template's value was not taken: say so and stop. Then fetch the page as a visitor gets it, adding `?v=` and a new number; old without `?v=` but new with it means a cache the route did not reach: use the `clear-cache` skill.
+6. **Read it back:** `api_get` the same route again. Compare `effective` with what you sent. A field you emptied should now show the SEO plugin's template value, and `stored` should be empty. Any other field that still shows the old or the template's value was not taken: say so and stop. Then fetch the page as a visitor gets it, adding `?v=` and a new number; old without `?v=` but new with it means a cache the route did not reach: use the `clear-cache` skill.
 
 ## Site-wide settings
 
@@ -75,7 +75,7 @@ Settings traps:
 
 ## Undo
 
-Send `previous` back as `fields` (or `settings`) with the latest `version`, after the person's yes. After several writes to one page, or to the settings, merge their `previous` so the earliest value of each wins, and send it once. A settings undo is followed by one whole-site cache clear, as in step 4.
+Send `previous` back as `fields` (or `settings`) with the latest `version`, after the person's yes. After several writes to one page, or to the settings, merge their `previous` so the earliest value of each wins, and send it once, at most 10 settings a write. An undo that sets `noindex.{type}` to `true` again carries `page_counts` like any noindex write: read the count, show it, and include it. A settings undo is followed by one whole-site cache clear, as in step 4.
 
 ## Read-back traps
 

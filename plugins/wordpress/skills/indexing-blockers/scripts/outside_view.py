@@ -10,6 +10,7 @@ them on purpose while the real crawler, known by its addresses, still gets throu
 
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import json
 import re
@@ -74,16 +75,40 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-# HTTP and HTTPS only: no file:, ftp: or data: handler, whatever an answer points to.
-_OPENER = urllib.request.OpenerDirector()
-for _handler in (
-    urllib.request.HTTPHandler,
-    urllib.request.HTTPSHandler,
-    _NoRedirect,
-    urllib.request.HTTPErrorProcessor,
-    urllib.request.HTTPDefaultErrorHandler,
-):
-    _OPENER.add_handler(_handler())
+def _pinned(base: type[http.client.HTTPConnection], address: str) -> type[http.client.HTTPConnection]:
+    """A connection class that connects to ``address`` (the one the public check passed), keeping the host name for
+    the Host header and TLS, so a second DNS answer cannot send the request to a private address."""
+
+    class Pinned(base):  # type: ignore[valid-type, misc]
+        def connect(self) -> None:
+            self.sock = socket.create_connection((address, self.port), self.timeout)
+            if isinstance(self, http.client.HTTPSConnection):
+                self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)
+
+    return Pinned
+
+
+def _opener(address: str) -> urllib.request.OpenerDirector:
+    """HTTP and HTTPS only, pinned to ``address``: no file:, ftp: or data: handler, whatever an answer points to."""
+
+    class PinnedHTTP(urllib.request.HTTPHandler):
+        def http_open(self, req):  # type: ignore[no-untyped-def]
+            return self.do_open(_pinned(http.client.HTTPConnection, address), req)
+
+    class PinnedHTTPS(urllib.request.HTTPSHandler):
+        def https_open(self, req):  # type: ignore[no-untyped-def]
+            return self.do_open(_pinned(http.client.HTTPSConnection, address), req, context=self._context)
+
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        PinnedHTTP,
+        PinnedHTTPS,
+        _NoRedirect,
+        urllib.request.HTTPErrorProcessor,
+        urllib.request.HTTPDefaultErrorHandler,
+    ):
+        opener.add_handler(handler())
+    return opener
 
 
 def on_site(url: str, domain: str) -> bool:
@@ -94,13 +119,13 @@ def on_site(url: str, domain: str) -> bool:
     )
 
 
-def public_host(host: str) -> bool:
-    """Every address the host resolves to is public: no loopback, private, link-local or reserved address."""
-    try:
-        addresses = {info[4][0] for info in socket.getaddrinfo(host, None)}
-    except OSError:
-        return True  # the fetch reports the lookup failure itself
-    return all(ipaddress.ip_address(address.split("%")[0]).is_global for address in addresses)
+def public_address(host: str) -> str:
+    """The address to connect to, when every address the host resolves to is public (no loopback, private, link-local
+    or reserved address). Raises ValueError when one is not, OSError when the lookup fails."""
+    addresses = [info[4][0] for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)]
+    if not addresses or not all(ipaddress.ip_address(address.split("%")[0]).is_global for address in addresses):
+        raise ValueError(host)
+    return addresses[0]
 
 
 class PageTags(HTMLParser):
@@ -134,13 +159,17 @@ class PageTags(HTMLParser):
 
 def fetch(budget: Budget, url: str, user_agent: str) -> dict:
     """One GET, redirects not followed: status, headers and body text, or an error."""
-    if not public_host(urllib.parse.urlsplit(url).hostname or ""):
+    try:
+        address = public_address(urllib.parse.urlsplit(url).hostname or "")
+    except ValueError:
         return {"error": "the host resolves to a private or local address; not fetched"}
+    except OSError as error:
+        return {"error": f"lookup failed: {error}"}
     if not budget.take():
         return {"skipped": f"request budget of {MAX_REQUESTS} used"}
     request = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": "text/html,*/*;q=0.8"})
     try:
-        response = _OPENER.open(request, timeout=TIMEOUT_SECONDS)
+        response = _opener(address).open(request, timeout=TIMEOUT_SECONDS)
     except urllib.error.HTTPError as error:
         response = error
     except (urllib.error.URLError, TimeoutError, OSError) as error:
@@ -157,6 +186,9 @@ def follow(budget: Budget, url: str, user_agent: str, domain: str) -> tuple[dict
     answer = fetch(budget, url, user_agent)
     while 300 <= answer.get("status", 0) < 400 and len(chain) < MAX_REDIRECTS:
         location = urllib.parse.urljoin(url, answer["headers"].get("Location", ""))
+        if location == url or location in (hop["address"] for hop in chain):
+            chain.append({"address": url, "status": answer["status"], "location": location})
+            return {"address": url, "error": "redirect without a new Location, or a loop; stopped"}, chain
         chain.append({"address": url, "status": answer["status"], "location": location})
         if not on_site(location, domain):
             return {"address": url, "error": f"redirects off {domain}; not followed"}, chain
@@ -233,7 +265,8 @@ def robots_txt_view(budget: Budget, origin: str, domain: str) -> tuple[dict, str
     answer, chain = follow(budget, origin + "/robots.txt", BROWSER, domain)
     if "status" not in answer:
         return page_view(answer), ""
-    text = answer["body"] if answer["status"] == 200 else ""
+    # RFC 9309: a robots.txt that answers a server error means disallow everything.
+    text = answer["body"] if answer["status"] == 200 else ("User-agent: *\nDisallow: /" if answer["status"] >= 500 else "")
     is_html = "html" in answer["headers"].get_content_type() or text.lstrip().startswith("<")
     text = "" if is_html else text
     return {
@@ -283,7 +316,7 @@ def address_view(budget: Budget, domain: str, address: str, rules: list[tuple[st
     }
     if crawlers:
         view["claims_to_be"] = {
-            name: page_view(fetch(budget, address, agent) | {"address": address})
+            name: page_view(fetch(budget, address, agent) | {"address": address}) | {"redirects": "not followed"}
             for name, agent in CLAIMS_TO_BE.items()
         }
     return view
@@ -345,7 +378,12 @@ def _selftest() -> int:
     ]
     assert on_site("http://www.a.test/x", "a.test") and not on_site("file:///etc/passwd", "a.test")
     assert not on_site("https://a.test.evil.test/", "a.test") and not on_site("ftp://a.test/", "a.test")
-    assert not public_host("localhost") and not public_host("169.254.169.254") and not public_host("10.0.0.1")
+    for private in ("localhost", "169.254.169.254", "10.0.0.1"):
+        try:
+            public_address(private)
+        except ValueError:
+            continue
+        raise AssertionError(f"{private} must be refused")
     try:
         addresses_for("a.test", ["https://b.test/"])
     except SystemExit:
