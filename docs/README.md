@@ -36,7 +36,7 @@ first and sent after a yes.
 
 | Page | When you need it |
 |---|---|
-| [Audit and fix a WordPress site](audit-and-fix-a-site.md) | A whole-site SEO check and fix in one request (`seo-audit`): the audit, indexing blockers first, then the fixes and the caches. |
+| [Audit and fix a WordPress site](audit-and-fix-a-site.md) | An Assistant audit job (`seo-audit`): what keeps pages out of Google and what the SEO plugin holds, one plan a person approves, then only the approved changes, each read back. |
 | [SEO plugins and indexing blockers](seo-plugins-and-indexing-blockers.md) | What the skills do with Yoast SEO, Rank Math and All in One SEO, and how they find the plugin, theme, setting or firewall that keeps a page out of Google. |
 
 All domain names, ids and keywords in these pages are made-up examples. Look up the real ones with the SQL shown in each tutorial.
