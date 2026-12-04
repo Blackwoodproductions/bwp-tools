@@ -38,8 +38,8 @@ while :; do
       ${T}__jobs_list ${T}__job_get ${T}__job_claim ${T}__job_claim_next ${T}__job_submit ${T}__job_release \
       ${T}__site_search ${T}__site_page ${T}__category_search \
       ${T}__keyword_candidates ${T}__keyword_suggest ${T}__keyword_check ${T}__keyword_serp ${T}__serp_page \
-      ${T}__api_get ${T}__api_write \
-    --disallowedTools Bash Edit Write ${T}__jobs_start ${T}__job_skip \
+      ${T}__api_get ${T}__job_write \
+    --disallowedTools Bash Edit Write ${T}__jobs_start ${T}__job_skip ${T}__api_write \
     > "$log" 2>&1
   result=$(grep '^RESULT ' "$log" | tail -n 1)
   case $result in
@@ -77,9 +77,9 @@ done
 
 ### What a session may do
 
-- **Allowed:** the `manual` and `wordpress` skills, web search and fetch, cade-mcp's job, site and keyword tools, and `api_get` and `api_write` for an Assistant audit's site reads and fixes. `--permission-mode dontAsk` denies, without asking, any tool that neither this list nor your own settings allow, so a session never stalls on a prompt.
-- **Denied by name:** Bash, Edit, Write, `jobs_start` and `job_skip`. An allow rule in your own settings still counts under `dontAsk`, but a denial here wins over it. With no Bash, an Assistant audit checks pages with web fetch only, so its outside view is `thin`.
-- **Site writes:** `api_write` reaches every CADE write a cade-mcp admin may make, and permissions can't narrow it by argument. The skills send one only with a `job` field for the claimed Assistant audit job, and CADE refuses a job's write for an item the approved plan did not choose; a write without `job` is not stopped by CADE, so a fetched page that talked a session into one would reach the site under your admin sign-in, and only the skill stands in the way. The fixes need an admin's sign-in. To keep unattended runs off the sites, take `${T}__api_write` out of `--allowedTools` and add it to `--disallowedTools`, since an allow rule in your own settings would still let it through: a session then releases an Assistant audit at its fixes, for a person.
+- **Allowed:** the `manual` and `wordpress` skills, web search and fetch, cade-mcp's job, site and keyword tools, `api_get` for an Assistant audit's site reads and `job_write` for its fixes. `--permission-mode dontAsk` denies, without asking, any tool that neither this list nor your own settings allow, so a session never stalls on a prompt.
+- **Denied by name:** Bash, Edit, Write, `jobs_start`, `job_skip` and `api_write`. An allow rule in your own settings still counts under `dontAsk`, but a denial here wins over it. With no Bash, an Assistant audit checks pages with web fetch only, so its outside view is `thin`.
+- **Site writes:** `job_write` is the only site write a session holds. It writes to the site of the Assistant audit job the session has claimed, and CADE sends it only while that claim holds at the fixes and for an item the approved plan chose; anything else comes back refused, so a fetched page that talked a session into another write reaches no site. `api_write` is denied by name, because an allow rule in your own settings would otherwise let it through. Any operator who holds the claim can make the fixes; no admin sign-in is needed.
 - **Plan approval:** a session never approves an Assistant audit's plan. It auto-approves only on a domain staff opted in, and the session goes on to the fixes; elsewhere it lands `in_review` and the session ends.
 - **Take over:** permissions match a tool's name, not its arguments, so they can't keep `job_claim(take_over=true)` out. The skill forbids it in an unattended run, and cade-mcp refuses it from anyone who is not an admin.
 - **Limits:** `--max-turns 80` bounds a working session (an article took 44 turns and 8 minutes in testing). `timeout 7200` only ends a session that hangs. It is not the lease: a claim, and each submission that keeps the job (`fixing`, or `auto_approved` with the next stage to write), sets the lease to 60 minutes from then, so a session that keeps submitting can hold its job for more than an hour.

@@ -7,7 +7,7 @@ description: Read and change a CADE domain's SEO plugin fields and settings, whi
 
 Load the `manage` skill first. It finds the site's connection (`{wp}` below), and its write steps apply here: show the change, wait for a clear yes, send once, check.
 
-**Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for a chosen item: write only that item's `proposed` value, one write per item, and send `"job": {"id": "{job_id}", "item_id": "{item id}"}` beside `confirm_route`. Reading first and reading back still apply.
+**Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for a chosen item: write only that item's `proposed` value, one write per item, each a `job_write(job_id, method, route, confirm_route, item_id, body)` with the same method and route, the item's id and the inner `body`, never `api_write`. Reading first and reading back still apply.
 
 The site's plugin answers `seo-toolkit/seo-fields` (one page) and `seo-toolkit/seo-settings` (the whole site) for the one SEO plugin the site runs. Every page field in one shape:
 
