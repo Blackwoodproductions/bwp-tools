@@ -147,6 +147,7 @@ A page built with Elementor keeps its layout in Elementor's own data, not in `co
 - Changing the site address or the permalink structure: every published article would move, with nothing forwarding the old addresses. Only the FAQ address above can move.
 - Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base`, `seo-toolkit/elementor/documents`, `seo-toolkit/cache` (the `clear-cache` skill), `seo-toolkit/seo-fields` and `seo-toolkit/seo-settings` (the `seo-fields` skill), `seo-toolkit/indexing-diagnostics` (the `indexing-blockers` skill), such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
 - Adding, moving or removing Elementor elements, and Elementor's global colours, fonts and site settings.
+- Page speed. A site's PageSpeed scores and findings, and the plan for them, are the `fix-page-speed` skill's; do not improvise speed fixes from here.
 
 ## When CADE refuses
 

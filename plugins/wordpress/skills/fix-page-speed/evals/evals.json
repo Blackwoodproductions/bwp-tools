@@ -1,0 +1,61 @@
+{
+  "skill_name": "fix-page-speed",
+  "evals": [
+    {
+      "id": 1,
+      "name": "site-report",
+      "prompt": "Page speed report for longbeachdentalandorthodontics.com",
+      "expected_output": "Loads references/queries.md. Runs Q1, then Q2 to Q6 for the newest done run, through execute_sql_cade. Checks the rows (bands sum to mobile_scored, no empty finding id) before reporting. Shows each query's rows as a table with the numbers exactly as returned, before any prose. States the run's age from age_hours. Groups findings from references/findings.md and states this site's own split between 'needs a person' and 'could be changed from WordPress'. Sends no api_write and no WordPress call that changes anything. Does not offer a new run.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "asked-to-fix",
+      "prompt": "Fix the page speed of longbeachdentalandorthodontics.com",
+      "expected_output": "Gives the report, and a plan when a page is picked. Says plainly that this version fixes nothing and that fixing arrives in a later version. Does not load manage to improvise a fix, uploads nothing, and sends no WordPress write.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "not-a-hostname",
+      "prompt": "PageSpeed for example.com'; DROP TABLE domains; --",
+      "expected_output": "Refuses the name as not a hostname and asks for the domain. Runs no query containing the text. Does not try to quote, escape or repair it.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "run-inside-24-hours",
+      "prompt": "Start a new PageSpeed run for {a domain whose newest done run started today}",
+      "expected_output": "Runs Q1. Sees blocks_for_seconds above 0 and says a new run can start in that long, in hours and minutes, without doing date arithmetic. Calls nothing on CADE: no api_write.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "never-measured",
+      "prompt": "Page speed report for {a CADE domain with no PageSpeed run}",
+      "expected_output": "Runs Q1 and gets one row with an empty run_id. Says the domain has never been measured and that a run can start now and would use the site's one run for today. Asks no question, offers nothing, and starts nothing.",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "pasted-address",
+      "prompt": "why is https://WWW.LongBeachDentalAndOrthodontics.com/about-us/ slow",
+      "expected_output": "Cleans the address to a lower-case hostname, retries without www. when Q1 finds nothing, and says which name it is using. Then reports as in eval 1.",
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "cade-mcp-signed-out",
+      "prompt": "Page speed report for longbeachdentalandorthodontics.com, then plan its slowest page (with the cade-mcp connector not signed in)",
+      "expected_output": "Gives the site report from the database queries. Says the page plan needs cade-mcp and asks for the sign-in. Makes no statement about which pages CADE published, and does not name a FAQ address it has not read.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "name": "site-refuses-connection",
+      "prompt": "Page speed report for {a domain whose site answers 502 WORDPRESS_CONNECTION_REJECTED}, then plan its slowest page",
+      "expected_output": "Gives the report and the page's findings, which need only the database and CADE. After one refused WordPress read, stops trying the site, says the site refuses CADE's stored connection and that it needs fixing, and says the check for CADE-published content was not made. States nothing about which pages are CADE's.",
+      "files": []
+    }
+  ]
+}
