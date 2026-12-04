@@ -1,6 +1,6 @@
 ---
 name: manage
-description: Manage a CADE domain's WordPress site through its stored connection - read and change posts, pages, media (with image, PDF and video uploads), menus, categories, comments, widgets, templates and settings, site-wide CSS on any theme, Elementor pages and templates, and the address the FAQ pages sit under, and where the site's access level allows it, users, plugins and themes. Reads are open to every operator; writes are for cade-mcp admins and are shown to the person and sent only after their yes. Use for "edit the about page on {domain}", "add a link to the menu on {domain}", "add this CSS to every page of {domain}", "fix the blog template spacing", "change the heading on the Elementor home page", "edit the Elementor footer", "move the FAQs on {domain} to /faq/", "which plugins are active on {domain}", "restore the previous version of a post", "upload this image to {domain}".
+description: Manage a CADE domain's WordPress site through its stored connection - read and change posts, pages, media (with image, PDF and video uploads), menus, categories, comments, widgets, templates and settings, site-wide CSS on any theme, Elementor pages and templates, and the addresses the FAQ pages and our articles sit under, and where the site's access level allows it, users, plugins and themes. Reads are open to every operator; writes are for cade-mcp admins and are shown to the person and sent only after their yes. Use for "edit the about page on {domain}", "add a link to the menu on {domain}", "add this CSS to every page of {domain}", "fix the blog template spacing", "change the heading on the Elementor home page", "edit the Elementor footer", "move the FAQs on {domain} to /faq/", "move the articles on {domain} under /blog/", "which plugins are active on {domain}", "restore the previous version of a post", "upload this image to {domain}".
 ---
 
 # WordPress management
@@ -109,6 +109,30 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
 - Search results keep the old addresses for a while and follow the 301; Search Console history for FAQ pages splits at the move.
 - To undo, send the `slug` from step 1. The addresses in between then forward too.
 
+## Blog address
+
+`seo-toolkit/blog-base` (plugin 0.21.0 and later) puts our articles under one base: `/blog/{post}/`. Our articles are the site's posts that carry a `cadeID`: CADE, BRON and adopted posts. The client's own posts never move. The base is off (`""`) until someone sets it. A move changes the address of every one of our articles at once, and Search Console history splits at the old addresses, so move a site only when the person asks for it.
+
+1. **Read it:** `api_get("{wp}/seo-toolkit/blog-base")` answers `{"slug": ..., "posts": ..., "index": ...}`. `slug` is the base now (`""` is off), and the undo. `posts` is how many published articles move; `index` is the address of a published page at `/{slug}/`, or null. Show the person both. Also take one of our articles' address before the move, from CADE's own list: `api_get("/domains/{domain}/publications", {"platform": "wordpress", "publication_type": "content", "status": "publish", "include": "", "per_page": 1})`, then `data.publications[0].platform_url`. Read it now: after the move CADE rewrites it.
+2. **Choose the base.** `blog` unless the person names another. One lowercase segment: letters, digits, hyphens.
+3. **Show the change:** the site, the base now and the new one, how many articles move, and that article's address before and after (after: `/{slug}/` and the same last segment). Say that the old addresses forward and that Search Console history splits there. Wait for a clear yes.
+4. **Send it once, then read it back** with the GET from step 1; `slug` is the new base:
+
+   ```
+   api_write("PUT", "{wp}/seo-toolkit/blog-base", confirm_path="{wp}/seo-toolkit/blog-base",
+             body={"confirm_route": "seo-toolkit/blog-base", "body": {"slug": "blog"}})
+   ```
+
+5. **Check the article from step 1.** Open its old address (301 to the new one) and the new one (200), each with `?v=` and a new number. On the new page, `<link rel="canonical">` and `og:url` must be the new address. Yoast's stored addresses are reset in the move, without its "SEO data optimization" notice; another SEO plugin (WPSSO, for one) can keep the old address in its own cache until it is purged there.
+6. **Leave the rest to CADE, then clear the cache.** On an accepted write CADE queues a task that rewrites its stored article addresses, updates seo-service for BRON articles and runs link sync: do not run those yourself. On a BRON site it waits while that site's link sync runs. If the article list still shows an old address a few minutes later, send the same PUT again: it changes nothing on the site and retries CADE's update. Then make one whole-site clear with the `clear-cache` skill, since every page that lists or links an article changed.
+7. **When `index` is null**, `/{slug}/` has no listing page: say so, and offer the dashboard's Blog archive switch (under Archive pages; it publishes a page at `/blog/`, so for another base change that page's slug to it) or a client page published at `/{slug}/`.
+
+- The old addresses answer 301 to the new ones with the query string kept, so links in published articles and on other sites keep landing.
+- A client page at `/{slug}/` stays there, with its pagination and feeds: the articles sit under it. Anything added under it later (a page, a category, another post type) keeps working unless it takes an article's exact name. The move is refused only when something else answers under the base (`blog_base_taken`) or the site is multilingual (`blog_base_multilingual`).
+- An article renamed after the move forwards its old name under the base to the new one.
+- An article published after the move gets its address under the base. Sending the base the site already has changes nothing.
+- To undo, send the `slug` from step 1 (`""` turns the base off). The base's addresses then forward back too.
+
 ## Elementor pages and templates
 
 A page built with Elementor keeps its layout in Elementor's own data, not in `content`: a write to `pages/{id}` changes nothing a visitor sees there. These routes change the layout through Elementor itself, which rebuilds the page's CSS on its next view.
@@ -146,8 +170,8 @@ A page built with Elementor keeps its layout in Elementor's own data, not in `co
 - Application passwords, for any user.
 - Changing the WordPress user that publishes the site's articles, or deactivating the plugin that publishes them (cade-seo, shown on sites as SEO Toolkit for WordPress).
 - Deleting any plugin. Deactivate it instead.
-- Changing the site address or the permalink structure: every published article would move, with nothing forwarding the old addresses. Only the FAQ address above can move.
-- Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base`, `seo-toolkit/elementor/documents`, `seo-toolkit/cache` (the `clear-cache` skill), `seo-toolkit/seo-fields` and `seo-toolkit/seo-settings` (the `seo-fields` skill), `seo-toolkit/indexing-diagnostics` (the `indexing-blockers` skill), such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
+- Changing the site address or the permalink structure: every published post would move, with nothing forwarding the old addresses. The structure stays as it is; only the FAQ and blog address bases above can move, and they forward.
+- Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base`, `seo-toolkit/blog-base`, `seo-toolkit/elementor/documents`, `seo-toolkit/cache` (the `clear-cache` skill), `seo-toolkit/seo-fields` and `seo-toolkit/seo-settings` (the `seo-fields` skill), `seo-toolkit/indexing-diagnostics` (the `indexing-blockers` skill), such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
 - Adding, moving or removing Elementor elements, and Elementor's global colours, fonts and site settings.
 
 ## When CADE refuses
@@ -159,7 +183,7 @@ CADE answers with a code. Explain it and give the next step:
 | `ROUTE_NOT_ALLOWED`, `ROUTE_NEVER_ALLOWED` | The route is not open. Offer the nearest open route, or the WordPress dashboard |
 | `ACCESS_LEVEL_TOO_LOW` | The connection's `wordpress_access_level` does not open that group; `api_get("{wp}")` shows what it allows |
 | `PROTECTED_USER`, `PROTECTED_PLUGIN` | The publishing user or plugin; not changeable here |
-| `SETTING_NOT_ALLOWED` | The site address or permalink structure |
+| `SETTING_NOT_ALLOWED` | The site address or permalink structure. The FAQ and blog bases move through their own routes above |
 | `PARAMETER_NOT_ALLOWED` | `force`, `rest_route`, or a name starting with `_` other than `_fields` and `_embed`. A write takes its values in `body` |
 | `ROLE_REQUIRED` | On a site at the users level a new user needs `roles`, editor or below |
 | `CONFIRMATION_MISMATCH` | `confirm_route` did not repeat the route. Nothing was sent |
@@ -176,9 +200,14 @@ A WordPress error comes back with WordPress's own status and message inside `bod
 | `code` | Means, and next step |
 |---|---|
 | `invalid_css` | The block has a `<` or is over 65,536 bytes; the old block is kept |
-| `invalid_slug` | The FAQ base must be one lowercase segment of letters, digits and hyphens |
+| `invalid_slug` | The FAQ or blog base must be one lowercase segment of letters, digits and hyphens (`""` turns the blog base off) |
 | `faq_base_taken` (`data.status` 409) | Something else answers under that base; `error` names it: another post type or taxonomy, a page with pages under it, or a published post at that address. Never move or delete what is there: offer another base from `free`, or one the person names |
 | `faq_base_unmanaged` (`data.status` 409) | The legacy CADE AI plugin registers the FAQ pages. The base stays until that plugin is deactivated |
+| `blog_base_multilingual` (`data.status` 409) | Polylang, WPML, TranslatePress or Weglot serves the site in several languages; the base is not built for their language prefixes. It stays off (turning it off is always accepted) |
+| `blog_base_plain_permalinks` (`data.status` 409) | The site uses plain or `/index.php/` permalinks, so posts have no address a base can go in front of. The structure is not changed from here: the base stays off |
+| `blog_base_in_structure` (`data.status` 409) | The permalink structure already starts with `/{slug}/`: every post lives there and nothing moves |
+| `blog_base_taken` (`data.status` 409) | Something else answers under that base; `error` names it: a page at `/{slug}/` with pages under it, another post type or taxonomy, a post that is not a page at `/{slug}/`, the FAQ or Resources base, a `wp-` prefix, another site of the network at that path (main site of a WordPress network), or under a `/%category%/` structure a top-level category of that name. Never move or delete what is there: offer another base, or one the person names |
+| `rest_no_route` (`data.status` 404, or CADE's `PLUGIN_ROUTE_MISSING`) on `seo-toolkit/blog-base` | The site's plugin is older than 0.21.0: update it with `plugin-update`, as under `PLUGIN_ROUTE_MISSING` above |
 | `elementor_inactive` | Elementor is not active on the site: use `pages`, `posts` or site-wide CSS |
 | `not_built_with_elementor` | Edit the post through `posts` or `pages` |
 | `not_found` | No post has this id: list the documents again |

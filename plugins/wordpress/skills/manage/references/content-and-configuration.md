@@ -143,7 +143,7 @@ Route: `settings`. Read it first: the answer lists every setting the site expose
 | `posts_per_page` | Posts per blog page |
 | `default_category`, `default_post_format`, `default_comment_status`, `default_ping_status` | Defaults for new posts |
 
-The site address (`url`, `home`) and the permalink structure cannot be changed here. The address the FAQ pages sit under can: see "FAQ address" in the skill.
+The site address (`url`, `home`) and the permalink structure cannot be changed here. The bases the FAQ pages and our articles sit under can move: see "FAQ address" and "Blog address" in the skill.
 
 ### Widgets and sidebars
 
