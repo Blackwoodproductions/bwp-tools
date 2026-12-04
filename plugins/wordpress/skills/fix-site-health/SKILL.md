@@ -10,6 +10,8 @@ the rest for a person. It writes through the WordPress route, so every step of t
 first, show the change, wait for a yes, send it, read it back. Load `manage` for write mechanics, undo and refusals,
 and `references/check-fixes.md` before you plan.
 
+A whole-site "audit and fix", with the indexing check and the cache, runs through the `seo-audit` skill, which uses this one for the findings.
+
 ## Read the run
 
 ```
