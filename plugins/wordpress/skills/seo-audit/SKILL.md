@@ -24,7 +24,7 @@ Load each skill when its stage needs it: `manage` (the connection `{wp}`, write 
 
 The job waits for an assistant on any domain, manual or automatic, and never for a site profile.
 
-**The packet.** `notes` first, then `findings` when you resubmit. `context.rules` are the stage's rules, `context.named_pages` the pages the job names, and at `fixes` `context.chosen` the items a person chose. `approved.checks` and `approved.plan` are the earlier stages.
+**The packet.** `notes` first, then `findings` when you resubmit. `context.rules` are the stage's rules, `context.named_pages` the pages the job names, at `plan` `context.system_articles` the checked pages CADE published (never a plan item: they change through their own publication), and at `fixes` `context.chosen` the items a person chose. `approved.checks` and `approved.plan` are the earlier stages.
 
 ## checks
 
