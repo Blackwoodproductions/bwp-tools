@@ -101,7 +101,7 @@ The plugin's refusals come back in `data`, with `body` `{"error": ..., "code": .
 | `not_found` | No post has that id: look it up again |
 | `not_saved` | All in One SEO refused the save; pass its reason on |
 
-CADE's own `PLUGIN_ROUTE_MISSING` means the site's plugin predates the route (`seo-settings` came after `seo-fields`): update it as `manage` says. If it cannot be updated now and the site runs Yoast SEO, the page fields can go through the page's `meta` instead (`fix-site-health`, `references/check-fixes.md`); say that this path does not work for Rank Math or All in One SEO.
+CADE's own `PLUGIN_ROUTE_MISSING` means the site's plugin predates the route (`seo-settings` came after `seo-fields`): update it as `manage` says. If it cannot be updated now and the site runs Yoast SEO, the page fields can go through the page's `meta` instead (`fix-site-health`, `references/check-fixes.md`); say that this path does not work for Rank Math or All in One SEO. Never inside an Assistant audit job: there the item is `skipped` ("the site's plugin needs updating").
 
 ## Never
 
