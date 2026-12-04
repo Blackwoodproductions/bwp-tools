@@ -28,4 +28,15 @@ The `cade` plugin's `content` and `jobs` skills queue articles and domain jobs t
 | `cade:content` | New BRON or CADE articles for a domain (for example "queue 3 BRON articles on example-plumbing.com"), one CADE article republished because it never reached the site, or a failed article retried. It reads the domain's connections and schedules first and picks the tool for its platform and strategy. |
 | `cade:jobs` | A fresh crawl, categorization, CSS analysis, keyword discovery, WordPress term sync or keyword summary, or a scheduled task retried or cancelled. It checks what is already queued first. |
 
+## WordPress sites
+
+The `wordpress` plugin reads and changes a domain's WordPress site through its stored CADE connection: install
+`wordpress` and sign in to `cade-mcp`. Reads are open to every operator; writes are for cade-mcp admins, each shown
+first and sent after a yes.
+
+| Page | When you need it |
+|---|---|
+| [Audit and fix a WordPress site](audit-and-fix-a-site.md) | A whole-site SEO check and fix in one request (`seo-audit`): the audit, indexing blockers first, then the fixes and the caches. |
+| [SEO plugins and indexing blockers](seo-plugins-and-indexing-blockers.md) | What the skills do with Yoast SEO, Rank Math and All in One SEO, and how they find the plugin, theme, setting or firewall that keeps a page out of Google. |
+
 All domain names, ids and keywords in these pages are made-up examples. Look up the real ones with the SQL shown in each tutorial.
