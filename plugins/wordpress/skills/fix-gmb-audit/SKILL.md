@@ -1,6 +1,6 @@
 ---
 name: fix-gmb-audit
-description: Work a CADE GMB audit job (task type gmb_audit), a Google Business Profile audit of one location of a domain - start it after the person's yes or claim the job they name, then write its three stages - checks (judge each rubric check against the gathered profile snapshot and the landing page, filling gaps from search or a signed-out browser), plan (each change grouped by who can act, compliance first, with the trade-off for a name, address or hours change), approved in the chat or in the dashboard, and fixes (each chosen site item written with the job named and read back; each profile item left to a person as a to-do list, never written, never marked done). Google is never written to. Staff only for now (the agent connector). Use for "audit the Google Business Profile of {domain}", "GMB audit of {domain}", "fix the GMB audit of {domain}", "start a GMB audit on {domain}", "work GMB audit job {id}", and when a claimed job's task type is gmb_audit. A website audit is seo-audit; Site health findings are fix-site-health.
+description: Work a CADE GMB audit job (task type gmb_audit), a Google Business Profile audit of one location of a domain - start it after the person's yes or claim the job they name, then write its three stages - checks (judge each rubric check against the gathered profile snapshot and the landing page, filling gaps from search or a signed-out browser), plan (each change grouped by who can act, compliance first, with the trade-off for a name, address or hours change), approved in the chat, and fixes (each chosen site item written with the job named and read back; each profile item left to a person as a to-do list, never written, never marked done). Google is never written to. Staff only for now (the agent connector). Use for "audit the Google Business Profile of {domain}", "GMB audit of {domain}", "fix the GMB audit of {domain}", "start a GMB audit on {domain}", "work GMB audit job {id}", and when a claimed job's task type is gmb_audit. A website audit is seo-audit; Site health findings are fix-site-health.
 ---
 
 # The GMB audit job
@@ -43,14 +43,14 @@ A domain may hold one audit per location. It needs no WordPress connection to st
 
 At `fixes` the site items need one, and `context.wordpress` says whether there is one. Read it at `checks` too, so the plan says early what will wait.
 
-`api_get("/domains/{domain}/platform-connections")`; use the one whose `platform_type` is `wordpress`, then `api_get("{wp}")` for its access level. With none: say so, and tell the person to connect WordPress from the Connect button in the dashboard (the Jobs drawer or the GMB audit tab). Do the profile items, then `job_release(job_id)` so the stage stays open for when they connect. If they do not want to connect, submit the site items as `skipped` ("no WordPress connection") and the job finishes.
+`api_get("/domains/{domain}/platform-connections")`; use the one whose `platform_type` is `wordpress`, then `api_get("{wp}")` for its access level. With none: say so, and tell the person to connect WordPress from the Connect button in the dashboard (the Jobs drawer). Do the profile items, then `job_release(job_id)` so the stage stays open for when they connect. If they do not want to connect, submit the site items as `skipped` ("no WordPress connection") and the job finishes.
 
 ## checks
 
 Read; write nothing.
 
 1. **Read the snapshot.** `connection` is `public` (a profile was found: `profile` holds each field with its `value` and `source`, `reviews` the rating, `count`, `last_30_days`, `with_text_share` and `replied_share` when the review data could be read, `competitors` the local rivals) or `none`. A `none` snapshot lists every field in `unknown` and holds only `pack_positions`: you look the profile up yourself. `unknown` also lists what a public snapshot lacks, for example `attributes` or `address_shown` when the provider showed no address.
-2. **Read the landing page.** The address the profile links to (`profile.website`, else the one you find): `site_page` on it. A profile whose website is on another domain is the `website_forwards` check, failed.
+2. **Read the landing page.** The address the profile links to (`profile.website`, else the one you find): `site_search` for it, then `site_page` on the hit, or read it through `manage` with `context=edit` when a connection exists. A profile whose website is on another domain is the `website_forwards` check, failed.
 3. **Fill the gaps.** For each field in `unknown`, in this order, and stop at the first that answers:
    - `keyword_serp` and `serp_page` on the business's name and city;
    - the profile's public Maps page in a browser through Playwright, when that plugin is installed: signed out, reads only, the one profile and its competitors, never a login or an edit. Without Playwright, skip this step.
@@ -90,12 +90,9 @@ Each item:
 
 ### Approval
 
-Show the plan in two lists: on the site (id, page, field, now, new), and on the profile, compliance first (id, field, now, new, trade-off). Then `needs_person`. Say that the profile items are the person's to-do list and that ticking one only chooses it; nobody can mark it done for them. Ask how the person approves:
+Show the plan in two lists: on the site (id, page, field, now, new), and on the profile, compliance first (id, field, now, new, trade-off). Then `needs_person`. Say that the profile items are the person's to-do list and that ticking one only chooses it; nobody can mark it done for them. Approval is in the chat: the dashboard cannot choose a GMB plan's items yet, so a plan submitted for it would wait for an approval nobody can give. Ask which items they choose: items, a group ("the site ones"), all, or none. Submit the plan with `"chat_approval": {"chosen": [ids]}`. CADE answers `approved`, with `next_packet` for `fixes`; `[]` ends the job with no `fixes`.
 
-- **In the chat.** They name items, a group ("the site ones"), all, or none. Submit the plan with `"chat_approval": {"chosen": [ids]}`. CADE answers `approved`, with `next_packet` for `fixes`; `[]` ends the job with no `fixes`.
-- **In the dashboard.** Submit the plan without `chat_approval` and say: "Approve it in the dashboard (Jobs, or Audit Tools → GMB audit), I'll watch." It lands `in_review`: watch the job as `manual:work-jobs` says. On `"turn":"agent"`, `job_claim(job_id)` and go on at `fixes`; on `"turn":"ended"`, report what `job_get` says.
-
-Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its `plan` stage has `auto_approves: true`, staff opted the domain in: CADE approves at once every `site` item and no other, and answers `auto_approved` with the `fixes` packet. Tell the person before you submit.
+Before you ask, `api_get("/jobs/{job_id}")`. When its `plan` stage has `auto_approves: true`, staff opted the domain in: submit the plan without `chat_approval`, and CADE approves at once every `site` item and no other, and answers `auto_approved` with the `fixes` packet. Tell the person before you submit.
 
 ## fixes
 
@@ -141,7 +138,7 @@ One outcome per chosen item, each with a `reason` unless `done`. Submit `fixes` 
 
 When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold, and:
 
-- Submit the plan without `chat_approval`. `in_review`: write the `RESULT` line and end. `auto_approved`: go on to `fixes`.
+- At `plan`, `api_get("/jobs/{job_id}")` first. With `auto_approves: true`, submit the plan without `chat_approval`: `auto_approved` goes on to `fixes`. Otherwise do not submit it: the dashboard cannot approve a GMB plan yet, so it would sit `in_review` until it is canceled. `job_release(job_id)`, and write one line above the `RESULT` line: "GMB plan needs approval in a chat."
 - Every site write is a `job_write` for the claimed job.
 - Do the site items only. A profile item is `skipped`, reason "needs a person". With no Playwright and no shell the browser step is skipped.
 
@@ -156,7 +153,7 @@ When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold
 | 409 `STAFF_JOB` | A customer key: this audit is staff-only |
 | 409 `JOB_NOT_CLAIMED` | You do not hold the job at `fixes`: the lease ran out, another seat took it, or the plan is not approved. Nothing was sent. `job_claim(job_id)` once and send again; on `claimed`, stop |
 | 409 `ITEM_NOT_APPROVED` | The item is not in `context.chosen`, or it is a `compliance` or `profile` item (the message names its group). Nothing was sent. Never send it another way |
-| A finding at `job_submit` | It names the field and the fix: a rubric check without a verdict or outside the rubric, a verdict claiming `owner` or `public` data for a field in `unknown`, a landing page off the domain, an item whose `check` did not fail, a `field` outside `plan_fields` or not fitting its group, a `never` field, words added to the name, a shown address, a missing `trade_off`, a `site` item's page off the domain or an article CADE published, `approval` sent, an outcome missing or extra, a profile item marked `done`. Fix it and submit again; the third round with findings hands the stage to a person |
+| A finding at `job_submit` | It names the field and the fix: a rubric check without a verdict or outside the rubric, two verdicts for one check, a verdict filed under another group than the rubric's, a verdict claiming `owner` data (no owner connection yet) or `public` data for a field in `unknown`, a landing page off the domain, an item whose `check` did not fail, a `field` outside `plan_fields` or not fitting its group, a `never` field, words added to the name, an `address_shown` item that proposes anything but hiding the address, a missing `trade_off`, a `site` item's page off the domain or an article CADE published, `approval` sent, an outcome missing or extra, a profile item marked `done`. Fix it and submit again; the third round with findings hands the stage to a person |
 
 ## Never
 
