@@ -49,7 +49,7 @@
     {
       "name": "wordpress",
       "source": "./plugins/wordpress",
-      "description": "Manage a CADE domain's WordPress site through its stored connection (manage) and fix its SEO audit findings (fix-site-health): wp/v2 reads for every operator, writes for cade-mcp admins (an Assistant audit's approved changes for whoever holds the job), plus site-wide CSS, Elementor pages and templates, the FAQ and blog addresses, page caches (clear-cache), and a page's SEO plugin fields and the site's SEO settings (seo-fields), what keeps the site out of Google (indexing-blockers), rewording a page so it reads as written by a person, fact-checked (humanize), and Assistant audit jobs, one plan a person approves before any change (seo-audit), and a PageSpeed report and plan that changes nothing (fix-page-speed, which also needs bwp-core). Sign in with your company Google account."
+      "description": "Manage a CADE domain's WordPress site through its stored connection (manage) and fix its SEO audit findings (fix-site-health): wp/v2 reads for every operator, writes for cade-mcp admins (an Assistant audit's approved changes for whoever holds the job), plus site-wide CSS, Elementor pages and templates, the FAQ and blog addresses, page caches (clear-cache), and a page's SEO plugin fields and the site's SEO settings (seo-fields), what keeps the site out of Google (indexing-blockers), rewording a page so it reads as written by a person, fact-checked (humanize), and Assistant audit jobs, one plan a person approves before any change (seo-audit), GMB audit jobs (fix-gmb-audit), and a PageSpeed report and plan that changes nothing (fix-page-speed, which also needs bwp-core). Sign in with your company Google account."
     }
   ]
 }
