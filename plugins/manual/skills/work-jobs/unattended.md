@@ -92,10 +92,10 @@ Each session's output, its `RESULT` line included, goes to its own log in `runs/
 | Last `RESULT` line | The loop |
 |---|---|
 | `RESULT job=… status=…` | Starts the next session at once |
-| `RESULT none` (nothing is waiting) | Sleeps 30 minutes. An idle check is a whole session on your subscription, and a job goes overdue only after a day |
+| `RESULT none` (nothing is waiting, or only PageSpeed fixes jobs, which wait for a person) | Sleeps 30 minutes. An idle check is a whole session on your subscription, and a job goes overdue only after a day |
 | `RESULT stop reason=identity` (the cade-mcp sign-in lapsed or was refused; a session sees a cade-mcp it can't reach the same way) | Stops. Check it with `/mcp`, sign in again if it asks, and restart the loop |
 | `RESULT stop reason=error`, or no `RESULT` line (turn cap, time limit, a usage limit) | Waits 15 minutes and tries again; stops after three in a row |
-| The same job released twice in a row (`status=open` or `status=fixing`) | Stops. A released job goes back to the head of the queue, so that job needs a person |
+| The same job released twice in a row (`status=open` or `status=fixing`) | Stops. A released job goes back to the head of the queue, so that job needs a person. A PageSpeed fixes job can show up this way: sessions are told to release one they are handed, and it waits for a person in a chat |
 
 `status` is CADE's own word for the job once the session is done with it:
 
@@ -123,4 +123,4 @@ Not supported: don't schedule manual-mode jobs as a cloud scheduled task, and ru
 
 ## What stays with a person
 
-Starting, skipping and taking over jobs, stage reviews (an Assistant audit's plan among them), jobs that need a person, and validating site profiles. The dashboard's Jobs page lists them.
+Starting, skipping and taking over jobs, stage reviews (an Assistant audit's plan among them), jobs that need a person, PageSpeed fixes jobs (no skill works them yet), and validating site profiles. The dashboard's Jobs page lists them.
