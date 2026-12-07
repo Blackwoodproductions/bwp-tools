@@ -1,6 +1,6 @@
 ---
 name: work-jobs
-description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext, Assistant audit, Site health fixes), naming each one's skill. PageSpeed fixes jobs are passed over: no skill works them in this version. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start an assistant audit on {domain}", "work assistant audit job {id}", "work site health fix job {id}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
+description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext, Assistant audit, Site health fixes, GMB audit), naming each one's skill. PageSpeed fixes jobs are passed over: no skill works them in this version. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start an assistant audit on {domain}", "work assistant audit job {id}", "work site health fix job {id}", "start a GMB audit on {domain}", "work GMB audit job {id}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
 ---
 
 # manual: work-jobs
@@ -20,9 +20,10 @@ A manual-mode job is a CADE task whose agent stages your agent writes instead of
 | `assistant_audit` (Assistant audit) | `checks`, `plan`, `fixes` | `wordpress:seo-audit` (the `wordpress` plugin) | A person approves the plan, in the chat or the dashboard; the job ends after `fixes`, or after the plan when nothing was chosen |
 | `site_health_fix` (Site health fixes) | `plan`, `fixes` | `wordpress:fix-site-health` (the `wordpress` plugin), its job section | CADE runs `audit` first: the Site health run of the last 24 hours, or a new crawl and audit. Then as an Assistant audit; the job also ends after `audit` when the run has nothing it is about |
 | `pagespeed_fix` (PageSpeed fixes) | none in this version | none yet | CADE runs `audit`. No skill works its `plan` and `fixes` yet: don't start one, and if you hold one, `job_release` it and say so |
+| `gmb_audit` (GMB audit) | `checks`, `plan`, `fixes` | `wordpress:fix-gmb-audit` (the `wordpress` plugin) | As an Assistant audit, but CADE gathers the Google profile first, only `site` items are written, and a profile item stays a person's to-do list (`done_by_person` or `skipped`, never `done`). Staff only for now |
 | `crawl`, `css_analysis` | none | none | CADE runs them; a CSS run that falls back to default styling waits for a person |
 
-Your gated stages auto-approve by default when they pass their checks. A domain can switch that off, and then a person reviews each one. An Assistant audit's or Site health fix job's plan is the exception: it auto-approves only on a domain staff opted in, and never when an account's assistant worked it.
+Your gated stages auto-approve by default when they pass their checks. A domain can switch that off, and then a person reviews each one. An Assistant audit's, Site health fix job's or GMB audit's plan is the exception: it auto-approves only on a domain staff opted in, and never when an account's assistant worked it.
 
 ## Start jobs
 
@@ -30,18 +31,20 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
 
 - Before you call it, show the operator the task type, the domains and their count, and get a yes. `confirm_count` repeats that count.
 - An article start on an automatic domain starts generation and spends the domain's quota.
-- `task_type` is one of `article`, `crawl`, `categorization`, `css_analysis`, `faq`, `keyword_discovery`, `assistant_audit`, `site_health_fix`. Summary and feedtext jobs open on their own: summaries when seo-service asks for one, feedtext when a work group's articles are stored.
+- `task_type` is one of `article`, `crawl`, `categorization`, `css_analysis`, `faq`, `keyword_discovery`, `assistant_audit`, `site_health_fix`, `gmb_audit`. Summary and feedtext jobs open on their own: summaries when seo-service asks for one, feedtext when a work group's articles are stored.
 - `options` takes only the type's own keys:
   - `article`: `platform`, `strategy`, `keyword`;
   - `crawl`: `url`, one page of the domain;
   - `categorization`: `analyze_css`;
   - `faq`: `question_id`, else the next unanswered question;
   - `assistant_audit`: `pages`, up to 9 addresses of the domain to check beside the home page;
-  - `site_health_fix`: `checks`, up to 20 Site health check ids (`4.03`) to fix; none fixes every finding.
+  - `site_health_fix`: `checks`, up to 20 Site health check ids (`4.03`) to fix; none fixes every finding;
+  - `gmb_audit`: `location`, the profile's place id (optional when the domain has one profile), and `keywords`, up to 5 searches that find its local rivals.
 
   A crawl, site profile or CSS start runs again on a domain that already had one.
 - An Assistant audit waits for an assistant on any domain, manual or automatic, and never for a site profile. It is refused on a domain with no WordPress connection (`no_wordpress_connection`) and after 3 starts on the domain in a UTC day (`start_limit`).
 - A Site health fix job does too, once CADE's `audit` stage has run (the job reads `processing` until then). It is refused as an Assistant audit is, with its own 3 a day, and also when the Site health audit is off for the domain (`not_enabled`) or a check id is unknown (`unknown_check`).
+- A GMB audit needs no WordPress connection to start, and is one per location: a start for a location with an open audit is `skipped`. CADE gathers the profile first, so the job reads `queued` or `processing` and cannot be claimed until it waits at `checks`. It is refused after 3 starts on the domain in a UTC day (`start_limit`).
 - It is refused when another operator is migrating one of the domains, naming them. Leave those domains out. Use `force=true` only when the operator says the hand-over is agreed.
 
 Report one line per domain with its `outcome`:
@@ -87,7 +90,7 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 |---|---|
 | `fixing` | Fix every finding. Each one names its `check`, its `field` and the fix. Then submit the whole output again |
 | `auto_approved` | If `next_packet` is set, go back to step 2 with it. If it is `null`, CADE runs the next stage itself: watch the job (see "Waiting for the person"), or where you can't, the job is done for you |
-| `approved` | An Assistant audit's or Site health fix job's plan approved in the chat: as `auto_approved`. `next_packet` is `null` when nothing was chosen and the job ended |
+| `approved` | An Assistant audit's, Site health fix job's or GMB audit's plan approved in the chat: as `auto_approved`. `next_packet` is `null` when nothing was chosen and the job ended |
 | `in_review` | A person reviews the stage and your lease is released. Watch the job, or where you can't, stop this job |
 | `needs_person` | The stage's round cap is reached (3 by default). Report the open findings and the job's `auto_cancel_at` from `job_get`: CADE cancels the job on that date unless a person acts first. Then watch the job, or where you can't, stop |
 
@@ -154,8 +157,8 @@ A run is unattended when its prompt says "This is an unattended run". Nobody is 
 - Never ask a question. Where this skill says to ask the operator or get a yes, the answer is no.
 - Work one job per session: one claimed job (step 1 of "One job", with its pass-over check), then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
 - Never start, skip, force or take over a job. Those wait for a person.
-- In an Assistant audit or a Site health fix job, never send `chat_approval`: nobody chose in a chat. A plan that lands `in_review` ends the session with its `RESULT` line.
-- Send a site write only as `job_write` for the claimed Assistant audit or Site health fix job. No other write.
+- In an Assistant audit, a Site health fix job or a GMB audit, never send `chat_approval`: nobody chose in a chat. A plan that lands `in_review` ends the session with its `RESULT` line.
+- Send a site write only as `job_write` for the claimed Assistant audit, Site health fix job or GMB audit. No other write.
 - Never watch a job. When it leaves your hands, write the `RESULT` line and end: a later session claims it once it is back in the queue.
 - When you are stuck (step 5), call `job_release(job_id)` and write one line saying why just above the `RESULT` line. `job_release` takes no reason, so that line is the only record of it.
 - Make the last line of your final message one of these, in plain text with no formatting:
