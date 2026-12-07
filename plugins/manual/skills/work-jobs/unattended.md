@@ -123,4 +123,4 @@ Not supported: don't schedule manual-mode jobs as a cloud scheduled task, and ru
 
 ## What stays with a person
 
-Starting, skipping and taking over jobs, stage reviews (an Assistant audit's plan among them), jobs that need a person, PageSpeed fixes jobs (no skill works them yet), and validating site profiles. The dashboard's Jobs page lists them.
+Starting, skipping and taking over jobs, stage reviews (an Assistant audit's plan among them), jobs that need a person, PageSpeed fixes jobs (worked attended, by name), and validating site profiles. The dashboard's Jobs page lists them.
