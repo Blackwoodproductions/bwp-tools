@@ -1,6 +1,6 @@
 ---
 name: work-jobs
-description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext, Assistant audit, Site health fixes), naming each one's skill. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start an assistant audit on {domain}", "work assistant audit job {id}", "work site health fix job {id}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
+description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext, Assistant audit, Site health fixes), naming each one's skill. PageSpeed fixes jobs are passed over: no skill works them in this version. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start an assistant audit on {domain}", "work assistant audit job {id}", "work site health fix job {id}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
 ---
 
 # manual: work-jobs
@@ -64,10 +64,15 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 
 ## One job
 
-1. **Claim.** Use `job_claim(job_id)` for a named job, or `job_claim_next()` for the next one you may claim in CADE's order (pinned domains, then site profile jobs, then the oldest due). "No job is waiting" means nothing is left: say so and stop. A lease lasts 60 minutes, and claiming the same job again extends it. CADE refuses a claim with a 409; this list is for a claim made before you hold a job, and after a watcher's wake its table (see "Waiting for the person") says what to do instead:
+1. **Claim.** Use `job_claim(job_id)` for a named job, or `job_claim_next()` for the next one you may claim in CADE's order (pinned domains, then site profile jobs, then the oldest due). "No job is waiting" means nothing is left: say so and stop. Before every `job_claim_next()`, pass over PageSpeed fixes jobs (below). A lease lasts 60 minutes, and claiming the same job again extends it. CADE refuses a claim with a 409; this list is for a claim made before you hold a job, and after a watcher's wake its table (see "Waiting for the person") says what to do instead:
    - `claimed`: another seat holds the job until the time CADE names. Take another job. Only when the operator asks you to take this job over, call `job_claim(job_id, take_over=true)`. It works on a waiting job only and is for admins: cade-mcp refuses it from anyone else and sends nothing. CADE moves the lease to you for 60 minutes, keeps the findings and rounds, and refuses the other seat's next submission.
    - `not_waiting`: the job is in review, running on CADE's side, or finished. Take another job.
    - `site_profile_not_validated`: a person must validate the domain's site profile first. Every job but the site profile waits for that. Take another job and name this one in the report.
+   **Pass over PageSpeed fixes jobs.** No skill works them in this version, and `job_claim_next()` takes no filter, so check before you call it, in every kind of run:
+   - Call `jobs_list(task_type="pagespeed_fix", per_page=100)`. When it lists none, or cade-mcp refuses the filter (an older connector), call `job_claim_next()`.
+   - When it lists any, don't call `job_claim_next()`. Call `jobs_list(per_page=100)`, and the next pages until its total is covered, and `job_claim(id)` the first job that is not one of those, has no live lease and whose `job_status` is not `blocked`. On any 409 take the next one; stop after five refused claims.
+   - When nothing else can be claimed, say that only PageSpeed fixes jobs are waiting and that they wait for a person, and stop.
+   - If `job_claim_next()` hands you a `pagespeed_fix` job all the same (it became claimable in between), `job_release` it at once and say so. Don't write its stages.
 2. **Read the packet** in this order:
    - `notes`: a reviewer's instructions, newest first. They outrank everything else.
    - `findings` and `output`: the last round, when you resubmit.
@@ -135,7 +140,7 @@ Run one watcher per job, in one session. Before you start one, or claim the job 
 
 ## A batch
 
-For "work 5 jobs" or "drain the queue", give each job a fresh context: in Claude Code, run each job in its own sub-agent, one `job_claim_next` and its stages per sub-agent. Elsewhere, work one job per conversation. A long conversation re-reads every earlier job on each call.
+For "work 5 jobs" or "drain the queue", give each job a fresh context: in Claude Code, run each job in its own sub-agent, one claimed job and its stages per sub-agent (each claims as "One job" step 1 says, passing over PageSpeed fixes jobs). Elsewhere, work one job per conversation. A long conversation re-reads every earlier job on each call.
 
 A batch never watches. Give each sub-agent "Work the next manual-mode job. This is one job of a batch: don't watch it." so it ends where its job leaves its hands.
 
@@ -146,8 +151,7 @@ Stop at the number asked for, or when nothing is waiting. Report one line per jo
 A run is unattended when its prompt says "This is an unattended run". Nobody is there to answer, so:
 
 - Never ask a question. Where this skill says to ask the operator or get a yes, the answer is no.
-- Work one job per session: one `job_claim_next()`, then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
-- **Pass over PageSpeed fixes jobs.** Before you claim, call `jobs_list(task_type="pagespeed_fix")`. When it lists none, claim with `job_claim_next()` as above. When it lists any, don't call `job_claim_next()`, which would hand you one: call `jobs_list()` and `job_claim(id)` the first job that is not one of those and has no live lease, taking the next on a 409 (`claimed`, `site_profile_not_validated`). When only PageSpeed fixes jobs are waiting, end with `RESULT none`. They wait for a person in a chat.
+- Work one job per session: one claimed job (step 1 of "One job", with its pass-over check), then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
 - Never start, skip, force or take over a job. Those wait for a person.
 - In an Assistant audit or a Site health fix job, never send `chat_approval`: nobody chose in a chat. A plan that lands `in_review` ends the session with its `RESULT` line.
 - Send a site write only as `job_write` for the claimed Assistant audit or Site health fix job. No other write.
@@ -155,7 +159,8 @@ A run is unattended when its prompt says "This is an unattended run". Nobody is 
 - When you are stuck (step 5), call `job_release(job_id)` and write one line saying why just above the `RESULT` line. `job_release` takes no reason, so that line is the only record of it.
 - Make the last line of your final message one of these, in plain text with no formatting:
   - `RESULT job=<id> type=<task_type> domain=<domain> stage=<stage> status=<job_status>` once the job has left your hands, filled from a fresh `job_get(job_id)` (`-` when `stage` is null).
-  - `RESULT none` when `job_claim_next` answers "No job is waiting".
+  - `RESULT none` when `job_claim_next` answers "No job is waiting", or when only PageSpeed fixes jobs (or jobs you can't claim) are waiting.
+  - A `pagespeed_fix` job you were handed and released: the `RESULT job=…` line above, with one line over it saying it was passed over.
   - `RESULT stop reason=identity` when cade-mcp doesn't let you in: a "Pomerium identity" error, a request to sign in, a 401 or a 403, or its job tools missing because it is waiting for a sign-in (the session lists it as needing authentication, or offers only its `authenticate` tool). A lapsed sign-in shows up that way, and so can a cade-mcp that can't be reached; count it as identity, not error. Don't try to sign in. Stop at once.
   - `RESULT stop reason=error` when a tool fails in a way you can't work around: a CADE or cade-mcp call that times out or fails on the server's side, or one job tool missing while the others are there. Release a job you hold first.
 
