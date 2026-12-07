@@ -68,11 +68,12 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
    - `claimed`: another seat holds the job until the time CADE names. Take another job. Only when the operator asks you to take this job over, call `job_claim(job_id, take_over=true)`. It works on a waiting job only and is for admins: cade-mcp refuses it from anyone else and sends nothing. CADE moves the lease to you for 60 minutes, keeps the findings and rounds, and refuses the other seat's next submission.
    - `not_waiting`: the job is in review, running on CADE's side, or finished. Take another job.
    - `site_profile_not_validated`: a person must validate the domain's site profile first. Every job but the site profile waits for that. Take another job and name this one in the report.
-   **Pass over PageSpeed fixes jobs.** No skill works them in this version, and `job_claim_next()` takes no filter, so check before you call it, in every kind of run:
-   - Call `jobs_list(task_type="pagespeed_fix", per_page=100)`. When it lists none, or cade-mcp refuses the filter (an older connector), call `job_claim_next()`.
-   - When it lists any, don't call `job_claim_next()`. Call `jobs_list(per_page=100)`, and the next pages until its total is covered, and `job_claim(id)` the first job that is not one of those, has no live lease and whose `job_status` is not `blocked`. On any 409 take the next one; stop after five refused claims.
+   **Pass over PageSpeed fixes jobs.** No skill works them in this version, and `job_claim_next()` takes no filter, so in every kind of run:
+   - **A named job:** read `job_get(job_id)` first. When its `task_type` is `pagespeed_fix`, don't claim it: say no skill works these jobs yet, and stop.
+   - **The next job:** before every `job_claim_next()`, call `jobs_list(per_page=100)`, and the next pages until its total is covered. When no row's `task_type` is `pagespeed_fix`, call `job_claim_next()`.
+   - When any row is one, don't call `job_claim_next()`. `job_claim(id)` the first row that is not a `pagespeed_fix`, has no live lease and whose `job_status` is not `blocked`. On any 409 take the next row. When every row refused, list once more and go through it again.
    - When nothing else can be claimed, say that only PageSpeed fixes jobs are waiting and that they wait for a person, and stop.
-   - If `job_claim_next()` hands you a `pagespeed_fix` job all the same (it became claimable in between), `job_release` it at once and say so. Don't write its stages.
+   - If `job_claim_next()` hands you a `pagespeed_fix` job all the same (it became claimable in between), `job_release` it at once and say so. Don't write its stages. In an attended run, then make this check again and claim another job; an unattended run ends there.
 2. **Read the packet** in this order:
    - `notes`: a reviewer's instructions, newest first. They outrank everything else.
    - `findings` and `output`: the last round, when you resubmit.
@@ -144,7 +145,7 @@ For "work 5 jobs" or "drain the queue", give each job a fresh context: in Claude
 
 A batch never watches. Give each sub-agent "Work the next manual-mode job. This is one job of a batch: don't watch it." so it ends where its job leaves its hands.
 
-Stop at the number asked for, or when nothing is waiting. Report one line per job from `job_get` (id, type, domain, stage, `job_status`), then list every job that needs a person with its `auto_cancel_at`.
+Stop at the number asked for, when nothing is waiting, or when a sub-agent reports that only PageSpeed fixes jobs (or nothing it could claim) are left. A PageSpeed fixes job that was passed over or released is not one of the jobs asked for: name it in the report as waiting for a person. Report one line per job from `job_get` (id, type, domain, stage, `job_status`), then list every job that needs a person with its `auto_cancel_at`.
 
 ## Unattended runs
 
