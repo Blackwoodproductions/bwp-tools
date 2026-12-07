@@ -106,6 +106,7 @@ When a job leaves your hands, you can wait for it in the background and carry on
 
 **When.** Only in an attended session that can run a shell command in the background (Bash with `run_in_background`, as in Claude Code), never in an unattended run or a batch. Start a watcher after:
 
+- a job you just started that CADE is running first (`processing` or `queued`, as a Site health fix job's or PageSpeed fixes job's `audit`): the watcher ends when the job waits at a stage you write;
 - `in_review`;
 - `needs_person`;
 - `auto_approved` with `next_packet` `null`, while CADE runs its own stages.

@@ -27,8 +27,13 @@ chosen id, and nothing for any other item.
    | The same | None | The change is live and its answer was lost. `done` when `writes` has any accepted write for the item (its upload counts); otherwise `skipped`, with a reason that begins "the change IS live" |
    | Anything else | Any | No write. `skipped` with none, `failed` with one or more, saying what the element holds |
 
-5. **If any row but "Work it" came up, an earlier session worked here.** Print the table's result for every item,
-   then ask: "Go on with the {N} items still to work? No releases the job." On a no, `job_release(job_id)`.
+5. **If any row but "Work it" came up, an earlier session worked here.** It may have stopped because a page was
+   damaged, and nothing in CADE says so. So:
+   - **A page with an accepted change and no accepted cache clear after it was left part-way.** Write nothing more
+     to that page in this job: its "Work it" items are `skipped`, "an earlier session stopped on this page".
+   - Print the table's result for every item, name any such page, then ask: "An earlier session worked on this job.
+     Did it stop because something was wrong? Go on with the {N} items still to work? No releases the job." On a no,
+     `job_release(job_id)`.
 
 ## Uploads, all of them first
 
@@ -53,12 +58,12 @@ For each file the "Work it" items need (one upload per media item, however many 
 
    ```
    job_write(job_id, "POST", "media", confirm_route="media", item_id="{item id}",
-             body={"source_url": "{the file's source_url}", "convert": "webp", "quality": 90,
+             body={"source_url": "{the file's source_url}", "convert": "webp",
                    "filename": "from-43495-berlin1-1", "description": "from-43495",
                    "alt_text": "{the media item's alt_text}"})
    ```
 
-   - `quality` only for a PNG. `alt_text` only when the media item has one, as plain text.
+   - That is a JPEG's body. For a PNG add `"quality": 90`; never send `quality` for a JPEG. `alt_text` only when the media item has one, as plain text.
    - `item_id` is the first item still to be worked that uses the file.
    - Always `source_url`, and always the plan item's own file. Never a file's bytes, never another address.
 5. **The new item's sizes** are in the answer's `media_details`. If the answer has none, read the item once.
@@ -71,9 +76,9 @@ For each page with items still to work:
 1. **Read the page now:** the outline's ids in order, and the whole settings of each element to change. An element no
    longer as `current` says: `skipped`.
 2. **Show the page's changes as one batch** and wait for a typed yes: the page's address, and for each change the
-   document id, the element, the setting, the old file with its KB and the new file with its KB. From the second page
-   on, the batch opens with: "{previous page's address} is changed and its cache cleared. Look at it before you
-   answer." A no: the page's items are `skipped`, "not approved at the write".
+   document id, the element, the setting, the old file with its KB and the new file with its KB. When the page before
+   had at least one `done` change and its cache clear was accepted, the batch opens with: "{that page's address} is
+   changed and its cache cleared. Look at it before you answer." Otherwise it opens with what happened there. A no: the page's items are `skipped`, "not approved at the write".
 3. **`job_claim(job_id)`**, then one item at a time:
 
    ```
@@ -92,7 +97,7 @@ For each page with items still to work:
    | Read-back | Then |
    |---|---|
    | Both hold | `done`, `read_back: "matches"` |
-   | The outline differs | **Stop the stage now.** No further write to any page and no cache clear. `job_release(job_id)`. Say first in the report what differs, on which page, and that its earlier versions are in WordPress under the page's Revisions |
+   | The outline differs | **Stop the stage now.** No further write to any page and no cache clear. `job_release(job_id)`. Tell the person not to have the job taken up again until the page is understood. Say first in the report what differs, on which page, and that its earlier versions are in WordPress under the page's Revisions |
    | Only the setting is wrong | Put the old image back: the object as read in step 1, with `id` the media id from `current` and `url` its address, sent with the new `version`. Read again. `failed`, `read_back: "differs"`, saying what was seen. If the restore fails or the element is still wrong: stop the stage as above |
 
    This restore, straight after your own write, is the only one this skill makes. Never restore from the write's
@@ -107,8 +112,8 @@ For each page with items still to work:
    No `item_id`. Sent without a prompt of your own, and reported.
 6. **Print the ledger.**
 
-After the last page: "{its address} is changed and its cache cleared. Look at it." Wait for the answer before you
-submit.
+After the last page, when it has a `done` change: "{its address} is changed and its cache cleared. Look at it." Wait
+for the answer before you submit.
 
 ## When a write is refused or unanswered
 
@@ -118,7 +123,7 @@ submit.
 | `JOB_NOT_CLAIMED` | `job_claim(job_id)`, then send the same request once more |
 | `UPLOAD_CONVERSION_BUSY`, `UPLOAD_IN_PROGRESS`, `SITE_RATE_LIMITED` | Wait as it says, look for the copy by name, then send the identical request. Three times at most |
 | `UPLOAD_OUTCOME_UNKNOWN`, or no answer to an upload | Look for the copy by name. Not there: set the file aside, and after the wait it names and every other upload, look again and send once more. Then `failed`: "the file may still arrive" |
-| `WORDPRESS_UNREACHABLE`, or no answer to a change | Read the element and place it in the table of "On entering the stage" |
+| `WORDPRESS_UNREACHABLE`, or no answer to a change | Read the element back and make step 4's two checks first: an outline that differs stops the stage. Then place the item in the table of "On entering the stage" for its outcome |
 | `UPLOAD_CONVERSION_NOT_SMALLER` | `skipped`: "already optimised" |
 | `JOB_UPLOAD_NOT_FROM_SITE` | `skipped`: "the file is not on the site's own host" |
 | `JOB_ROUTE_NOT_ALLOWED`, `ITEM_NOT_APPROVED` | **Stop the stage.** You tried a write this job does not make. `job_release(job_id)` and say exactly what you sent |
@@ -143,5 +148,6 @@ Then report, in this order:
 6. What needs a person, with its steps.
 7. That the effect shows at the site's next PageSpeed test. Promise nothing about scores.
 
-`pagespeed_page` measures one page once. Use it only when an admin asks, on one changed page, once per device, and
-say beside the numbers "one measurement is not a run".
+`pagespeed_page(domain, page_id, strategy)` measures one page once (`page_id` from
+`api_get("/domains/{domain}/pagespeed-pages")`). Use it only when an admin asks, on one changed page, once per
+device, and say beside the numbers "one measurement is not a run". Never start a full run in its place.

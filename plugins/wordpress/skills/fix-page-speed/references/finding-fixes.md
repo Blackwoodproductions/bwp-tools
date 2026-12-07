@@ -54,8 +54,9 @@ Take the pages in the packet's order. For each:
 
 ## What goes to a person
 
-Each entry is `{finding_id, page_url, reason, instruction}`. `finding_id` is never empty: for a reason that is about
-the whole site (the login, the plugin), use `image-delivery-insight`.
+Each entry is `{finding_id, page_url, reason, instruction}`. `finding_id` is never empty. For a reason that is about
+the whole site (the login, the plugin, a network site), write **one entry only**: `finding_id`
+`image-delivery-insight`, `page_url` `null`, and none of the per-page entries below.
 
 | What you found | `reason` | `instruction` |
 |---|---|---|

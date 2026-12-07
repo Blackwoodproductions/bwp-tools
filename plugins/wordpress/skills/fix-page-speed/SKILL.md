@@ -26,14 +26,17 @@ has three references of its own, named in "Fix inside a job".
 - **`api_get`** and **`api_write`**, from cade-mcp: one page in full, the WordPress site, and starting a run.
 - **`jobs_start`, `job_get`, `jobs_list`, `job_claim`, `job_submit`, `job_write`, `job_release`**, from cade-mcp: a
   PageSpeed fixes job. The job needs cade-mcp only, not the database.
+- **`pagespeed_page(domain, page_id, strategy)`**, from cade-mcp, admins only: measures one page once, `strategy`
+  `"mobile"` or `"desktop"`. It spends a Google call and stores nothing. Only when an admin asks, after a job.
 
-**When cade-mcp is not signed in,** the site report still works: it needs only the database. Give it. These three
+**When cade-mcp is not signed in,** the site report still works: it needs only the database. Give it. These four
 need cade-mcp, so say each was not done and ask for the sign-in:
 
 - a page's plan;
 - which pages CADE published. Without the WordPress reads you do not know, so **say nothing about which pages are
   CADE's**: not from the address, and not from a guess at where the FAQ pages sit;
-- starting a run.
+- starting a run;
+- a PageSpeed fixes job, all of it.
 
 ## Find the site
 
@@ -241,7 +244,8 @@ follow, not a lock; the tool's own prompt is the only other check.
 
 ### Start
 
-Clean the domain as "Find the site" says, find `{wp}`, then read
+Clean the domain with steps 1 to 3 of "Find the site" and find `{wp}` with its `platform-connections` read. **Run no
+query: the job does not need the database**, and a missing `execute_sql_cade` tool does not stop it. Then read
 `api_get("/domains/{domain}/pagespeed-pages", {"per_page": 1})` and ask one question, doing no date arithmetic:
 
 "Start a PageSpeed fixes job on {domain}? {ending} Fixing takes your yes for the uploads and for each page, and a
@@ -268,8 +272,10 @@ jobs_start(task_type="pagespeed_fix", domains=["{domain}"], confirm_count=1, opt
 | `not_enabled` | The job is not switched on for this site. Say so, and give the report and the plan as the rest of this skill does |
 | `pagespeed_not_configured`, `no_wordpress_connection`, `url_off_domain`, `start_limit`, `domain_not_found` | Say which, in plain words. Nothing to retry |
 
-The job reads `processing` at `audit`; a claim now is refused. Watch it as `manual:work-jobs` says and claim it once
-`stage` is `plan`. Where you cannot watch, the person comes back with "work pagespeed fix job {id}". `audit` ends
+The job reads `processing` at `audit`; a claim now is refused. Start `manual:work-jobs`' background watcher for it
+(its "Watch a job" section; a job CADE is running after a start is one of its cases) and claim once `stage` is
+`plan`. Never poll `job_get` in a loop. Where you cannot watch, say so and stop: the person comes back with "work
+pagespeed fix job {id}". `audit` ends
 three ways:
 
 - **A plan to write:** the job waits at `plan`. `job_claim(job_id)`.
@@ -292,6 +298,13 @@ api_get("{wp}/users/me", {"context": "edit", "_fields": "id,roles,capabilities"}
 | `capabilities.unfiltered_html` is true | Go on |
 | It is false or missing | No item. One "needs a person" entry: "Give CADE's WordPress user the administrator role." Without it WordPress may strip parts of an Elementor page when it is saved |
 | `ACCESS_LEVEL_TOO_LOW` | No item. "Raise this connection's access level in CADE" |
+
+**This check cannot see everything.** On a WordPress network (multisite), or a site whose configuration forbids
+unfiltered HTML, the list can read true while WordPress still filters a save, and nothing this skill can read tells
+them apart. So before the plan, ask the person once: "Is {domain} part of a WordPress network (multisite)?" On a
+yes, or on "I don't know" for a site that is a subdomain or a subfolder of another site: no item, and one "needs a
+person" entry, "a network site's pages are changed by a person in this version". The check on the page's outline
+after every write is a second guard, not a replacement for the question.
 
 ### Never an item
 
