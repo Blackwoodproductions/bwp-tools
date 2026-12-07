@@ -48,7 +48,7 @@ api_write("POST", "{wp}/seo-toolkit/seo-fields/{id}", confirm_path="{wp}/seo-too
 3. No match: the URL is an archive, a category or tag page, or a plugin's page. Its title and content come from the
    theme or that plugin: needs a person.
 
-A post whose `meta` holds a `cadeID` is an article the service published. Do not edit it through the WordPress route:
+A post whose `meta` holds a filled `cadeID` is an article the service published. Every post on a site with the plugin has the key; an empty one (`""`) is an ordinary post. Do not edit it through the WordPress route:
 the service rewrites it on its next update. List it as needing a person.
 
 ## Crawling, indexing and status
