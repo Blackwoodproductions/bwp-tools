@@ -153,7 +153,7 @@ It goes under "needs a person", with the reason: CADE wrote it, and it is not ch
 
 - **An article:** take the last part of the page's path as the slug and read
   `api_get("{wp}/posts", {"slug": "...", "_fields": "id,link,status,meta"})`, then the same on `{wp}/pages`. Keep the
-  item whose `link` is the page's address (with or without `www.` or a closing slash). A `cadeID` in its `meta` means
+  item whose `link` is the page's address (with or without `www.` or a closing slash). A filled `cadeID` in its `meta` (an id, not `""`: every post on a site with the plugin has the key, empty) means
   CADE published it. For the homepage, `{wp}/settings` gives `page_on_front`.
 - **A FAQ page:** `api_get("{wp}/seo-toolkit/faq-base")` gives the `slug` the FAQ pages sit under (`/cade-faq/` on
   older sites, `/faq/` on newer ones, unless the site moved it). A page under that address is CADE's. If that read

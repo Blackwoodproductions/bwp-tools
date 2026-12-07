@@ -205,7 +205,7 @@ write as `job_write` for the claimed job.
 - Change anything outside the pages the finding lists, or more than its fix needs. One exception: for a link
   finding (1.21, 8.03, 8.05) the fix is a link on another page; name that page in the plan, show its change, and
   change it only after the yes.
-- Edit an article CADE published (its `meta` holds a `cadeID`) through the WordPress route: CADE rewrites it on its
+- Edit an article CADE published (its `meta` holds a filled `cadeID`; an empty one, `""`, is on every post and means nothing) through the WordPress route: CADE rewrites it on its
   next update. Edit its publication with the `cade` skill instead.
 - Outside a job, send a write without `audit_fix` while fixing a finding, or with a `check_id` the finding does not
   have. Inside a job, send only `job_write`, never `audit_fix`.
