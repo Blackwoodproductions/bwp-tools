@@ -19,6 +19,7 @@ A manual-mode job is a CADE task whose agent stages your agent writes instead of
 | `feedtext` | `feedtext` | `manual:feedtext` | CADE publishes the topical index |
 | `assistant_audit` (Assistant audit) | `checks`, `plan`, `fixes` | `wordpress:seo-audit` (the `wordpress` plugin) | A person approves the plan, in the chat or the dashboard; the job ends after `fixes`, or after the plan when nothing was chosen |
 | `site_health_fix` (Site health fixes) | `plan`, `fixes` | `wordpress:fix-site-health` (the `wordpress` plugin), its job section | CADE runs `audit` first: the Site health run of the last 24 hours, or a new crawl and audit. Then as an Assistant audit; the job also ends after `audit` when the run has nothing it is about |
+| `pagespeed_fix` (PageSpeed fixes) | none in this version | none yet | CADE runs `audit`. No skill works its `plan` and `fixes` yet: don't start one, and if you hold one, `job_release` it and say so |
 | `crawl`, `css_analysis` | none | none | CADE runs them; a CSS run that falls back to default styling waits for a person |
 
 Your gated stages auto-approve by default when they pass their checks. A domain can switch that off, and then a person reviews each one. An Assistant audit's or Site health fix job's plan is the exception: it auto-approves only on a domain staff opted in, and never when an account's assistant worked it.
@@ -146,6 +147,7 @@ A run is unattended when its prompt says "This is an unattended run". Nobody is 
 
 - Never ask a question. Where this skill says to ask the operator or get a yes, the answer is no.
 - Work one job per session: one `job_claim_next()`, then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
+- **Pass over PageSpeed fixes jobs.** Before you claim, call `jobs_list(task_type="pagespeed_fix")`. When it lists none, claim with `job_claim_next()` as above. When it lists any, don't call `job_claim_next()`, which would hand you one: call `jobs_list()` and `job_claim(id)` the first job that is not one of those and has no live lease, taking the next on a 409 (`claimed`, `site_profile_not_validated`). When only PageSpeed fixes jobs are waiting, end with `RESULT none`. They wait for a person in a chat.
 - Never start, skip, force or take over a job. Those wait for a person.
 - In an Assistant audit or a Site health fix job, never send `chat_approval`: nobody chose in a chat. A plan that lands `in_review` ends the session with its `RESULT` line.
 - Send a site write only as `job_write` for the claimed Assistant audit or Site health fix job. No other write.
