@@ -1,6 +1,6 @@
 ---
 name: fix-gmb-audit
-description: Work a CADE GMB audit job (task type gmb_audit), a Google Business Profile audit of one location of a domain - start it after the person's yes or claim the job they name, then write its three stages - checks (judge each rubric check against the gathered profile snapshot and the landing page, filling gaps from search or a signed-out browser), plan (each change grouped by who can act, compliance first, with the trade-off for a name, address or hours change), approved in the chat, and fixes (each chosen site item written with the job named and read back; each profile item left to a person as a to-do list, never written, never marked done). Google is never written to. Staff only for now (the agent connector). Use for "audit the Google Business Profile of {domain}", "GMB audit of {domain}", "fix the GMB audit of {domain}", "start a GMB audit on {domain}", "work GMB audit job {id}", and when a claimed job's task type is gmb_audit. A website audit is seo-audit; Site health findings are fix-site-health.
+description: Work a CADE GMB audit job (task type gmb_audit), a Google Business Profile audit of one location of a domain - start it after the person's yes or claim the job they name, then write its three stages - checks (judge each rubric check against the gathered profile snapshot and the landing page, filling gaps from search or a signed-out browser), plan (each change grouped by who can act, compliance first, with the trade-off for a name, address or hours change), approved in the chat or in the dashboard while the job is watched, and fixes (each chosen site item written with the job named and read back; each profile item left to a person as a to-do list, never written, never marked done). Google is never written to. Staff only for now (the agent connector). Use for "audit the Google Business Profile of {domain}", "GMB audit of {domain}", "fix the GMB audit of {domain}", "start a GMB audit on {domain}", "work GMB audit job {id}", and when a claimed job's task type is gmb_audit. A website audit is seo-audit; Site health findings are fix-site-health.
 ---
 
 # The GMB audit job
@@ -43,7 +43,7 @@ A domain may hold one audit per location. It needs no WordPress connection to st
 
 At `fixes` the site items need one, and `context.wordpress` says whether there is one. Read it at `checks` too, so the plan says early what will wait.
 
-`api_get("/domains/{domain}/platform-connections")`; use the one whose `platform_type` is `wordpress`, then `api_get("{wp}")` for its access level. With none: say so, and tell the person to connect WordPress from the Connect button in the dashboard (the Jobs drawer). Do the profile items, then `job_release(job_id)` so the stage stays open for when they connect. If they do not want to connect, submit the site items as `skipped` ("no WordPress connection") and the job finishes.
+`api_get("/domains/{domain}/platform-connections")`; use the one whose `platform_type` is `wordpress`, then `api_get("{wp}")` for its access level. With none: say so, and tell the person to connect WordPress from the Connect WordPress notice in the dashboard (Audit Tools → GMB audit, or the Jobs drawer). Do the profile items, then `job_release(job_id)` so the stage stays open for when they connect. If they do not want to connect, submit the site items as `skipped` ("no WordPress connection") and the job finishes.
 
 ## checks
 
@@ -90,9 +90,14 @@ Each item:
 
 ### Approval
 
-Show the plan in two lists: on the site (id, page, field, now, new), and on the profile, compliance first (id, field, now, new, trade-off). Then `needs_person`. Say that the profile items are the person's to-do list and that ticking one only chooses it; nobody can mark it done for them. Approval is in the chat: the dashboard cannot choose a GMB plan's items yet, so a plan submitted for it would wait for an approval nobody can give. Ask which items they choose: items, a group ("the site ones"), all, or none. Submit the plan with `"chat_approval": {"chosen": [ids]}`. CADE answers `approved`, with `next_packet` for `fixes`; `[]` ends the job with no `fixes`.
+Show the plan in two lists: on the site (id, page, field, now, new), and on the profile, compliance first (id, field, now, new, trade-off). Then `needs_person`. Say that the profile items are the person's to-do list and that ticking one only chooses it; nobody can mark it done for them. Ask how the person approves it:
 
-Before you ask, `api_get("/jobs/{job_id}")`. When its `plan` stage has `auto_approves: true`, staff opted the domain in: submit the plan without `chat_approval`, and CADE approves at once every `site` item and no other, and answers `auto_approved` with the `fixes` packet. Tell the person before you submit.
+- **In the chat.** They name items, a group ("the site ones"), all, or none. Submit the plan with `"chat_approval": {"chosen": [ids]}`. CADE answers `approved`, with `next_packet` for `fixes`; `[]` ends the job with no `fixes`.
+- **In the dashboard.** Submit the plan without `chat_approval` and say: "Approve it in the dashboard (Jobs, or Audit Tools → GMB audit), I'll watch." It lands `in_review`: watch the job as `manual:work-jobs` says. On `"turn":"agent"`, `job_claim(job_id)` and go on at `fixes`; on `"turn":"ended"`, report what `job_get` says. Where you cannot watch, the person comes back with "work GMB audit job {id}".
+
+Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its `plan` stage has `auto_approves: true`, staff opted the domain in: CADE approves at once every `site` item and no other, and answers `auto_approved` with the `fixes` packet. Tell the person before you submit.
+
+`fixing`: fix the findings and submit again. If a fix changes an item the person chose in the chat, show it and ask again first.
 
 ## fixes
 
@@ -138,7 +143,7 @@ One outcome per chosen item, each with a `reason` unless `done`. Submit `fixes` 
 
 When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold, and:
 
-- At `plan`, `api_get("/jobs/{job_id}")` first. With `auto_approves: true`, submit the plan without `chat_approval`: `auto_approved` goes on to `fixes`. Otherwise do not submit it: the dashboard cannot approve a GMB plan yet, so it would sit `in_review` until it is canceled. `job_release(job_id)`, and write one line above the `RESULT` line: "GMB plan needs approval in a chat."
+- Submit the plan without `chat_approval`. `in_review`: write the `RESULT` line and end. `auto_approved`: go on to `fixes`.
 - Every site write is a `job_write` for the claimed job.
 - Do the site items only. A profile item is `skipped`, reason "needs a person". With no Playwright and no shell the browser step is skipped.
 
