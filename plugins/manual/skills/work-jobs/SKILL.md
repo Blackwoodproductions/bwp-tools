@@ -1,6 +1,6 @@
 ---
 name: work-jobs
-description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext, Assistant audit, Site health fixes, GMB audit), naming each one's skill. PageSpeed fixes jobs are passed over: no skill works them in this version. Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start an assistant audit on {domain}", "work assistant audit job {id}", "work site health fix job {id}", "start a GMB audit on {domain}", "work GMB audit job {id}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
+description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext, Assistant audit, Site health fixes, GMB audit), naming each one's skill. PageSpeed fixes jobs are worked only by name in an attended session (`wordpress:fix-page-speed`) and are passed over as "the next job". Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start an assistant audit on {domain}", "work assistant audit job {id}", "work site health fix job {id}", "start a GMB audit on {domain}", "work GMB audit job {id}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
 ---
 
 # manual: work-jobs
@@ -19,7 +19,7 @@ A manual-mode job is a CADE task whose agent stages your agent writes instead of
 | `feedtext` | `feedtext` | `manual:feedtext` | CADE publishes the topical index |
 | `assistant_audit` (Assistant audit) | `checks`, `plan`, `fixes` | `wordpress:seo-audit` (the `wordpress` plugin) | A person approves the plan, in the chat or the dashboard; the job ends after `fixes`, or after the plan when nothing was chosen |
 | `site_health_fix` (Site health fixes) | `plan`, `fixes` | `wordpress:fix-site-health` (the `wordpress` plugin), its job section | CADE runs `audit` first: the Site health run of the last 24 hours, or a new crawl and audit. Then as an Assistant audit; the job also ends after `audit` when the run has nothing it is about |
-| `pagespeed_fix` (PageSpeed fixes) | none in this version | none yet | CADE runs `audit`. No skill works its `plan` and `fixes` yet: don't start one, and if you hold one, `job_release` it and say so |
+| `pagespeed_fix` (PageSpeed fixes) | `plan`, `fixes` | `wordpress:fix-page-speed` (the `wordpress` plugin), "Fix inside a job" | CADE runs `audit` first: the PageSpeed run of the last 24 hours, or a new one. **Attended and by name only:** a person approves the plan in the chat and every batch of writes. Never worked as "the next job", in a batch or unattended |
 | `gmb_audit` (GMB audit) | `checks`, `plan`, `fixes` | `wordpress:fix-gmb-audit` (the `wordpress` plugin) | As an Assistant audit, but CADE gathers the Google profile first, only `site` items are written, and a profile item stays a person's to-do list (`done_by_person` or `skipped`, never `done`). Staff only for now |
 | `crawl`, `css_analysis` | none | none | CADE runs them; a CSS run that falls back to default styling waits for a person |
 
@@ -31,7 +31,7 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
 
 - Before you call it, show the operator the task type, the domains and their count, and get a yes. `confirm_count` repeats that count.
 - An article start on an automatic domain starts generation and spends the domain's quota.
-- `task_type` is one of `article`, `crawl`, `categorization`, `css_analysis`, `faq`, `keyword_discovery`, `assistant_audit`, `site_health_fix`, `gmb_audit`. Summary and feedtext jobs open on their own: summaries when seo-service asks for one, feedtext when a work group's articles are stored.
+- `task_type` is one of `article`, `crawl`, `categorization`, `css_analysis`, `faq`, `keyword_discovery`, `assistant_audit`, `site_health_fix`, `gmb_audit`, `pagespeed_fix`. Summary and feedtext jobs open on their own: summaries when seo-service asks for one, feedtext when a work group's articles are stored.
 - `options` takes only the type's own keys:
   - `article`: `platform`, `strategy`, `keyword`;
   - `crawl`: `url`, one page of the domain;
@@ -39,6 +39,7 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
   - `faq`: `question_id`, else the next unanswered question;
   - `assistant_audit`: `pages`, up to 9 addresses of the domain to check beside the home page;
   - `site_health_fix`: `checks`, up to 20 Site health check ids (`4.03`) to fix; none fixes every finding;
+  - `pagespeed_fix`: `pages`, up to 9 addresses of the domain to fix beside the worst pages. Start one only as `wordpress:fix-page-speed` says, one domain at a time;
   - `gmb_audit`: `location`, the profile's place id (optional when the domain has one profile), and `keywords`, up to 5 searches that find its local rivals.
 
   A crawl, site profile or CSS start runs again on a domain that already had one.
@@ -71,8 +72,8 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
    - `claimed`: another seat holds the job until the time CADE names. Take another job. Only when the operator asks you to take this job over, call `job_claim(job_id, take_over=true)`. It works on a waiting job only and is for admins: cade-mcp refuses it from anyone else and sends nothing. CADE moves the lease to you for 60 minutes, keeps the findings and rounds, and refuses the other seat's next submission.
    - `not_waiting`: the job is in review, running on CADE's side, or finished. Take another job.
    - `site_profile_not_validated`: a person must validate the domain's site profile first. Every job but the site profile waits for that. Take another job and name this one in the report.
-   **Pass over PageSpeed fixes jobs.** No skill works them in this version, and `job_claim_next()` takes no filter, so in every kind of run:
-   - **A named job:** read `job_get(job_id)` first. When its `task_type` is `pagespeed_fix`, don't claim it: say no skill works these jobs yet, and stop.
+   **Pass over PageSpeed fixes jobs.** They are worked by name, in an attended session, with a person answering at every batch of writes; and `job_claim_next()` takes no filter. So:
+   - **A named job:** read `job_get(job_id)` first. When its `task_type` is `pagespeed_fix`: in an attended session that is not a batch, follow `wordpress:fix-page-speed`, which claims it. In an unattended run or a batch, don't claim it: say it waits for a person in a chat, and stop.
    - **The next job:** before every `job_claim_next()`, call `jobs_list(per_page=100)`, and the next pages until its total is covered. When no row's `task_type` is `pagespeed_fix`, call `job_claim_next()`.
    - When any row is one, don't call `job_claim_next()`. `job_claim(id)` the first row that is not a `pagespeed_fix`, has no live lease and whose `job_status` is not `blocked`. On any 409 take the next row. When every row refused, list once more and go through it again.
    - When nothing else can be claimed, say that only PageSpeed fixes jobs are waiting and that they wait for a person, and stop.
@@ -105,6 +106,7 @@ When a job leaves your hands, you can wait for it in the background and carry on
 
 **When.** Only in an attended session that can run a shell command in the background (Bash with `run_in_background`, as in Claude Code), never in an unattended run or a batch. Start a watcher after:
 
+- a job you just started that CADE is running first (`processing` or `queued`, as a Site health fix job's or PageSpeed fixes job's `audit`): the watcher ends when the job waits at a stage you write;
 - `in_review`;
 - `needs_person`;
 - `auto_approved` with `next_packet` `null`, while CADE runs its own stages.

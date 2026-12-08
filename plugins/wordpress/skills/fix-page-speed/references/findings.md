@@ -4,17 +4,19 @@ A finding is one thing Google's Lighthouse flagged on a page. CADE stores each a
 `score`, `display_value`, `savings` (`lcp_ms`, `fcp_ms`, `tbt_ms`, `cls`), `item_count` and `failed_checks`. It says
 what is wrong and how much, **never which files or images**. So an image finding reads "5 images", not which five.
 
-Two groups in this version, which fixes nothing:
+Two groups:
 
-- **WordPress**: could be changed from WordPress once fixing ships. Say what would change and where.
+- **WordPress**: can be changed from WordPress. Only the first row is changed today, inside a PageSpeed fixes job,
+  and only where the image sits in an Elementor image widget, background or overlay. The rest of this group arrives
+  in later versions: say what would change and where, and that a person does it until then.
 - **Person**: needs someone to work on the theme, a plugin or the server. Say where the work is done.
 
 | Finding id | In plain words | Group | Where the work is done |
 |---|---|---|---|
-| `image-delivery-insight` | Images are larger, heavier or in an older format than the page needs | WordPress, with a caveat | A smaller copy uploaded and swapped in, for an image in a post, a page or an Elementor widget or background. An image that sits in the theme is a person's. Which is which is not known until CADE stores the images by name |
-| `unsized-images` | Images without a width and height, so the page jumps as they load | WordPress, with the same caveat | The image tag in post or page content, or the Elementor image widget's setting. Theme images are a person's |
-| `lcp-discovery-insight` | The page's main image is found late by the browser, or not marked as important | WordPress, in part | An image in content can be marked high priority. A CSS background image cannot be made discoverable from here |
-| `cls-culprits-insight` | Elements that shift the layout as the page loads | WordPress, in part | A rule in the site-wide CSS, when the element is known. A shift caused by a script or an ad is a person's |
+| `image-delivery-insight` | Images are larger, heavier or in an older format than the page needs | WordPress, with a caveat | A WebP copy uploaded and swapped in. A PageSpeed fixes job does it for a JPEG or PNG in an Elementor image widget, background or overlay. An image in a post's or page's content, in another widget or in a template is a person's in this version; one that sits in the theme always is. Which is which is known only when the job reads the page |
+| `unsized-images` | Images without a width and height, so the page jumps as they load | WordPress, in a later version | The image tag in post or page content, or the Elementor image widget's setting. Theme images are a person's |
+| `lcp-discovery-insight` | The page's main image is found late by the browser, or not marked as important | WordPress, in part, in a later version | An image in content can be marked high priority. A CSS background image cannot be made discoverable from here |
+| `cls-culprits-insight` | Elements that shift the layout as the page loads | WordPress, in part, in a later version | A rule in the site-wide CSS, when the element is known. A shift caused by a script or an ad is a person's |
 | `render-blocking-insight` | Stylesheets and scripts that hold up the first paint | Person | Theme and plugins: defer or inline them, usually with a performance plugin |
 | `unused-css-rules` | Stylesheets that load rules the page never uses | Person | Theme and plugins |
 | `unused-javascript` | Scripts that load code the page never runs | Person | Theme and plugins |
@@ -37,8 +39,8 @@ Two groups in this version, which fixes nothing:
 - **`total-byte-weight`, `bootup-time`, `mainthread-work-breakdown`, `font-display-insight`, `forced-reflow-insight`
   and `legacy-javascript-insight`** were sorted on judgement: they come from scripts, fonts and totals that page
   content does not control.
-- **"With a caveat" matters.** For the two image findings, say plainly that it is not yet known whether the images
-  are in the page's content or in the theme. Do not promise they can be changed.
+- **"With a caveat" matters.** For the image finding, say plainly that it is not known, until a job reads the page,
+  whether its images sit where this version can change them. Do not promise they can be changed.
 - **Savings are estimates and overlap.** Never add savings across findings, and never promise a score.
 - **`lcp`** on a page (`element`, and `phases` with `ms`) is not a finding. Its phases are observed times and do not
   add up to the LCP the metric reports; compare their shares, not their sum.
@@ -47,5 +49,5 @@ Two groups in this version, which fixes nothing:
 ## Things that slow a site without a finding of their own
 
 These have no finding id, so they never appear in a count. Mention one only when the person asks what else could
-help: images below the fold that are not lazy-loaded, and a blog page set to show a great many posts. Both will be
-changeable from WordPress once fixing ships.
+help: images below the fold that are not lazy-loaded, and a blog page set to show a great many posts. Both can be
+changed from WordPress by a person; neither is changed by this skill.
