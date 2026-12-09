@@ -26,6 +26,7 @@ has three references of its own, named in "Fix inside a job".
 - **`api_get`** and **`api_write`**, from cade-mcp: one page in full, the WordPress site, and starting a run.
 - **`jobs_start`, `job_get`, `jobs_list`, `job_claim`, `job_submit`, `job_write`, `job_release`**, from cade-mcp: a
   PageSpeed fixes job. The job needs cade-mcp only, not the database.
+- **`cutover_record(domain)`**, from cade-mcp: read only, and only when a start is refused for a migration.
 - **`pagespeed_page(domain, page_id, strategy)`**, from cade-mcp, admins only: measures one page once, `strategy`
   `"mobile"` or `"desktop"`. It spends a Google call and stores nothing. Only when an admin asks, after a job.
 
@@ -238,9 +239,18 @@ call of `fixes`, read `references/elementor-images.md` and `references/uploads-r
 
 ### Before anything: the write tool must ask
 
-Say this before the start question: "This job writes to the live site. Keep the `job_write` tool on ask-each-time for
-this session: if it is set to always allow, say so now and I will stop." The batches below are a procedure you
-follow, not a lock; the tool's own prompt is the only other check.
+You cannot see how this window handles permissions, so ask. Before the start question, say: "This job writes to the
+live site, and the `job_write` prompt is the check on every write. Please confirm both, in a typed answer:
+
+1. `job_write` is on ask-each-time, not always allow.
+2. This window is not in bypass-permissions or auto mode. Either one skips the prompt."
+
+**Go no further without a clear yes to both.** Silence, or a yes to one, is not a yes. On anything else, start no
+job: give the report and the plan as the rest of this skill does.
+
+**The same question is asked again every time `fixes` is entered** (`references/uploads-resume.md`, step 0), whatever
+was answered here: a job taken up by name never passes this point, and a window's mode can change in the hours a
+plan takes. The batches below are a procedure you follow, not a lock; the tool's own prompt is the only other check.
 
 ### Start
 
@@ -267,16 +277,26 @@ jobs_start(task_type="pagespeed_fix", domains=["{domain}"], confirm_count=1, opt
 
 | It answers | Do |
 |---|---|
-| `created` | Go on below |
-| `skipped`, `open_job` | A job is already open on the site. Work it, or report where it stands |
+| `created` | **Print the full job id at once**, then go on below |
+| `skipped`, `open_job` | A job is already open on the site. Print its job id. Work it, or report where it stands |
 | `not_enabled` | The job is not switched on for this site. Say so, and give the report and the plan as the rest of this skill does |
 | `pagespeed_not_configured`, `no_wordpress_connection`, `url_off_domain`, `start_limit`, `domain_not_found` | Say which, in plain words. Nothing to retry |
+| Any answer not listed above | Say it in plain words, give the job id if there is one, and stop |
 
-The job reads `processing` at `audit`; a claim now is refused. Start `manual:work-jobs`' background watcher for it
-(its "Watch a job" section; a job CADE is running after a start is one of its cases) and claim once `stage` is
-`plan`. Never poll `job_get` in a loop. Where you cannot watch, say so and stop: the person comes back with "work
-pagespeed fix job {id}". `audit` ends
-three ways:
+**A start refused for a migration** is not one of these answers: the tool refuses the call and nothing is sent. Tell
+the person what the refusal says, with the owner and what holds the site. If it gives no state ("Other operators are
+migrating …"), read `cutover_record(domain)` and tell them its `stage` and whether `running_stage` is set.
+
+| The refusal says | Then |
+|---|---|
+| Another operator is migrating the site, or has a migration open on it | **Never send `force=true` on your own reasoning.** Send it only when the person says in so many words to override, after you have told them what holds the site. It is logged, with what it overrode |
+| A cutover stage nobody owns is running on it | Say so and stop. Do not poll: the hold ends when the stage does, or six hours after it began. **Never send `force=true` for it, even when asked**, though the refusal mentions it: there is no one to agree a hand-over with |
+
+The job reads `processing` at `audit`; a claim now is refused. **Load `manual:work-jobs` with the Skill tool** and
+start the background watcher its "Waiting for the person" section gives (a job CADE is running after a start is one
+of its cases); never look for that skill's file yourself. Claim once `stage` is `plan`. Never poll `job_get` in a
+loop. Where you cannot watch, or the `manual` plugin is not installed, say so and stop with the job id: the person
+comes back with "work pagespeed fix job {id}". `audit` ends three ways:
 
 - **A plan to write:** the job waits at `plan`. `job_claim(job_id)`.
 - **Nothing to fix** (`published`, no plan): no page scored under 90 and none was named. Say so.
@@ -301,10 +321,18 @@ api_get("{wp}/users/me", {"context": "edit", "_fields": "id,roles,capabilities"}
 
 **This check cannot see everything.** On a WordPress network (multisite), or a site whose configuration forbids
 unfiltered HTML, the list can read true while WordPress still filters a save, and nothing this skill can read tells
-them apart. So before the plan, ask the person once: "Is {domain} part of a WordPress network (multisite)?" On a
-yes, or on "I don't know" for a site that is a subdomain or a subfolder of another site: no item, and one "needs a
-person" entry, "a network site's pages are changed by a person in this version". The check on the page's outline
-after every write is a second guard, not a replacement for the question.
+them apart. So ask the person once, **when you find the first image that would become an item and not before**:
+"Is {domain} part of a WordPress network (multisite)?" It is the plan's question: it is not asked again at `fixes`.
+
+- **A no:** go on with the plan.
+- **A yes, or "I don't know" for a site that is a subdomain or a subfolder of another site:** no item. Write the one
+  whole-site entry, "a network site's pages are changed by a person in this version", in place of every image entry,
+  those already written for earlier pages included. Keep the entries for other findings and for pages CADE
+  published. Read no further pages: the other findings come from the packet.
+- **No image would become an item:** do not ask, and say in the report that the question was not needed.
+
+The answer can take longer than the claim lasts: `job_claim(job_id)` again before the next call. The check on the
+page's outline after every write is a second guard, not a replacement for the question.
 
 ### Never an item
 
@@ -353,8 +381,10 @@ upload batch. A title or a caption is never copied.
 
 ### `fixes`, in outline
 
-`references/uploads-resume.md` has every step. In short: check the login and whether another job is fixing the site;
-read what was already sent and where each element stands (taking a job up never writes); upload every copy; then, a
+`references/uploads-resume.md` has every step. In short: ask again whether the write tool will prompt, and write
+nothing without a typed yes; check the login and whether another job is fixing the site; read what was already sent
+and where each element stands (taking a job up never writes); read each original for its alt text and upload every
+copy; then, a
 page at a time, change one image, read it back, and check both the element and the page's outline before the next.
 If the outline differs, stop at once. Clear each changed page's cache, submit one outcome per chosen item, and
 report every file uploaded by name.

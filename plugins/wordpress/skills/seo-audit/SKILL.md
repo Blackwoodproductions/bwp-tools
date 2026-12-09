@@ -126,7 +126,8 @@ When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold
 | `refused`, `no_wordpress_connection` | The domain has no WordPress connection: nothing to audit |
 | `refused`, `start_limit` | Three audits were started on the domain today (UTC). Work the open one, or start tomorrow |
 | `refused`, `url_off_domain` | A named page is not the domain's: drop it and ask again |
-| "Other operators are migrating {domain}" | Nothing was sent. `force=true` only when the person says the hand-over is agreed |
+| "Other operators have a migration open on {domain}" (an older connector: "are migrating {domain}") | Nothing was sent. `force=true` only when the person says the hand-over is agreed |
+| "A cutover stage nobody owns is running on {domain}" | Nothing was sent. Say so and stop. Never `force=true` for it, even when asked, though the refusal mentions it |
 | 409 `JOB_NOT_CLAIMED` | You do not hold the job at `fixes`: the lease ran out, another seat took it, or the plan is not approved yet. Nothing was sent. `job_claim(job_id)` once and send again; on `claimed`, stop |
 | 409 `ITEM_NOT_APPROVED` | The item is not in `context.chosen`, or a write other than the cache clear named no item. Nothing was sent; never send it another way |
 | `job_write` refused by cade-mcp | Nothing was sent. `confirm_route` must repeat `route` and every write but the cache clear names its item: fix the call. The site has no WordPress connection or several: `job_release(job_id)` and say so |

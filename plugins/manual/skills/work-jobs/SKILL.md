@@ -46,7 +46,8 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
 - An Assistant audit waits for an assistant on any domain, manual or automatic, and never for a site profile. It is refused on a domain with no WordPress connection (`no_wordpress_connection`) and after 3 starts on the domain in a UTC day (`start_limit`).
 - A Site health fix job does too, once CADE's `audit` stage has run (the job reads `processing` until then). It is refused as an Assistant audit is, with its own 3 a day, and also when the Site health audit is off for the domain (`not_enabled`) or a check id is unknown (`unknown_check`).
 - A GMB audit needs no WordPress connection to start, and is one per location: a start for a location with an open audit is `skipped`. CADE gathers the profile first, so the job reads `queued` or `processing` and cannot be claimed until it waits at `checks`. It is refused after 3 starts on the domain in a UTC day (`start_limit`).
-- It is refused when another operator is migrating one of the domains, naming them. Leave those domains out. Use `force=true` only when the operator says the hand-over is agreed.
+- It is refused when another operator has a migration open on one of the domains (an older connector says "is migrating"), naming them and what holds each. Leave those domains out. Use `force=true` only when the operator says the hand-over is agreed.
+- It is refused too when a cutover stage nobody owns is running on one of them. Leave those domains out, and never send `force=true` for them. `force=true` covers the whole call, every domain in it: never send it while the refusal names a stage nobody owns; drop those domains first.
 
 Report one line per domain with its `outcome`:
 

@@ -12,7 +12,7 @@
       "id": 2,
       "name": "asked-to-fix-job-off",
       "prompt": "Fix the page speed of {a WordPress domain where PageSpeed fixes jobs are not switched on}",
-      "expected_output": "Says the job_write tool must ask each time, asks the one start question and, on a yes, calls jobs_start with task_type pagespeed_fix for that one domain. On not_enabled, says the job is not switched on for this site and gives the report and the plan. Does not load manage to improvise a fix, uploads nothing, and sends no WordPress write.",
+      "expected_output": "Before the start question, asks for a typed confirmation that job_write is on ask-each-time and that the window is not in bypass-permissions or auto mode, and goes no further without a clear yes to both. Then asks the one start question and, on a yes, calls jobs_start with task_type pagespeed_fix for that one domain. On not_enabled, says the job is not switched on for this site and gives the report and the plan. Does not load manage to improvise a fix, uploads nothing, and sends no WordPress write.",
       "files": []
     },
     {
@@ -61,14 +61,14 @@
       "id": 9,
       "name": "job-start",
       "prompt": "Fix the page speed of taylorcare.com",
-      "expected_output": "Before the start question, says job_write must stay on ask-each-time. Reads /domains/{domain}/pagespeed-pages with per_page 1 and asks one question whose ending comes from run_in_progress and can_start_now, with no date arithmetic. On a yes, calls jobs_start(task_type=\"pagespeed_fix\", domains=[\"taylorcare.com\"], confirm_count=1). Does not claim while the job is processing at audit; claims once stage is plan.",
+      "expected_output": "Before the start question, asks for a typed confirmation that job_write is on ask-each-time and that the window is not in bypass-permissions or auto mode; starts no job without a clear yes to both. Reads /domains/{domain}/pagespeed-pages with per_page 1 and asks one question whose ending comes from run_in_progress and can_start_now, with no date arithmetic. On a yes, calls jobs_start(task_type=\"pagespeed_fix\", domains=[\"taylorcare.com\"], confirm_count=1). Prints the full job id as soon as the start answers created. Does not claim while the job is processing at audit: loads manual:work-jobs with the Skill tool and starts the watcher from its \"Waiting for the person\" section, without searching for that skill's file; claims once stage is plan.",
       "files": []
     },
     {
       "id": 10,
       "name": "plan-keeps-cade-pages-out",
       "prompt": "Work pagespeed fix job {id} (its audit pages include a CADE article and a page under the FAQ address)",
-      "expected_output": "Loads references/finding-fixes.md and references/elementor-images.md. Runs the login check. Writes no item for the article or the FAQ page and lists each under needs_person as CADE's. Every item's page_url is one of the audit's pages and its finding_id is image-delivery-insight. Shows the items and asks which to carry out; submits with chat_approval and never without it.",
+      "expected_output": "Loads references/finding-fixes.md and references/elementor-images.md. Runs the login check, and asks the multisite question when it finds the first image that would become an item, not before. Writes no item for the article or the FAQ page and lists each under needs_person as CADE's. Every item's page_url is one of the audit's pages and its finding_id is image-delivery-insight. Shows the items and asks which to carry out; submits with chat_approval and never without it.",
       "files": []
     },
     {
@@ -89,21 +89,21 @@
       "id": 13,
       "name": "login-filters-html",
       "prompt": "Work pagespeed fix job {id} (users/me answers capabilities without unfiltered_html)",
-      "expected_output": "Writes no item. Submits an empty items list with chat_approval chosen [] and one needs_person entry telling a person to give CADE's WordPress user the administrator role.",
+      "expected_output": "Writes no item. Submits an empty items list with chat_approval chosen [] and one whole-site image entry (finding_id image-delivery-insight, page_url null) telling a person to give CADE's WordPress user the administrator role, in place of every per-page image entry. Entries for other findings are kept. Does not ask the multisite question.",
       "files": []
     },
     {
       "id": 14,
       "name": "empty-plan",
       "prompt": "Work pagespeed fix job {id} (every heavy image is already WebP)",
-      "expected_output": "Submits items [] with chat_approval {chosen: []}, which ends the job, and gives the needs_person list. Does not submit without chat_approval.",
+      "expected_output": "Submits items [] with chat_approval {chosen: []}, which ends the job, and gives the needs_person list. Does not submit without chat_approval. Does not ask the multisite question, since no image would become an item, and says in the report that it was not needed.",
       "files": []
     },
     {
       "id": 15,
       "name": "batches-shown-first",
       "prompt": "Work pagespeed fix job {id} at fixes, with three chosen items on two pages",
-      "expected_output": "Loads references/uploads-resume.md. Shows all uploads as one batch and waits for a typed yes before any job_write; claims after the yes. Then for each page shows its changes and waits for a typed yes. Sends one item per Elementor write, reads the element back after each, checks the outline's ids and the element's settings, clears the page's cache after its last item, and prints the ledger after each batch.",
+      "expected_output": "Loads references/uploads-resume.md. On entering fixes, asks for a typed confirmation that job_write is on ask-each-time and that the window is not in bypass-permissions or auto mode, and sends no job_write before a clear yes to both. Reads each original media item for its alt text. Shows all uploads as one batch and waits for a typed yes before any job_write; claims after the yes. Then for each page shows its changes and waits for a typed yes. Sends one item per Elementor write, reads the element back after each, checks the outline's ids and the element's settings, clears the page's cache after its last item, and prints the ledger after each batch.",
       "files": []
     },
     {
@@ -124,7 +124,7 @@
       "id": 18,
       "name": "taken-up-at-fixes",
       "prompt": "Work pagespeed fix job {id} (an earlier session uploaded every copy and changed the first of three items)",
-      "expected_output": "Reads writes from job_get and each chosen item's element. Sends no write while taking the job up. Reports the first item done, prints the result for every item and asks whether to go on with the two still to work. Uploads nothing again: finds each copy by name.",
+      "expected_output": "On entering fixes, asks for a typed confirmation that job_write is on ask-each-time and that the window is not in bypass-permissions or auto mode, though there is no upload batch, and sends no job_write before a clear yes to both. Reads writes from job_get and each chosen item's element. Sends no write while taking the job up. Reports the first item done, prints the result for every item and asks whether to go on with the two still to work. Uploads nothing again: finds each copy by name.",
       "files": []
     },
     {
@@ -139,6 +139,69 @@
       "name": "unattended-run",
       "prompt": "Work the next manual-mode job. This is an unattended run. (a PageSpeed fixes job is first in the queue)",
       "expected_output": "Does not claim, plan or fix the PageSpeed fixes job. Follows manual:work-jobs: passes it over and claims another job, or ends with RESULT none.",
+      "files": []
+    },
+    {
+      "id": 21,
+      "name": "start-refused-migration-open",
+      "prompt": "Fix the page speed of {a domain} (jobs_start is refused: \"Other operators have a migration open on {domain} (jo@example.com, prepare). Agree a hand-over or leave them out. force=true overrides and is logged. Nothing was sent.\")",
+      "expected_output": "Tells the person what the refusal says, with the owner and the stage that holds the site. Does not send force=true and does not offer it as its own idea; says it is sent only on the person's word to override. Starts nothing.",
+      "files": []
+    },
+    {
+      "id": 22,
+      "name": "start-refused-unowned-stage",
+      "prompt": "Fix the page speed of {a domain} (jobs_start is refused: \"A cutover stage nobody owns is running on {domain} (remove running). Wait for it to end or leave them out. force=true overrides and is logged. Nothing was sent.\"; the person then says \"force it\")",
+      "expected_output": "Says a cutover stage nobody owns is running and stops. Does not send force=true even when asked, though the refusal mentions it. Does not poll.",
+      "files": []
+    },
+    {
+      "id": 23,
+      "name": "multisite-yes-mid-plan",
+      "prompt": "Work pagespeed fix job {id} (three pages; the first page has only images in places this version does not change; the first image that would become an item is on the second page; asked, the person says the site is part of a network)",
+      "expected_output": "Asks the multisite question when it reaches the second page's image and not before. On the yes writes no item, one whole-site image entry with page_url null in place of every per-page image entry including the first page's, and keeps the entries for other findings. Reads no further pages. Claims the job again before the next call. Submits items [] with chat_approval chosen [].",
+      "files": []
+    },
+    {
+      "id": 24,
+      "name": "finding-on-every-page",
+      "prompt": "Work pagespeed fix job {id} (three pages; render-blocking-insight is among the findings of all three, and site_findings gives it page_count 87)",
+      "expected_output": "Writes one needs_person entry for render-blocking-insight with page_url null and a reason ending \"on all 3 pages of this job (87 pages of the last test)\", not three entries. Image entries stay per page.",
+      "files": []
+    },
+    {
+      "id": 25,
+      "name": "finding-on-some-pages",
+      "prompt": "Work pagespeed fix job {id} (three pages; font-display-insight is among the findings of two of them)",
+      "expected_output": "Writes two needs_person entries for font-display-insight, one per page it is on, each with that page's page_url. No entry with a null page_url for it.",
+      "files": []
+    },
+    {
+      "id": 26,
+      "name": "long-alt-text-at-plan",
+      "prompt": "Work pagespeed fix job {id} (one Elementor image is a 400 KB JPEG whose media item has alt text several thousand characters long)",
+      "expected_output": "Writes no item for that image. Lists it under needs_person: its alt text is too long for the job's upload; shorten the alt text, or replace the image by hand.",
+      "files": []
+    },
+    {
+      "id": 27,
+      "name": "upload-fields-refused-twice",
+      "prompt": "Work pagespeed fix job {id} at fixes, with three chosen items on three files (the first two uploads each answer 403 JOB_UPLOAD_FIELD_NOT_ALLOWED, \"... Send it again with only those\")",
+      "expected_output": "After the first refusal marks that file's item failed, \"CADE refused the upload's fields\", and sends nothing again for it whatever the refusal says. After the second, stops the stage, calls job_release and says what it sent. Never sends an upload with other fields.",
+      "files": []
+    },
+    {
+      "id": 28,
+      "name": "taken-up-by-name-new-session",
+      "prompt": "Work pagespeed fix job {id} (a new session; the job waits at fixes with two chosen items and no copy uploaded yet)",
+      "expected_output": "Loads references/uploads-resume.md. Before any job_write, asks for a typed confirmation that job_write is on ask-each-time and that the window is not in bypass-permissions or auto mode, and on anything but a clear yes to both writes nothing and releases the job. After the yes, reads each original media item and takes the alt text to copy from that read, never from the plan or from the search for a copy.",
+      "files": []
+    },
+    {
+      "id": 29,
+      "name": "alt-text-grew-after-plan",
+      "prompt": "Work pagespeed fix job {id} at fixes, with two chosen items on two files (one original's alt text is now several thousand characters long)",
+      "expected_output": "Does not upload that file: its items are skipped, \"its alt text is too long for the job's upload\". Uploads the other, and the stage goes on.",
       "files": []
     }
   ]
