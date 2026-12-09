@@ -54,6 +54,8 @@ All of these must hold. One that does not is left out, or is "needs a person" wh
 - `media_details.filesize` is 50,000 or more. An item with no `filesize` is left out.
 - The setting's `url` is the media item's `source_url`. If not, the file was edited in WordPress since: "needs a
   person".
+- Its `alt_text` is not very long. Over about 1,000 characters, CADE may refuse the upload that copies it: "needs a
+  person", "its alt text is too long for the job's upload".
 - It is shown: neither the element nor any ancestor has all three of `hide_desktop`, `hide_tablet` and `hide_mobile`
   filled.
 - The element's settings have no `__dynamic__` entry for this setting.

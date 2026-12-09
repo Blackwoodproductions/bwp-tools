@@ -6,7 +6,10 @@ Read this, and `elementor-images.md`, before you write the `plan` stage.
 
 - `approved.audit.pages`: the pages the job is about, worst first. Each has an address and, per device, a `score` and
   `findings`, each with `id`, `title`, `savings`, `item_count` (may be null) and `failed_checks`.
-- `approved.audit.site_findings`: each finding with the number of pages it is on.
+- `approved.audit.pages[]`, exactly: `url`, and `mobile` and `desktop`, each either null (no result: no findings) or
+  holding `findings[]`.
+- `approved.audit.site_findings`: every finding of the last test, each with `id`, `title` and `page_count`, the
+  number of pages of the whole test it is on. It is not a list of site-wide findings.
 - `context.system_articles`: the audit's pages that are CADE articles.
 - `context.named`: the pages the person named at the start.
 
@@ -26,6 +29,9 @@ Take the pages in the packet's order. For each:
    call.
 5. **Read the media items** those settings name, ten at a time.
 6. **Apply `elementor-images.md`:** "Where an image sits" and "Which images become items".
+
+**At the first image that would become an item, stop and ask the multisite question** (SKILL.md, "The login check")
+before reading on. With no such image in the whole job, it is never asked.
 
 ## An item
 
@@ -55,8 +61,9 @@ Take the pages in the packet's order. For each:
 ## What goes to a person
 
 Each entry is `{finding_id, page_url, reason, instruction}`. `finding_id` is never empty. For a reason that is about
-the whole site (the login, the plugin, a network site), write **one entry only**: `finding_id`
-`image-delivery-insight`, `page_url` `null`, and none of the per-page entries below.
+the whole site (the login, the plugin, a network site), write **one entry for the images**: `finding_id`
+`image-delivery-insight`, `page_url` `null`, in place of every per-page image entry below. Entries for other findings
+stay. A finding on every page of the job (below) is the other entry with a null `page_url`.
 
 | What you found | `reason` | `instruction` |
 |---|---|---|
@@ -64,12 +71,21 @@ the whole site (the login, the plugin, a network site), write **one entry only**
 | An image in a place this version does not change | Name the element and its kind | Replace it in Elementor: open the page, pick the element, choose a WebP copy |
 | An image in a header or footer template | Templates come in a later version | The same, in the template |
 | A file edited in WordPress since it was placed | The page uses an older version of the file | Pick the image again in Elementor |
+| An image whose alt text is very long (over about 1,000 characters) | Its alt text is too long for the job's upload | Shorten the alt text, or replace the image by hand |
 | A page's images beyond its `item_count` | Not known to be flagged | Nothing, unless the next test still flags the page |
 | Items past 40 | For the next job | Start another job after this one |
 | The login check failed | See SKILL.md | Its instruction |
 
-**Every other finding** on a page goes to a person too, one entry per finding and page, with the "where the work is
-done" text from `findings.md`. Do not write one entry per finding per device: one per finding per page.
+**Every other finding** on a page goes to a person too, with the "where the work is done" text from `findings.md`:
+
+- **A finding on every page of the job gets one entry.** That is a finding whose id is in the mobile or the desktop
+  findings of every entry in `approved.audit.pages`, in a job of two pages or more. `page_url` is `null`, and the
+  reason ends "on all {M} pages of this job ({N} pages of the last test)": M is the job's page count, N the finding's
+  `page_count` in `site_findings`.
+- **Any other finding gets one entry per page it is on.** A finding missing from even one page of the job is this
+  case, and so is every finding of a one-page job.
+- Never one entry per finding per device.
+- `image-delivery-insight` is not part of this rule: its entries are per page, or the one whole-site entry above.
 
 ## Before you submit
 

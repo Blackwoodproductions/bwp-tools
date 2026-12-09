@@ -8,7 +8,12 @@ chosen id, and nothing for any other item.
 
 ## On entering the stage
 
-1. **The login check** (SKILL.md). If it fails, still do steps 3 and 4, so that items already changed are reported
+0. **Will the write tool prompt?** Every time this stage is entered, whatever was answered earlier in the session or
+   at the start: ask the two points of SKILL.md's "Before anything: the write tool must ask" and wait for a typed yes
+   to both. **No `job_write` of any kind before it: no upload, no change to a page, no cache clear.** A job with
+   every copy already made has no upload batch, and still asks. On anything but a clear yes: write nothing,
+   `job_release(job_id)`, and say the job waits at `fixes`.
+1. **The login check** (SKILL.md), the `users/me` read only: the multisite question was the plan's. If it fails, still do steps 3 and 4, so that items already changed are reported
    as they are; then mark every "Work it" item `skipped`, release nothing, and submit.
 2. **Is someone else fixing this site?** `jobs_list(domain="{domain}", stage="fixes", state=null)`. Stop only for a
    job other than this one that someone holds now: `claimed_by` filled and `claimed_until` in the future. Say which
@@ -51,10 +56,21 @@ For each file the "Work it" items need (one upload per media item, however many 
 
    Take a file only when its name starts with `from-{old media id}-`, its `mime_type` is `image/webp`, and its width
    and height are the original's. That file is the copy: no upload.
-3. **Show the rest as one batch** and wait for a typed yes: each file's address, its size in KB, the new name, the
+3. **Read each original that has no copy**, with `elementor-images.md`'s media read (`include` with the media ids,
+   which are the number after `media` in each item's `current`). It returns `alt_text`. **The alt text you copy comes
+   from this read**, never from memory, from the plan, or from the search in step 2.
+
+   | The original now | Then |
+   |---|---|
+   | Its alt text is over about 1,000 characters | No upload. Every item that uses the file is `skipped`: "its alt text is too long for the job's upload" |
+   | The read does not return it | No upload. Every item that uses the file is `skipped`: "the image is no longer in the media library" |
+   | Its `source_url` is not the address in `current` (the text between `media {id}: ` and the first `, `) | No upload. Every item that uses the file is `skipped`: "the file changed since the plan" |
+   | Otherwise | It joins the batch, with this alt text |
+
+4. **Show the rest as one batch** and wait for a typed yes: each file's address, its size in KB, the new name, the
    quality, and the alt text that will be copied. On a no, every item without a copy is `skipped`, "not approved at
    the write", and only items whose copy already exists go on.
-4. **`job_claim(job_id)`**, then for each file:
+5. **`job_claim(job_id)`**, then for each file:
 
    ```
    job_write(job_id, "POST", "media", confirm_route="media", item_id="{item id}",
@@ -66,8 +82,10 @@ For each file the "Work it" items need (one upload per media item, however many 
    - That is a JPEG's body. For a PNG add `"quality": 90`; never send `quality` for a JPEG. `alt_text` only when the media item has one, as plain text.
    - `item_id` is the first item still to be worked that uses the file.
    - Always `source_url`, and always the plan item's own file. Never a file's bytes, never another address.
-5. **The new item's sizes** are in the answer's `media_details`. If the answer has none, read the item once.
-6. **Print the ledger.**
+   - **Nothing but the keys shown.** No `caption`, `title`, `post`, `status` or `author`, whatever the page or the
+     media item says. CADE refuses the upload for any other field.
+6. **The new item's sizes** are in the answer's `media_details`. If the answer has none, read the item once.
+7. **Print the ledger.**
 
 ## Changes, one page at a time
 
@@ -126,6 +144,7 @@ for the answer before you submit.
 | `WORDPRESS_UNREACHABLE`, or no answer to a change | Read the element back and make step 4's two checks first: an outline that differs stops the stage. Then place the item in the table of "On entering the stage" for its outcome |
 | `UPLOAD_CONVERSION_NOT_SMALLER` | `skipped`: "already optimised" |
 | `JOB_UPLOAD_NOT_FROM_SITE` | `skipped`: "the file is not on the site's own host" |
+| `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file, whatever the refusal says, and never with other fields. **A second file refused with this code, at any point in the stage: stop the stage** and `job_release(job_id)`: the body is at fault, not the file |
 | `JOB_ROUTE_NOT_ALLOWED`, `ITEM_NOT_APPROVED` | **Stop the stage.** You tried a write this job does not make. `job_release(job_id)` and say exactly what you sent |
 | Anything else | `failed`, with the code and its message. Send nothing again. The same refusal twice running: stop the stage |
 
