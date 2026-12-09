@@ -45,7 +45,7 @@ Warning on a passing edge check:
 | code | Means | Fix |
 |---|---|---|
 | `subdomain_proxied` | The subdomain works, but through Cloudflare's proxy. The certificate's issue or renewal will fail. | Set the subdomain's record to DNS only (grey cloud). |
-| `post_refused` | Subpath modes. The pages work, but the client's host refuses a POST under `{BASE}`: CADE sends one signed POST to the status page and gets a 401, 403 or 405 that the renderer didn't send. The preview page's Approve and Reject can't be sent, and neither can the layout saved with them. | Allow every method (not only GET and HEAD) on the rule that forwards `{BASE}`, or approve the header and set the layout from the dashboard instead. A healthy result is cached for 7 days: force a re-check to see the warning on an existing site. |
+| `post_refused` | Subpath modes. The pages work, but the client's host refuses a POST under `{BASE}`: CADE sends one signed POST to the status page and gets a 401, 403 or 405 that the renderer didn't send. The preview page's Approve and Reject can't be sent, and neither can the layout saved with them. | Allow every method (not only GET and HEAD) on the rule that forwards `{BASE}`, or approve the captured site header (the shell) and set the layout from the dashboard instead (cade-service runbook §5). A healthy result is cached for 7 days: force a re-check to see the warning on an existing site. |
 
 ## Renderer
 
