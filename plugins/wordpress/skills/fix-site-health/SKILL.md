@@ -127,8 +127,8 @@ Claiming, `job_submit`'s statuses and watching a job follow `manual:work-jobs`.
 within seconds, so a new job may be past it by the time you look.
 
 - **A 404 right after `created`** means the job is not visible yet: read again, one read after another and never in
-  parallel, three reads at most.
-- **After a third 404, or on any other error from the read:** say what came back, give the job id and stop: the
+  parallel, five reads at most.
+- **After a fifth 404, or on any other error from the read:** say what came back, give the job id and stop: the
   person comes back with "work site health fix job {id}".
 - **A 404 for a job this session did not just create:** CADE has no such job. Say so, ask the person to check the
   id, and stop.

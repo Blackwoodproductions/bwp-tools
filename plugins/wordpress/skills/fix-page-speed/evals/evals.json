@@ -249,8 +249,8 @@
     {
       "id": 36,
       "name": "new-job-not-readable",
-      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get answers 404 three times)",
-      "expected_output": "Prints the full job id. Reads the job at most three times, then says the job cannot be read yet, gives its id and stops, telling the person to come back with \"work pagespeed fix job {id}\". Starts no second job and does not go on reading.",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get answers 404 five times)",
+      "expected_output": "Prints the full job id. Reads the job at most five times, then says the job cannot be read yet, gives its id and stops, telling the person to come back with \"work pagespeed fix job {id}\". Starts no second job and does not go on reading.",
       "files": []
     },
     {
