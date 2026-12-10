@@ -155,7 +155,9 @@ watch, or the `manual` plugin is not installed, say so and stop with the job id:
 and audits the site: minutes, up to an hour.
 
 **Say this when you start the watcher:** "I'll come back when the job waits for me, ends, or its audit fails. If
-nothing has come back when it should have (about an hour), ask me where the job is." Asked that, stop the watcher, read the
+nothing has come back when it should have (about an hour), ask me where the job is." When the watcher script
+`manual:work-jobs` gave you has no `"stalled":true` in it, the `manual` plugin is older than 0.8.4: say instead that a
+failed audit will not wake this session until that plugin is updated. Asked that, stop the watcher, read the
 job once and go by the table.
 
 **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
