@@ -323,7 +323,7 @@ Go by `job_status`:
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 and none was named | Say so |
-| `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}" |
+| `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". Stop; start no watcher |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
 
 **If a claim made from this table is refused:** on `not_waiting`, read the job once more, go by the table, and claim
@@ -339,9 +339,9 @@ minutes for 100 pages.
 
 **Say this when you start the watcher:** "I'll come back when the job waits for me, ends, or its audit fails. If
 nothing has come back when it should have (about 70 minutes for a new test, longer when another test was already running), ask me where the job is." When the watcher script
-`manual:work-jobs` gave you has no `"stalled":true` in it, the `manual` plugin is older than 0.8.4: say instead that a
-failed audit will not wake this session until that plugin is updated. Asked that, stop the watcher, read the
-job once and go by the table.
+`manual:work-jobs` gave you has no `"stalled":true` in it, the `manual` plugin is older than 0.8.4: in place of "or its
+audit fails", say that a failed audit will not wake this session until that plugin is updated, and keep the rest.
+Asked where the job is, stop the watcher, read the job once and go by the table.
 
 **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
 an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
