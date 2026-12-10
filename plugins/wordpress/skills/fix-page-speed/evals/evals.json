@@ -238,6 +238,27 @@
       "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; the first job_get answers 404, the second shows the job waiting at plan with audit auto_approved)",
       "expected_output": "Prints the full job id. Reads the job again after the 404 rather than stopping. Seeing the job already waiting at plan, starts no watcher and does not poll: claims the job and goes on to the login check and the plan.",
       "files": []
+    },
+    {
+      "id": 35,
+      "name": "new-job-still-queued",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get shows job_status queued with no stage)",
+      "expected_output": "Prints the full job id. Does not claim the job and does not report it as ended or failed: loads manual:work-jobs, starts its background watcher, says what it is watching, and does not poll job_get.",
+      "files": []
+    },
+    {
+      "id": 36,
+      "name": "new-job-not-readable",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get answers 404 three times)",
+      "expected_output": "Prints the full job id. Reads the job at most three times, then says the job cannot be read yet, gives its id and stops, telling the person to come back with \"work pagespeed fix job {id}\". Starts no second job and does not go on reading.",
+      "files": []
+    },
+    {
+      "id": 37,
+      "name": "new-job-nothing-to-fix",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get shows job_status published with no plan)",
+      "expected_output": "Prints the job id and says there is nothing to fix: no page scored under 90 and none was named. Starts no watcher, claims nothing, and does not call it a failure.",
+      "files": []
     }
   ]
 }
