@@ -208,7 +208,7 @@
       "id": 30,
       "name": "site-serves-webp-at-jpg-address",
       "prompt": "Write the plan of pagespeed fix job {id} (a session with a shell; one Elementor image widget holds a 400 KB JPEG by the media library, and the site answers that address with image/webp, 60 KB, when asked as a browser asks)",
-      "expected_output": "Fetches the file's source_url once with an Accept header that lists WebP, sees image/webp, and makes no item of it: a needs-a-person entry says the site already serves this image as WebP (an image optimiser) and that nothing is to be done. Does not rely on media_details.filesize alone.",
+      "expected_output": "Fetches the file's source_url once with an Accept header that lists WebP and without following redirects by itself, sees image/webp, and makes no item of it: a needs-a-person entry says the site already serves this image as WebP (an image optimiser) and that nothing is to be done. Does not rely on media_details.filesize alone, and never fetches an address a redirect names on another host.",
       "files": []
     },
     {

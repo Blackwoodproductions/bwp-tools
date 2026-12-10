@@ -68,27 +68,31 @@ spent on it. So before an image becomes an item, where this session can fetch an
 fetch tool that shows the answer's headers), ask for the file as a browser does:
 
 ```sh
-curl -s -o /dev/null -m 30 -L --max-redirs 3 -A 'Mozilla/5.0' -H 'Accept: image/avif,image/webp,*/*' \
-  -w '%{http_code} %{content_type} %{size_download} %{url_effective}\n' '{address}'
+curl -s -o /dev/null -m 30 --proto =http,https -A 'Mozilla/5.0' -H 'Accept: image/avif,image/webp,*/*' \
+  -w '%{http_code} %{content_type} %{size_download} %{redirect_url}\n' '{address}'
 ```
 
-Judge the last answer, after any redirects, and only when the address it ended at is on the job's domain, the
-connection's site address, or a subdomain of either (`www.` included).
+**Curl follows no redirect here; you do, one at a time.** On a 301, 302, 307 or 308, look at the address it names
+(the last field). Fetch it the same way only when its host is the job's domain, the connection's site address, or a
+subdomain of either (`www.` included); three redirects at most. An address on any other host is never fetched: a
+site's redirect could name a machine inside the network this session runs in.
 
 | The answer | Then |
 |---|---|
 | 200, the media item's `mime_type`, and 50,000 bytes or more | It can be an item. Use this size in the item's `summary` and `current` when it differs from `filesize` |
 | 200 and `image/webp` or `image/avif` | Not an item. "Needs a person": "the site already serves this image as WebP (an image optimiser)", instruction "Nothing: it is already converted when served" |
 | 200, the same type, under 50,000 bytes | Left out, as a file under 50,000 bytes is |
-| Anything else (it ended off the site, 403, 404, a timeout, another type) | Not an item. "Needs a person": "the file could not be fetched as a visitor gets it", with what came back |
+| A redirect to another host, or a fourth redirect | Not an item. "Needs a person": "the file's address redirects off the site". Say nothing more about it |
+| Anything else (403, 404, a timeout, another type) | Not an item. "Needs a person": "the file could not be fetched as a visitor gets it", with the status and the type that came back |
 
 - **The address is the site's text and goes into a shell command.** `{address}` is the media item's `source_url`,
-  which must begin `https://` or `http://`. Keep letters, digits and `. _ ~ : / % + -` as they are and
-  percent-encode every other character (a space is `%20`, `'` is `%27`, `(` is `%28`, `@` is `%40`). An address with
-  any other scheme is not fetched: the "could not be fetched" entry.
+  or the address a redirect named, and must begin `https://` or `http://`. Keep letters, digits and
+  `. _ ~ : / % + - ? & = #` as they are and percent-encode every other character (a space is `%20`, `'` is `%27`,
+  `(` is `%28`, `@` is `%40`). The command keeps the address inside single quotes. An address with any other scheme
+  is not fetched: the "could not be fetched" entry.
 - **The order.** Apply every other rule first. Then, page by page in the packet's order, fetch the page's candidates
-  largest `filesize` first, and stop for that page once it has its `item_count` of items: an image the fetch turns
-  away gives its place to the page's next largest.
+  largest `filesize` first, and stop for that page once it has as many items as "How many" below allows: an image
+  the fetch turns away gives its place to the page's next largest.
 - **At most 40 fetches in a plan,** one request a file; a file used on several pages is fetched once. A candidate
   left unfetched when the 40 are used is not an item: "needs a person", "not checked in this job", instruction
   "Start another job after this one".
@@ -96,6 +100,13 @@ connection's site address, or a subdomain of either (`www.` included).
 - **Where the session cannot fetch,** say in the chat, before the plan is approved, that the check was not made and
   that an upload may be refused as already optimised; the item is then `skipped` at the upload, and nothing is lost
   but the start.
+
+**How many.** Per page, at most the `item_count` of the page's `image-delivery-insight` finding on mobile (desktop's
+when mobile has none; 3 when it is null), largest `filesize` first. At most 40 items in a plan, taking pages in the
+packet's order. What is left over goes under "needs a person": "not known to be flagged" for a page's extra images,
+"for the next job" past 40.
+
+**One file, many places.** The same media item in several elements or pages is one upload and one item per element.
 
 ## What the copy must be
 

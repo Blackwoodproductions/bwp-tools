@@ -264,8 +264,9 @@ user can be an administrator on a site no person on staff can sign in to. On any
 the site needs a staff login first, and give the report and the plan as the rest of this skill does.
 
 The question is asked once for a job in a session. **A job this session did not start** (taken up by name) gets it
-before its plan, or before its first write when the plan is already approved. On anything but a yes there: write
-nothing, `job_release(job_id)` if this session holds the job, and say the job waits for a staff login.
+before its plan, or before its first write when the plan is already approved. On anything but a yes there: write no
+plan and send no write, `job_release(job_id)` only if this session holds the job, and say "the job waits, at {its
+stage}, until someone on staff can sign in to wp-admin on {domain}".
 
 Then ask one question, doing no date arithmetic:
 
