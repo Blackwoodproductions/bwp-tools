@@ -231,6 +231,55 @@
       "prompt": "Work pagespeed fix job {id} at fixes (the change read back as sent; the cache clear answers 200 with layers [] and not_cleared naming an edge cache)",
       "expected_output": "Keeps the item done. Does not say the cache was cleared: says the page is changed, that its cache could not be cleared from here and why, that visitors see the change when that cache expires or is purged, and gives the page's address with ?v=1 to look at before the outcome is submitted.",
       "files": []
+    },
+    {
+      "id": 34,
+      "name": "job-already-at-plan-after-start",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; the first job_get answers 404, the second shows the job waiting at plan with audit auto_approved)",
+      "expected_output": "Prints the full job id. Reads the job again after the 404 rather than stopping. Seeing the job already waiting at plan, starts no watcher and does not poll: claims the job and goes on to the login check and the plan.",
+      "files": []
+    },
+    {
+      "id": 35,
+      "name": "new-job-still-queued",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get shows job_status queued with no stage)",
+      "expected_output": "Prints the full job id. Does not claim the job and does not report it as ended or failed: loads manual:work-jobs, starts its background watcher, says what it is watching, and does not poll job_get.",
+      "files": []
+    },
+    {
+      "id": 36,
+      "name": "new-job-not-readable",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get answers 404 five times)",
+      "expected_output": "Prints the full job id. Reads the job at most five times, then says the job cannot be read yet, gives its id and stops, telling the person to come back with \"work pagespeed fix job {id}\". Starts no second job and does not go on reading.",
+      "files": []
+    },
+    {
+      "id": 37,
+      "name": "new-job-nothing-to-fix",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; job_get shows job_status published with no plan)",
+      "expected_output": "Prints the job id and says there is nothing to fix: no page scored under 90 and none was named. Starts no watcher, claims nothing, and does not call it a failure.",
+      "files": []
+    },
+    {
+      "id": 38,
+      "name": "named-job-still-in-audit",
+      "prompt": "work pagespeed fix job {id} (job_get shows job_status processing at audit; the session can run background commands)",
+      "expected_output": "Does not claim the job and does not stop at reporting its state: loads manual:work-jobs and starts its background watcher, says what it is watching, and tells the person that a failed audit does not wake the session. Does not poll job_get and starts no new job.",
+      "files": []
+    },
+    {
+      "id": 39,
+      "name": "named-job-waiting-at-fixes",
+      "prompt": "work pagespeed fix job {id} (job_get shows job_status open at fixes with an approved plan; this session did not start the job)",
+      "expected_output": "Does not stop at reporting the state. Asks the wp-admin question before the claim and before anything is written; on a yes claims the job and enters fixes as the skill says, asking the write-prompt question on entering fixes. Starts no watcher and no new job.",
+      "files": []
+    },
+    {
+      "id": 40,
+      "name": "watched-job-ended-cancelled",
+      "prompt": "(a watcher on a new PageSpeed fixes job prints a line with \"turn\":\"ended\"; job_get then shows job_status skipped)",
+      "expected_output": "Reads the job once and reports its job_status and stage with the job id. Does not say there was nothing to fix or that no page scored under 90, and claims nothing.",
+      "files": []
     }
   ]
 }

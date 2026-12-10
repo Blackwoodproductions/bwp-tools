@@ -104,26 +104,62 @@ Claiming, `job_submit`'s statuses and watching a job follow `manual:work-jobs`.
 
 ### Start
 
-- **A job id:** `job_claim(job_id)`.
+- **A job id:** read the job and go by the table below.
 - **"Fix the site health of {domain}" as a job:** first `jobs_list(task_type="site_health_fix", domain="{domain}",
-  state=null)`. An unfinished one is the run: claim it when it waits, or say where it waits. Otherwise ask "Start a
-  Site health fixes job on {domain}?", naming any checks the person gave, and after a yes:
+  state=null)`. An unfinished one is the run: read it and go by the table below. Otherwise ask "Start a Site health
+  fixes job on {domain}?", naming any checks the person gave, and after a yes:
 
   ```
   jobs_start(task_type="site_health_fix", domains=["{domain}"], confirm_count=1, options={"checks": ["4.03"]})
   ```
 
-  Leave `options` out to fix every finding. `created` or `skipped`: the job reads `processing` at `audit` while CADE
-  takes the run of the last 24 hours, or crawls and audits the site (minutes, up to an hour). Watch it as
-  `manual:work-jobs` says, and claim it once `stage` is `plan`. Where you cannot watch, the person comes back with
-  "work site health fix job {id}".
+  Leave `options` out to fix every finding.
 
-`audit` ends three ways:
+  | It answers | Do |
+  |---|---|
+  | `created` | Print the job id, then read the job and go by the table below |
+  | `skipped` | That job is already open. Print its job id, then read it and go by the table below |
+  | `refused` | Nothing was created. "Refusals" below says what each `reason` means |
+  | Any other answer | Say it in plain words, give the job id if there is one, and stop |
 
-- **A plan to write:** the job waits at `plan`.
-- **Nothing to fix:** the run has no finding the job is about, and the job ends (`published`) without a plan. Say so.
-- **It failed** (`needs_person` at `audit`, the crawl or the audit did not finish): say so; a person runs it again in
-  the dashboard. Never start a crawl for it yourself.
+**Read the job, `job_get(job_id)`, before you claim or watch it**, however you came to it: a start that answered
+`created`, a job already open, or a job id the person gave. A job that takes a run already made finishes `audit`
+within seconds, so a new job may be past it by the time you look.
+
+- **A 404 right after `created`** means the job is not visible yet: read again, one read after another and never in
+  parallel, five reads at most.
+- **After a fifth 404, or on any other error from the read:** say what came back, give the job id and stop: the
+  person comes back with "work site health fix job {id}".
+- **A 404 for a job this session did not just create:** CADE has no such job. Say so, ask the person to check the
+  id, and stop.
+
+Go by `job_status`:
+
+| `job_status` | Means | Do |
+|---|---|---|
+| `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)` |
+| `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: `job_claim(job_id)`. On `claimed`, say so and stop |
+| `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`. A claim now is refused | Watch it, as below |
+| `published` | The job ended. One that ended with no plan had nothing to fix: the run has no finding the job is about | Say so |
+| `needs_person`, with `stage` `audit` | `audit` failed | Say so: the crawl or the audit did not finish. A person runs it again in the dashboard. Never start a crawl for it yourself |
+| Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
+
+**If a claim made from this table is refused:** on `not_waiting`, read the job once more, go by the table, and claim
+once more at most; on `claimed`, another seat holds it, so say so, with the time CADE names, and stop; on any other
+refusal, say it, give the job id and stop. A claim made after a watcher's wake is not one of these: `manual:work-jobs`'
+wake table says what its refusals mean (on `claimed` there, a new watcher).
+
+**To watch** a job CADE is running: load `manual:work-jobs` with the Skill tool and start the background watcher its "Waiting for the
+person" section gives; never look for that skill's file yourself. Never poll `job_get` in a loop. Where you cannot
+watch, or the `manual` plugin is not installed, say so and stop with the job id: the person comes back with "work site health fix job {id}". `audit` takes the run of the last 24 hours, or crawls
+and audits the site: minutes, up to an hour.
+
+- **Say this when you start the watcher:** "A failed audit does not wake this session: the watcher wakes only when
+  the job waits for me or ends. If nothing has come back when it should have, ask me where the job is." Asked that,
+  stop the watcher, read the job once and go by the table.
+- **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
+  an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
+  `job_claim(job_id)`. `"turn":"ended"`: read the job once and go by the table.
 
 **The packet.** `approved.audit` is the run: `score`, `reused` (a run of the last 24 hours), `finished_at`, and
 `findings`, each with `check_id`, `title`, `severity`, `result`, `page_count`, the first 10 `pages` (`url`, `detail`)
