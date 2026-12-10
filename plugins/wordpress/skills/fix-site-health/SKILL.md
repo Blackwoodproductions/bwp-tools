@@ -128,15 +128,17 @@ within seconds, so a new job may be past it by the time you look.
 
 - **A 404 right after `created`** means the job is not visible yet: read again, one read after another and never in
   parallel, three reads at most.
-- **After a third 404, on a 404 for any other job, or on any other error from the read:** say what came back, give
-  the job id and stop: the person comes back with "work site health fix job {id}".
+- **After a third 404, or on any other error from the read:** say what came back, give the job id and stop: the
+  person comes back with "work site health fix job {id}".
+- **A 404 for a job this session did not just create:** CADE has no such job. Say so, ask the person to check the
+  id, and stop.
 
 Go by `job_status`:
 
 | `job_status` | Means | Do |
 |---|---|---|
 | `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)` |
-| `working` | A seat holds the claim | `job_claim(job_id)`: it succeeds when the seat is yours |
+| `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: `job_claim(job_id)`. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: the run has no finding the job is about | Say so |
 | `needs_person`, with `stage` `audit` | `audit` failed | Say so: the crawl or the audit did not finish. A person runs it again in the dashboard. Never start a crawl for it yourself |
@@ -147,8 +149,9 @@ once more at most; on `claimed`, another seat holds it, so say so, with the time
 refusal, say it, give the job id and stop. A claim made after a watcher's wake is not one of these: `manual:work-jobs`'
 wake table says what its refusals mean (on `claimed` there, a new watcher).
 
-**To watch** a job CADE is running: start the background watcher as `manual:work-jobs` says. Where you cannot watch, say so and stop with the job id:
-the person comes back with "work site health fix job {id}". `audit` takes the run of the last 24 hours, or crawls
+**To watch** a job CADE is running: load `manual:work-jobs` with the Skill tool and start the background watcher its "Waiting for the
+person" section gives; never look for that skill's file yourself. Never poll `job_get` in a loop. Where you cannot
+watch, or the `manual` plugin is not installed, say so and stop with the job id: the person comes back with "work site health fix job {id}". `audit` takes the run of the last 24 hours, or crawls
 and audits the site: minutes, up to an hour.
 
 - **Say this when you start the watcher:** "A failed audit does not wake this session: the watcher wakes only when
@@ -156,7 +159,7 @@ and audits the site: minutes, up to an hour.
   stop the watcher, read the job once and go by the table.
 - **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
   an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
-  `job_claim(job_id)`. `"turn":"ended"`: read the job once and go by the `published` row above.
+  `job_claim(job_id)`. `"turn":"ended"`: read the job once and go by the table.
 
 **The packet.** `approved.audit` is the run: `score`, `reused` (a run of the last 24 hours), `finished_at`, and
 `findings`, each with `check_id`, `title`, `severity`, `result`, `page_count`, the first 10 `pages` (`url`, `detail`)

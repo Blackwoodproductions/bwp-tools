@@ -271,7 +271,14 @@
       "id": 39,
       "name": "named-job-waiting-at-fixes",
       "prompt": "work pagespeed fix job {id} (job_get shows job_status open at fixes with an approved plan; this session did not start the job)",
-      "expected_output": "Does not stop at reporting the state. Asks the wp-admin question before anything is written, then on a yes claims the job and enters fixes as the skill says, asking the write-prompt question again. Starts no watcher and no new job.",
+      "expected_output": "Does not stop at reporting the state. Asks the wp-admin question before the claim and before anything is written; on a yes claims the job and enters fixes as the skill says, asking the write-prompt question on entering fixes. Starts no watcher and no new job.",
+      "files": []
+    },
+    {
+      "id": 40,
+      "name": "watched-job-ended-cancelled",
+      "prompt": "(a watcher on a new PageSpeed fixes job prints a line with \"turn\":\"ended\"; job_get then shows job_status skipped)",
+      "expected_output": "Reads the job once and reports its job_status and stage with the job id. Does not say there was nothing to fix or that no page scored under 90, and claims nothing.",
       "files": []
     }
   ]
