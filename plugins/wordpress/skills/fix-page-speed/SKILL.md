@@ -323,7 +323,7 @@ Go by `job_status`:
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 and none was named | Say so |
-| `needs_person`, with `stage` `audit` | `audit` failed | Say so; a person runs it again in the dashboard |
+| `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}" |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
 
 **If a claim made from this table is refused:** on `not_waiting`, read the job once more, go by the table, and claim
@@ -337,12 +337,15 @@ yourself. Never poll `job_get` in a loop. Where you cannot watch, or the `manual
 stop with the job id: the person comes back with "work pagespeed fix job {id}". A new test takes up to about 70
 minutes for 100 pages.
 
-- **Say this when you start the watcher:** "A failed audit does not wake this session: the watcher wakes only when
-  the job waits for me or ends. If nothing has come back when it should have, ask me where the job is." Asked that,
-  stop the watcher, read the job once and go by the table.
-- **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
-  an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
-  `job_claim(job_id)`. `"turn":"ended"`: read the job once and go by the table.
+**Say this when you start the watcher:** "I'll come back when the job waits for me, ends, or its audit fails. If
+nothing has come back when it should have (about 70 minutes for a new test), ask me where the job is." Asked that, stop the watcher, read the
+job once and go by the table.
+
+**When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
+an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
+`job_claim(job_id)`. `"turn":"ended"`, or the watch answer's `"stalled":true` (the job's audit failed, not the report's stalled run):
+read the job once and go by the table above, which stands in for that table's row on this wake: its words and its
+come-back phrase are the ones to use.
 
 A claim lasts 60 minutes and no write extends it. Claim again before you submit the plan, and after each yes in
 `fixes`.

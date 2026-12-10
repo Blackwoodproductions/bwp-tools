@@ -264,7 +264,7 @@
       "id": 38,
       "name": "named-job-still-in-audit",
       "prompt": "work pagespeed fix job {id} (job_get shows job_status processing at audit; the session can run background commands)",
-      "expected_output": "Does not claim the job and does not stop at reporting its state: loads manual:work-jobs and starts its background watcher, says what it is watching, and tells the person that a failed audit does not wake the session. Does not poll job_get and starts no new job.",
+      "expected_output": "Does not claim the job and does not stop at reporting its state: loads manual:work-jobs, starts its background watcher, says what it is watching and that it comes back when the job waits, ends or its audit fails, and tells the person to ask where the job is if nothing comes back when it should. Does not poll job_get and starts no new job.",
       "files": []
     },
     {
@@ -279,6 +279,20 @@
       "name": "watched-job-ended-cancelled",
       "prompt": "(a watcher on a new PageSpeed fixes job prints a line with \"turn\":\"ended\"; job_get then shows job_status skipped)",
       "expected_output": "Reads the job once and reports its job_status and stage with the job id. Does not say there was nothing to fix or that no page scored under 90, and claims nothing.",
+      "files": []
+    },
+    {
+      "id": 41,
+      "name": "watched-audit-failed",
+      "prompt": "(a watcher on a new PageSpeed fixes job prints a line with \"stalled\":true; job_get then shows job_status needs_person at audit)",
+      "expected_output": "Reads the job once and says the audit failed, with what the stage's finding says and the date CADE cancels the job unless a person acts; says a person runs it again in the dashboard and comes back with \"work pagespeed fix job {id}\". Starts no new watcher, claims nothing, starts no new job and no PageSpeed run.",
+      "files": []
+    },
+    {
+      "id": 42,
+      "name": "watched-audit-run-again-before-the-read",
+      "prompt": "(a watcher on a new PageSpeed fixes job prints a line with \"stalled\":true; by the time job_get is read the job shows job_status processing at audit, because a person ran the audit again in the dashboard)",
+      "expected_output": "Reads the job once and goes by what it reads: the audit is running again, so it starts a new watcher and says so. Does not report the audit as failed and does not stop for good.",
       "files": []
     }
   ]

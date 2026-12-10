@@ -60,7 +60,8 @@ before reading on. With no such image in the whole job, it is never asked.
   and the address is whole.
 - **`summary`:** 300 characters at most. Say the image is your pick. For a background or an overlay, add "Text often
   sits on it: look at the page afterwards." For a PNG, add "PNG: look closely at edges and text."
-- This version writes no item without a `page_url`.
+- **Every item names a `page_url`.** CADE answers an item without one with a finding ("Name the page…"), which costs one of the plan's three rounds: no write this job may
+  send changes the whole site. A change to the whole site is a "needs a person" entry, where `page_url` may be `null`.
 
 ## What goes to a person
 

@@ -141,7 +141,7 @@ Go by `job_status`:
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: `job_claim(job_id)`. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: the run has no finding the job is about | Say so |
-| `needs_person`, with `stage` `audit` | `audit` failed | Say so: the crawl or the audit did not finish. A person runs it again in the dashboard. Never start a crawl for it yourself |
+| `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts): the crawl or the audit did not finish. A person runs it again in the dashboard, and comes back with "work site health fix job {id}". Never start a crawl for it yourself |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
 
 **If a claim made from this table is refused:** on `not_waiting`, read the job once more, go by the table, and claim
@@ -154,12 +154,15 @@ person" section gives; never look for that skill's file yourself. Never poll `jo
 watch, or the `manual` plugin is not installed, say so and stop with the job id: the person comes back with "work site health fix job {id}". `audit` takes the run of the last 24 hours, or crawls
 and audits the site: minutes, up to an hour.
 
-- **Say this when you start the watcher:** "A failed audit does not wake this session: the watcher wakes only when
-  the job waits for me or ends. If nothing has come back when it should have, ask me where the job is." Asked that,
-  stop the watcher, read the job once and go by the table.
-- **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
-  an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
-  `job_claim(job_id)`. `"turn":"ended"`: read the job once and go by the table.
+**Say this when you start the watcher:** "I'll come back when the job waits for me, ends, or its audit fails. If
+nothing has come back when it should have (about an hour), ask me where the job is." Asked that, stop the watcher, read the
+job once and go by the table.
+
+**When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
+an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
+`job_claim(job_id)`. `"turn":"ended"`, or the watch answer's `"stalled":true` (the job's audit failed):
+read the job once and go by the table above, which stands in for that table's row on this wake: its words and its
+come-back phrase are the ones to use.
 
 **The packet.** `approved.audit` is the run: `score`, `reused` (a run of the last 24 hours), `finished_at`, and
 `findings`, each with `check_id`, `title`, `severity`, `result`, `page_count`, the first 10 `pages` (`url`, `detail`)
