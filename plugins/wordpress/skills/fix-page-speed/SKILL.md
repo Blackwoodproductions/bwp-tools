@@ -304,11 +304,21 @@ migrating …"), read `cutover_record(domain)` and tell them its `stage` and whe
 | Another operator is migrating the site, or has a migration open on it | **Never send `force=true` on your own reasoning.** Send it only when the person says in so many words to override, after you have told them what holds the site. It is logged, with what it overrode |
 | A cutover stage nobody owns is running on it | Say so and stop. Do not poll: the hold ends when the stage does, or six hours after it began. **Never send `force=true` for it, even when asked**, though the refusal mentions it: there is no one to agree a hand-over with |
 
-The job reads `processing` at `audit`; a claim now is refused. **Load `manual:work-jobs` with the Skill tool** and
-start the background watcher its "Waiting for the person" section gives (a job CADE is running after a start is one
-of its cases); never look for that skill's file yourself. Claim once `stage` is `plan`. Never poll `job_get` in a
-loop. Where you cannot watch, or the `manual` plugin is not installed, say so and stop with the job id: the person
-comes back with "work pagespeed fix job {id}". `audit` ends three ways:
+**Read the job once, `job_get(job_id)`, before anything else.** A job that uses a run already made finishes `audit`
+within seconds, so it may be past it by the time you look. A 404 on this first read means the job is not visible
+yet: wait a few seconds and read once more, and only on a second 404 say the job cannot be read and stop with its id.
+
+| The read says | Do |
+|---|---|
+| `stage` is `plan` and the job waits | `audit` is over: no watcher. `job_claim(job_id)` |
+| `job_status` is `processing` or `queued`, at `audit` | CADE is running `audit`; a claim now is refused. Watch it, as below |
+| Anything else | `audit` ended another way: see the list below |
+
+To watch: **load `manual:work-jobs` with the Skill tool** and start the background watcher its "Waiting for the
+person" section gives (a job CADE is running after a start is one of its cases); never look for that skill's file
+yourself. Claim once `stage` is `plan`. Never poll `job_get` in a loop. Where you cannot watch, or the `manual`
+plugin is not installed, say so and stop with the job id: the person comes back with "work pagespeed fix job {id}".
+`audit` ends three ways:
 
 - **A plan to write:** the job waits at `plan`. `job_claim(job_id)`.
 - **Nothing to fix** (`published`, no plan): no page scored under 90 and none was named. Say so.

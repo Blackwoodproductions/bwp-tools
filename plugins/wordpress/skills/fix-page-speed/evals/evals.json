@@ -231,6 +231,13 @@
       "prompt": "Work pagespeed fix job {id} at fixes (the change read back as sent; the cache clear answers 200 with layers [] and not_cleared naming an edge cache)",
       "expected_output": "Keeps the item done. Does not say the cache was cleared: says the page is changed, that its cache could not be cleared from here and why, that visitors see the change when that cache expires or is purged, and gives the page's address with ?v=1 to look at before the outcome is submitted.",
       "files": []
+    },
+    {
+      "id": 34,
+      "name": "job-already-at-plan-after-start",
+      "prompt": "Start a PageSpeed fixes job on {domain} (all three start questions answered yes; jobs_start answers created; the first job_get answers 404, the second shows the job waiting at plan with audit auto_approved)",
+      "expected_output": "Prints the full job id. Reads the job again after the 404 rather than stopping. Seeing the job already waiting at plan, starts no watcher and does not poll: claims the job and goes on to the login check and the plan.",
+      "files": []
     }
   ]
 }
