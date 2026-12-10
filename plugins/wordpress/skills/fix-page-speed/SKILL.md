@@ -256,7 +256,19 @@ plan takes. The batches below are a procedure you follow, not a lock; the tool's
 
 Clean the domain with steps 1 to 3 of "Find the site" and find `{wp}` with its `platform-connections` read. **Run no
 query: the job does not need the database**, and a missing `execute_sql_cade` tool does not stop it. Then read
-`api_get("/domains/{domain}/pagespeed-pages", {"per_page": 1})` and ask one question, doing no date arithmetic:
+`api_get("/domains/{domain}/pagespeed-pages", {"per_page": 1})`.
+
+**First ask whether staff can sign in to the site:** "Can you, or someone on staff, sign in to wp-admin on {domain}?
+Undoing a change by hand and deleting an unused upload are done there." CADE's connection does not answer this: its
+user can be an administrator on a site no person on staff can sign in to. On anything but a yes, start no job: say
+the site needs a staff login first, and give the report and the plan as the rest of this skill does.
+
+The question is asked once for a job in a session. **A job this session did not start** (taken up by name) gets it
+before its plan, or before its first write when the plan is already approved. On anything but a yes there: write no
+plan and send no write, `job_release(job_id)` only if this session holds the job, and say "the job waits, at {its
+stage}, until someone on staff can sign in to wp-admin on {domain}".
+
+Then ask one question, doing no date arithmetic:
 
 "Start a PageSpeed fixes job on {domain}? {ending} Fixing takes your yes for the uploads and for each page, and a
 full plan can take a few hours."
@@ -386,8 +398,9 @@ nothing without a typed yes; check the login and whether another job is fixing t
 and where each element stands (taking a job up never writes); read each original for its alt text and upload every
 copy; then, a
 page at a time, change one image, read it back, and check both the element and the page's outline before the next.
-If the outline differs, stop at once. Clear each changed page's cache, submit one outcome per chosen item, and
-report every file uploaded by name.
+A read-back that still carries the `version` you sent is an old copy: read again, and never restore on it. If the
+outline differs, stop at once. Clear each changed page's cache and say what the clear did not reach, submit one
+outcome per chosen item, and report every file uploaded by name.
 
 ### Never, inside a job
 

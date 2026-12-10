@@ -12,7 +12,9 @@ chosen id, and nothing for any other item.
    at the start: ask the two points of SKILL.md's "Before anything: the write tool must ask" and wait for a typed yes
    to both. **No `job_write` of any kind before it: no upload, no change to a page, no cache clear.** A job with
    every copy already made has no upload batch, and still asks. On anything but a clear yes: write nothing,
-   `job_release(job_id)`, and say the job waits at `fixes`.
+   `job_release(job_id)`, and say the job waits at `fixes`. In a session that did not start this job and has not
+   asked it yet, ask SKILL.md's wp-admin question with it, and on anything but a yes do what SKILL.md says there
+   ("Start", "A job this session did not start"), in its words.
 1. **The login check** (SKILL.md), the `users/me` read only: the multisite question was the plan's. If it fails, still do steps 3 and 4, so that items already changed are reported
    as they are; then mark every "Work it" item `skipped`, release nothing, and submit.
 2. **Is someone else fixing this site?** `jobs_list(domain="{domain}", stage="fixes", state=null)`. Stop only for a
@@ -96,7 +98,8 @@ For each page with items still to work:
 2. **Show the page's changes as one batch** and wait for a typed yes: the page's address, and for each change the
    document id, the element, the setting, the old file with its KB and the new file with its KB. When the page before
    had at least one `done` change and its cache clear was accepted, the batch opens with: "{that page's address} is
-   changed and its cache cleared. Look at it before you answer." Otherwise it opens with what happened there. A no: the page's items are `skipped`, "not approved at the write".
+   changed", step 5's wording for its cache, and "Look at it before you answer." Otherwise it opens with what
+   happened there. A no: the page's items are `skipped`, "not approved at the write".
 3. **`job_claim(job_id)`**, then one item at a time:
 
    ```
@@ -108,15 +111,44 @@ For each page with items still to work:
    ```
 
    Keep the `version` it answers for the next write to this page.
-4. **Read the element back** (`{"elements": "{element id}"}`). Two checks, every time:
+4. **Read the element back** (`{"elements": "{element id}"}`) and look at its `version` first. Keep a list, for this
+   page, of every `version` this session has read or sent; the one a write answers joins it once a read has shown it.
+
+   | The read's `version` | It is |
+   |---|---|
+   | The one the write answered | New. Make the two checks below |
+   | One on the page's list (the one you sent, or an earlier one) | **An old copy of the page** (a cache answered, on the site or in front of it). It says nothing about the write. **Never restore on it** |
+   | One never seen in this session | Someone else saved the page after your write. Make the two checks, with the rows for this case |
+
+   **On an old copy,** wait 10 seconds and read again, up to three more times. Each read names a list of elements
+   this session has not sent for this page before, because the same request can get the same stored answer: add one
+   more id of the page each time (`"{element id},{a second id}"`, then a third). On a page with one element, repeat
+   the read as it is. The first read that is not an old copy goes on as the table says.
+
+   **Four reads, all old:**
+
+   1. Send the page's cache clear (step 5's call), then read once more with a list not used yet.
+   2. If that read is not an old copy, go on as the table says. This clear does not stand in for step 5's: when the
+      page has further items, step 5 still clears after the last of them.
+   3. If it is old too: no restore, and no further write to this page. The item is `failed`, `read_back: "differs"`,
+      with the reason "accepted and not confirmed: the site answered 200 with version {answered}, and every read-back
+      returned the page as it was before. The change is probably live." The page's other items still to work are
+      `skipped`: "read-backs on this page return an old copy".
+   4. **Report it as a change, not as nothing:** in the ledger and under the report's changes, with the old and the
+      new media id and how to undo it, and ask the person to open the page with `?v=1` added to its address and say
+      what the element shows.
+
+   **The two checks**, every time, on a read that is not an old copy:
    - **the outline** has the same number of elements and the same ids in the same order as in step 1;
    - **the element's settings** differ from step 1's in that one setting only.
 
    | Read-back | Then |
    |---|---|
-   | Both hold | `done`, `read_back: "matches"` |
-   | The outline differs | **Stop the stage now.** No further write to any page and no cache clear. `job_release(job_id)`. Tell the person not to have the job taken up again until the page is understood. Say first in the report what differs, on which page, and that its earlier versions are in WordPress under the page's Revisions |
-   | Only the setting is wrong | Put the old image back: the object as read in step 1, with `id` the media id from `current` and `url` its address, sent with the new `version`. Read again. `failed`, `read_back: "differs"`, saying what was seen. If the restore fails or the element is still wrong: stop the stage as above |
+   | Both hold | `done`, `read_back: "matches"`. Keep this read's `version` for the next write to the page |
+   | The read carries the write's `version`, and the outline differs | **Stop the stage now.** No further write to any page and no cache clear. `job_release(job_id)`. Tell the person not to have the job taken up again until the page is understood. Say first in the report what differs, on which page, and that its earlier versions are in WordPress under the page's Revisions |
+   | The read carries the write's `version`, and only the setting is wrong | Put the old image back: the object as read in step 1, with `id` the media id from `current` and `url` its address, sent with the new `version`. Then read the element back **by this step's version table and retries**, the restore being the write: an old copy is read again, never judged. `failed`, `read_back: "differs"`, saying what was seen. If the restore is refused, or a read that carries the restore's `version` still shows the element wrong: stop the stage as above. If every read is old: `failed`, "restored and not confirmed", no further write to this page, its other items `skipped` |
+   | Someone else saved the page since, and this item's element is gone | **Stop the stage** as above: the page is not the one you planned |
+   | Someone else saved the page since, and the outline or the setting differs | **No restore:** it would overwrite their save, and a changed outline is their edit. `failed`, `read_back: "differs"`: "someone else saved the page after the change", saying what the element holds. The page's other items still to work are `skipped` with the same reason. Go on to the next page |
 
    This restore, straight after your own write, is the only one this skill makes. Never restore from the write's
    `changed[].previous`, and never restore when taking a job up.
@@ -127,11 +159,24 @@ For each page with items still to work:
              body={"scope": "post", "id": {document id}})
    ```
 
-   No `item_id`. Sent without a prompt of your own, and reported.
+   No `item_id`. Sent without a prompt of your own, and reported. **Read its answer:** `layers` is what was cleared
+   and `not_cleared` is what the site could not reach. An accepted clear with an empty `layers` cleared nothing.
+
+   | The clear | Say of the page |
+   |---|---|
+   | Accepted, `layers` has an entry, `not_cleared` is empty | "changed and its cache cleared ({the layers})" |
+   | Accepted, `layers` has an entry, `not_cleared` lists something | "changed; cleared: {the layers}. Not reached: {what `not_cleared` lists}" |
+   | Accepted, `layers` is empty | "changed; no cache could be cleared from here. Not reached: {what `not_cleared` lists}" |
+   | Refused or unanswered (`SITE_RATE_LIMITED` is sent again as the refusal table says, first) | "changed; its cache was not cleared ({the code})" |
+
+   In every case but the first add: "Visitors see the change once those caches expire or are purged. To see it now,
+   open {address}?v=1."
+
+   An item's outcome does not depend on the clear: a `done` change stays `done`.
 6. **Print the ledger.**
 
-After the last page, when it has a `done` change: "{its address} is changed and its cache cleared. Look at it." Wait
-for the answer before you submit.
+After the last page, when it has a `done` change: "{its address} is changed" with step 5's wording for its cache,
+then "Look at it." Wait for the answer before you submit.
 
 ## When a write is refused or unanswered
 
@@ -141,7 +186,7 @@ for the answer before you submit.
 | `JOB_NOT_CLAIMED` | `job_claim(job_id)`, then send the same request once more |
 | `UPLOAD_CONVERSION_BUSY`, `UPLOAD_IN_PROGRESS`, `SITE_RATE_LIMITED` | Wait as it says, look for the copy by name, then send the identical request. Three times at most |
 | `UPLOAD_OUTCOME_UNKNOWN`, or no answer to an upload | Look for the copy by name. Not there: set the file aside, and after the wait it names and every other upload, look again and send once more. Then `failed`: "the file may still arrive" |
-| `WORDPRESS_UNREACHABLE`, or no answer to a change | Read the element back and make step 4's two checks first: an outline that differs stops the stage. Then place the item in the table of "On entering the stage" for its outcome |
+| `WORDPRESS_UNREACHABLE`, or no answer to a change | There is no answered `version`, so step 4's version table does not apply and nothing here is an old copy. Read the element back once. An outline that differs from step 1's stops the stage. Otherwise place the item in the table of "On entering the stage" for its outcome: the old file means the change did not land (`failed`, "no answer, and the page is unchanged"); a `from-{old media id}-` file means it did. No cache clear for a page left unchanged |
 | `UPLOAD_CONVERSION_NOT_SMALLER` | `skipped`: "already optimised" |
 | `JOB_UPLOAD_NOT_FROM_SITE` | `skipped`: "the file is not on the site's own host" |
 | `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file, whatever the refusal says, and never with other fields. **A second file refused with this code, at any point in the stage: stop the stage** and `job_release(job_id)`: the body is at fault, not the file |
@@ -158,7 +203,8 @@ Sending again after `stale_version`, a lost claim or no answer is not a second t
 Then report, in this order:
 
 1. Anything that stopped the stage, first.
-2. Each change: the page, the element, the old file and the new, with their sizes, and "look at the page".
+2. Each change: the page, the element, the old file and the new, with their sizes, and "look at the page". For a
+   page whose cache could not be cleared, say so here, with the `?v=1` address.
 3. **Every file uploaded, by name and media id**, including one whose change failed or was not approved. They cannot
    be deleted from here; an admin can delete an unused one in wp-admin, under Media.
 4. How to undo a change by hand: in Elementor, pick the element and choose the old image, by the media id in the

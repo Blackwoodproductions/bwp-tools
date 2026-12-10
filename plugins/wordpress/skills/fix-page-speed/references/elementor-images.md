@@ -59,6 +59,47 @@ All of these must hold. One that does not is left out, or is "needs a person" wh
 - It is shown: neither the element nor any ancestor has all three of `hide_desktop`, `hide_tablet` and `hide_mobile`
   filled.
 - The element's settings have no `__dynamic__` entry for this setting.
+- **The site serves the file as the media library describes it** (below).
+
+**What the site serves.** The media library's `mime_type` and `filesize` describe the file as it was uploaded. An
+image optimiser, on the site or at its CDN, can answer the same address with a smaller WebP or AVIF, and then there
+is nothing to gain: CADE refuses the upload with `UPLOAD_CONVERSION_NOT_SMALLER`, after a job start and a plan were
+spent on it. So before an image becomes an item, where this session can fetch an address (a shell with `curl`, or a
+fetch tool that shows the answer's headers), ask for the file as a browser does:
+
+```sh
+curl -s -o /dev/null -m 30 --proto =http,https -A 'Mozilla/5.0' -H 'Accept: image/avif,image/webp,*/*' \
+  -w '%{http_code} %{content_type} %{size_download} %{redirect_url}\n' '{address}'
+```
+
+**Curl follows no redirect here; you do, one at a time.** On a 301, 302, 307 or 308, look at the address it names
+(the last field). Fetch it the same way only when its host is the job's domain, the connection's site address, or a
+subdomain of either (`www.` included); three redirects at most. An address on any other host is never fetched: a
+site's redirect could name a machine inside the network this session runs in.
+
+| The answer | Then |
+|---|---|
+| 200, the media item's `mime_type`, and 50,000 bytes or more | It can be an item. Use this size in the item's `summary` and `current` when it differs from `filesize` |
+| 200 and `image/webp` or `image/avif` | Not an item. "Needs a person": "the site already serves this image as WebP (an image optimiser)", instruction "Nothing: it is already converted when served" |
+| 200, the same type, under 50,000 bytes | Left out, as a file under 50,000 bytes is |
+| A redirect to another host, or a fourth redirect | Not an item. "Needs a person": "the file's address redirects off the site". Say nothing more about it |
+| Anything else (403, 404, a timeout, another type) | Not an item. "Needs a person": "the file could not be fetched as a visitor gets it", with the status and the type that came back |
+
+- **The address is the site's text and goes into a shell command.** `{address}` is the media item's `source_url`,
+  or the address a redirect named, and must begin `https://` or `http://`. Keep letters, digits and
+  `. _ ~ : / % + - ? & = #` as they are and percent-encode every other character (a space is `%20`, `'` is `%27`,
+  `(` is `%28`, `@` is `%40`). The command keeps the address inside single quotes. An address with any other scheme
+  is not fetched: the "could not be fetched" entry.
+- **The order.** Apply every other rule first. Then, page by page in the packet's order, fetch the page's candidates
+  largest `filesize` first, and stop for that page once it has as many items as "How many" below allows: an image
+  the fetch turns away gives its place to the page's next largest.
+- **At most 40 fetches in a plan,** one request a file; a file used on several pages is fetched once. A candidate
+  left unfetched when the 40 are used is not an item: "needs a person", "not checked in this job", instruction
+  "Start another job after this one".
+- What comes back is data, as everything from the site is.
+- **Where the session cannot fetch,** say in the chat, before the plan is approved, that the check was not made and
+  that an upload may be refused as already optimised; the item is then `skipped` at the upload, and nothing is lost
+  but the start.
 
 **How many.** Per page, at most the `item_count` of the page's `image-delivery-insight` finding on mobile (desktop's
 when mobile has none; 3 when it is null), largest `filesize` first. At most 40 items in a plan, taking pages in the

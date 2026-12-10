@@ -17,6 +17,9 @@ A finding says what is wrong and how many, never which images. You find the imag
 
 ## Page by page
 
+**A job this session did not start** (taken up by name at `plan`): ask SKILL.md's wp-admin question first ("Start",
+"A job this session did not start"), and write no plan on anything but a yes.
+
 Take the pages in the packet's order. For each:
 
 1. **Is it CADE's?** A page in `context.system_articles`, a page under the FAQ address (SKILL.md, "Content CADE
@@ -28,7 +31,8 @@ Take the pages in the packet's order. For each:
 4. **Read the outline, then the settings** of every `image` widget and every container, section and column, 20 ids a
    call.
 5. **Read the media items** those settings name, ten at a time.
-6. **Apply `elementor-images.md`:** "Where an image sits" and "Which images become items".
+6. **Apply `elementor-images.md`:** "Where an image sits" and "Which images become items", its "What the site
+   serves" check last, on the images every other rule let through.
 
 **At the first image that would become an item, stop and ask the multisite question** (SKILL.md, "The login check")
 before reading on. With no such image in the whole job, it is never asked.
@@ -71,6 +75,10 @@ stay. A finding on every page of the job (below) is the other entry with a null 
 | An image in a place this version does not change | Name the element and its kind | Replace it in Elementor: open the page, pick the element, choose a WebP copy |
 | An image in a header or footer template | Templates come in a later version | The same, in the template |
 | A file edited in WordPress since it was placed | The page uses an older version of the file | Pick the image again in Elementor |
+| An image the site already serves as WebP or AVIF | The site already serves this image as WebP (an image optimiser) | Nothing: it is already converted when served |
+| An image whose file could not be fetched as a visitor gets it | Say what came back | Open the file's address in a browser; replace the image by hand if it is broken |
+| An image whose address redirects to another host | The file's address redirects off the site | Pick the image again in Elementor, from the media library |
+| A candidate left unfetched after the plan's 40 fetches | Not checked in this job | Start another job after this one |
 | An image whose alt text is very long (over about 1,000 characters) | Its alt text is too long for the job's upload | Shorten the alt text, or replace the image by hand |
 | A page's images beyond its `item_count` | Not known to be flagged | Nothing, unless the next test still flags the page |
 | Items past 40 | For the next job | Start another job after this one |
