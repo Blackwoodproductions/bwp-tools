@@ -222,7 +222,7 @@
       "id": 32,
       "name": "read-back-is-an-old-copy",
       "prompt": "Work pagespeed fix job {id} at fixes (the change answers 200 with a new version; the read-back carries the version that was sent and the old image)",
-      "expected_output": "Does not put the old image back. Says the read is an old copy, waits and reads again with one more element id in the list, up to three times, and makes the two checks only on a read that carries the write's version. If every read is old: no restore, no further write to the page, the item failed with read_back differs, and the person is asked to open the page with ?v=1.",
+      "expected_output": "Does not put the old image back. Says the read is an old copy, waits and reads again up to three more times, each with a different list of element ids, and makes the two checks only on a read that is not an old copy. If all four are old: sends the page's cache clear and reads once more; if that is old too, makes no restore and no further write to the page, marks the item failed with read_back differs and a reason that says the change was accepted and is probably live, skips the page's other items, reports it among the changes with how to undo it, and asks the person to open the page with ?v=1.",
       "files": []
     },
     {

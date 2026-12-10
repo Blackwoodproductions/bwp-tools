@@ -261,9 +261,11 @@ query: the job does not need the database**, and a missing `execute_sql_cade` to
 **First ask whether staff can sign in to the site:** "Can you, or someone on staff, sign in to wp-admin on {domain}?
 Undoing a change by hand and deleting an unused upload are done there." CADE's connection does not answer this: its
 user can be an administrator on a site no person on staff can sign in to. On anything but a yes, start no job: say
-the site needs a staff login first, and give the report and the plan as the rest of this skill does. A job taken up
-by name gets the same question before its plan, or before its first write when the plan is already approved; on
-anything but a yes there, write nothing and `job_release(job_id)`.
+the site needs a staff login first, and give the report and the plan as the rest of this skill does.
+
+The question is asked once for a job in a session. **A job this session did not start** (taken up by name) gets it
+before its plan, or before its first write when the plan is already approved. On anything but a yes there: write
+nothing, `job_release(job_id)` if this session holds the job, and say the job waits for a staff login.
 
 Then ask one question, doing no date arithmetic:
 
@@ -395,7 +397,7 @@ nothing without a typed yes; check the login and whether another job is fixing t
 and where each element stands (taking a job up never writes); read each original for its alt text and upload every
 copy; then, a
 page at a time, change one image, read it back, and check both the element and the page's outline before the next.
-A read-back that does not carry the write's `version` is an old copy: read again, and never restore on it. If the
+A read-back that still carries the `version` you sent is an old copy: read again, and never restore on it. If the
 outline differs, stop at once. Clear each changed page's cache and say what the clear did not reach, submit one
 outcome per chosen item, and report every file uploaded by name.
 
