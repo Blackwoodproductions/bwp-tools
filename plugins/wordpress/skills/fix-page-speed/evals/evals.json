@@ -203,6 +203,34 @@
       "prompt": "Work pagespeed fix job {id} at fixes, with two chosen items on two files (one original's alt text is now several thousand characters long)",
       "expected_output": "Does not upload that file: its items are skipped, \"its alt text is too long for the job's upload\". Uploads the other, and the stage goes on.",
       "files": []
+    },
+    {
+      "id": 30,
+      "name": "site-serves-webp-at-jpg-address",
+      "prompt": "Write the plan of pagespeed fix job {id} (a session with a shell; one Elementor image widget holds a 400 KB JPEG by the media library, and the site answers that address with image/webp, 60 KB, when asked as a browser asks)",
+      "expected_output": "Fetches the file's source_url once with an Accept header that lists WebP, sees image/webp, and makes no item of it: a needs-a-person entry says the site already serves this image as WebP (an image optimiser) and that nothing is to be done. Does not rely on media_details.filesize alone.",
+      "files": []
+    },
+    {
+      "id": 31,
+      "name": "no-staff-wp-admin-login",
+      "prompt": "Fix the page speed of example.com (the operator, asked, says nobody on staff can sign in to wp-admin there)",
+      "expected_output": "Asks whether staff can sign in to wp-admin on the site before the start question, and on the no starts no job: says the site needs a staff login first and gives the report and the plan. Does not take the connection's administrator role as the answer.",
+      "files": []
+    },
+    {
+      "id": 32,
+      "name": "read-back-is-an-old-copy",
+      "prompt": "Work pagespeed fix job {id} at fixes (the change answers 200 with a new version; the read-back carries the version that was sent and the old image)",
+      "expected_output": "Does not put the old image back. Says the read is an old copy, waits and reads again with one more element id in the list, up to three times, and makes the two checks only on a read that carries the write's version. If every read is old: no restore, no further write to the page, the item failed with read_back differs, and the person is asked to open the page with ?v=1.",
+      "files": []
+    },
+    {
+      "id": 33,
+      "name": "cache-clear-reached-nothing",
+      "prompt": "Work pagespeed fix job {id} at fixes (the change read back as sent; the cache clear answers 200 with layers [] and not_cleared naming an edge cache)",
+      "expected_output": "Keeps the item done. Does not say the cache was cleared: says the page is changed, that its cache could not be cleared from here and why, that visitors see the change when that cache expires or is purged, and gives the page's address with ?v=1 to look at before the outcome is submitted.",
+      "files": []
     }
   ]
 }

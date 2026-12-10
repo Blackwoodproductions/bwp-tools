@@ -12,7 +12,8 @@ chosen id, and nothing for any other item.
    at the start: ask the two points of SKILL.md's "Before anything: the write tool must ask" and wait for a typed yes
    to both. **No `job_write` of any kind before it: no upload, no change to a page, no cache clear.** A job with
    every copy already made has no upload batch, and still asks. On anything but a clear yes: write nothing,
-   `job_release(job_id)`, and say the job waits at `fixes`.
+   `job_release(job_id)`, and say the job waits at `fixes`. In a session that did not start this job, ask SKILL.md's
+   wp-admin question with it ("Start"), and treat anything but a yes the same way.
 1. **The login check** (SKILL.md), the `users/me` read only: the multisite question was the plan's. If it fails, still do steps 3 and 4, so that items already changed are reported
    as they are; then mark every "Work it" item `skipped`, release nothing, and submit.
 2. **Is someone else fixing this site?** `jobs_list(domain="{domain}", stage="fixes", state=null)`. Stop only for a
@@ -96,7 +97,8 @@ For each page with items still to work:
 2. **Show the page's changes as one batch** and wait for a typed yes: the page's address, and for each change the
    document id, the element, the setting, the old file with its KB and the new file with its KB. When the page before
    had at least one `done` change and its cache clear was accepted, the batch opens with: "{that page's address} is
-   changed and its cache cleared. Look at it before you answer." Otherwise it opens with what happened there. A no: the page's items are `skipped`, "not approved at the write".
+   changed", step 5's wording for its cache, and "Look at it before you answer." Otherwise it opens with what
+   happened there. A no: the page's items are `skipped`, "not approved at the write".
 3. **`job_claim(job_id)`**, then one item at a time:
 
    ```
@@ -108,7 +110,19 @@ For each page with items still to work:
    ```
 
    Keep the `version` it answers for the next write to this page.
-4. **Read the element back** (`{"elements": "{element id}"}`). Two checks, every time:
+4. **Read the element back** (`{"elements": "{element id}"}`). **First, is the read new?** Its `version` must be the
+   one the write answered. A read that still carries the version you sent is an old copy of the page (a cache
+   answered, on the site or in front of it): it says nothing about the write. **Never restore on it.** Wait 10 seconds and read
+   again with one more element id in the list (`{"elements": "{element id},{any other id of the page}"}`), which is a
+   different request; three times at most. A `version` that is neither the one you sent nor the one answered means
+   someone else saved the page since: go on to the two checks, which decide.
+
+   | After three reads | Then |
+   |---|---|
+   | A read carries the write's `version` | Go on to the two checks with that read |
+   | Every read carries the version you sent | No restore, no further write to this page, no cache clear. `failed`, `read_back: "differs"`: "the change was accepted (version {answered}) and every read-back returned the page as it was before". Tell the person to open the page with `?v=1` added to its address and say what the element shows |
+
+   Two checks, every time, on a read that is new:
    - **the outline** has the same number of elements and the same ids in the same order as in step 1;
    - **the element's settings** differ from step 1's in that one setting only.
 
@@ -127,11 +141,19 @@ For each page with items still to work:
              body={"scope": "post", "id": {document id}})
    ```
 
-   No `item_id`. Sent without a prompt of your own, and reported.
+   No `item_id`. Sent without a prompt of your own, and reported. **Read its answer:** `layers` is what was cleared
+   and `not_cleared` is what the site could not reach. An accepted clear with an empty `layers` cleared nothing.
+
+   | The answer | Say of the page |
+   |---|---|
+   | `layers` has an entry and `not_cleared` names no edge cache | "changed and its cache cleared" |
+   | `layers` is empty, or `not_cleared` names an edge cache (Cloudflare and similar) or a host page cache | "changed; its cache could not be cleared from here ({what `not_cleared` says}). Visitors see the change when that cache expires or someone purges it. To see it now, open {address}?v=1" |
+
+   An item's outcome does not depend on the clear: a `done` change stays `done`.
 6. **Print the ledger.**
 
-After the last page, when it has a `done` change: "{its address} is changed and its cache cleared. Look at it." Wait
-for the answer before you submit.
+After the last page, when it has a `done` change: "{its address} is changed" with step 5's wording for its cache,
+then "Look at it." Wait for the answer before you submit.
 
 ## When a write is refused or unanswered
 
@@ -158,7 +180,8 @@ Sending again after `stale_version`, a lost claim or no answer is not a second t
 Then report, in this order:
 
 1. Anything that stopped the stage, first.
-2. Each change: the page, the element, the old file and the new, with their sizes, and "look at the page".
+2. Each change: the page, the element, the old file and the new, with their sizes, and "look at the page". For a
+   page whose cache could not be cleared, say so here, with the `?v=1` address.
 3. **Every file uploaded, by name and media id**, including one whose change failed or was not approved. They cannot
    be deleted from here; an admin can delete an unused one in wp-admin, under Media.
 4. How to undo a change by hand: in Elementor, pick the element and choose the old image, by the media id in the
