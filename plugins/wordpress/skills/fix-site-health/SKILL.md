@@ -162,9 +162,11 @@ Asked where the job is, stop the watcher, read the job once and go by the table.
 
 **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
 an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
-`job_claim(job_id)`. `"turn":"ended"`, or the watch answer's `"stalled":true` (the job's audit failed):
-read the job once and go by the table above, which stands in for that table's row on this wake: its words and its
-come-back phrase are the ones to use.
+`job_claim(job_id)`. `"turn":"ended"`, or the watch answer's `"stalled":true` (CADE's own work left the job needing a
+person): read the job once. `needs_person` at `audit`, or any status but `needs_person`: go by the table
+above, which stands in for that table's row; its words and its come-back phrase are the ones to use. `needs_person`
+anywhere else (no stage yet, or after `fixes`): that table's `"stalled":true` row, never "the audit failed". Either
+way, a new watcher that ends with `"stalled":true` straight away is reported and not started again.
 
 **The packet.** `approved.audit` is the run: `score`, `reused` (a run of the last 24 hours), `finished_at`, and
 `findings`, each with `check_id`, `title`, `severity`, `result`, `page_count`, the first 10 `pages` (`url`, `detail`)

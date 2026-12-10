@@ -62,7 +62,7 @@ before reading on. With no such image in the whole job, it is never asked.
   sits on it: look at the page afterwards." For a PNG, add "PNG: look closely at edges and text."
 - **Every item names a `page_url`.** No write this job may send changes the whole site, so a change to the whole
   site is a "needs a person" entry, where `page_url` may be `null`. CADE answers an item without a page with a finding
-  ("Name the page…"), which costs one of the plan's three rounds.
+  ("Name the page…"), which costs one of the plan's rounds (3 by default).
 
 ## What goes to a person
 
