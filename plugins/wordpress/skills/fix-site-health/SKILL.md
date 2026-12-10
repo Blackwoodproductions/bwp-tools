@@ -113,17 +113,28 @@ Claiming, `job_submit`'s statuses and watching a job follow `manual:work-jobs`.
   jobs_start(task_type="site_health_fix", domains=["{domain}"], confirm_count=1, options={"checks": ["4.03"]})
   ```
 
-  Leave `options` out to fix every finding. `created` or `skipped`: the job reads `processing` at `audit` while CADE
-  takes the run of the last 24 hours, or crawls and audits the site (minutes, up to an hour). Watch it as
-  `manual:work-jobs` says, and claim it once `stage` is `plan`. Where you cannot watch, the person comes back with
-  "work site health fix job {id}".
+  Leave `options` out to fix every finding. On `created` or `skipped`, print the job id, then read the job as below.
 
-`audit` ends three ways:
+**Read the job, `job_get(job_id)`, before anything else.** CADE takes the run of the last 24 hours, or crawls and
+audits the site (minutes, up to an hour). A job that takes a run already made finishes `audit` within seconds, so it
+may be past it by the time you look. A 404 on this read means the job is not visible yet: read again at once, three
+reads at most. After a third 404, say the job cannot be read yet, give its id and stop: the person comes back with
+"work site health fix job {id}".
 
-- **A plan to write:** the job waits at `plan`.
-- **Nothing to fix:** the run has no finding the job is about, and the job ends (`published`) without a plan. Say so.
-- **It failed** (`needs_person` at `audit`, the crawl or the audit did not finish): say so; a person runs it again in
-  the dashboard. Never start a crawl for it yourself.
+Go by `job_status`:
+
+| `job_status` | Means | Do |
+|---|---|---|
+| `open`, with `stage` `plan` | `audit` is over and the plan is yours to write | No watcher. `job_claim(job_id)` |
+| `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`. A claim now is refused | Watch it as `manual:work-jobs` says. Where you cannot watch, the person comes back with "work site health fix job {id}" |
+| `published` | Nothing to fix: the run has no finding the job is about, and the job ended without a plan | Say so |
+| `needs_person`, with `stage` `audit` | `audit` failed: the crawl or the audit did not finish | Say so; a person runs it again in the dashboard. Never start a crawl for it yourself |
+| Anything else (a later stage of a job already open, `blocked`, `failed`, `skipped`) | Not a new job waiting for its plan | Say its `job_status` and `stage`, give the job id, and stop; a job at `fixes` or in review is taken up as `manual:work-jobs` says |
+
+If the claim is refused: on `not_waiting`, the job moved on while you looked, so read it once more and go by the
+table; on `claimed`, another seat holds it, so say so, with the time CADE names, and stop.
+
+**When the watcher wakes you,** read the job once and go by the same table.
 
 **The packet.** `approved.audit` is the run: `score`, `reused` (a run of the last 24 hours), `finished_at`, and
 `findings`, each with `check_id`, `title`, `severity`, `result`, `page_count`, the first 10 `pages` (`url`, `detail`)
