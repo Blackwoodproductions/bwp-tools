@@ -290,7 +290,7 @@ jobs_start(task_type="pagespeed_fix", domains=["{domain}"], confirm_count=1, opt
 | It answers | Do |
 |---|---|
 | `created` | **Print the full job id at once**, then go on below |
-| `skipped`, `open_job` | A job is already open on the site. Print its job id. Work it, or report where it stands |
+| `skipped`, `open_job` | A job is already open on the site. Print its job id, then read it and go by the table below |
 | `not_enabled` | The job is not switched on for this site. Say so, and give the report and the plan as the rest of this skill does |
 | `pagespeed_not_configured`, `no_wordpress_connection`, `url_off_domain`, `start_limit`, `domain_not_found` | Say which, in plain words. Nothing to retry |
 | Any answer not listed above | Say it in plain words, give the job id if there is one, and stop |
@@ -304,41 +304,43 @@ migrating …"), read `cutover_record(domain)` and tell them its `stage` and whe
 | Another operator is migrating the site, or has a migration open on it | **Never send `force=true` on your own reasoning.** Send it only when the person says in so many words to override, after you have told them what holds the site. It is logged, with what it overrode |
 | A cutover stage nobody owns is running on it | Say so and stop. Do not poll: the hold ends when the stage does, or six hours after it began. **Never send `force=true` for it, even when asked**, though the refusal mentions it: there is no one to agree a hand-over with |
 
-**A job this session just started is read first: `job_get(job_id)`.** A job that takes a run already made finishes
-`audit` within seconds, so it may be past it by the time you look. A 404 on this read means the job is not visible
-yet: read again, one read after another and never in parallel, three reads at most. After a third 404, or on any
-other error from the read, say what came back, give the job id and stop: the person comes back with
-"work pagespeed fix job {id}".
+**Read the job, `job_get(job_id)`, before you claim or watch it**, however you came to it: a start that answered
+`created`, a job already open, or a job id the person gave. A job that takes a run already made finishes `audit`
+within seconds, so a new job may be past it by the time you look.
 
-This read and its table are only for a job that `jobs_start` just answered `created` for. A job taken up by name, or one the start answered `skipped` or `open_job` for, is worked from where it stands, as before: one waiting at `plan` or at `fixes` is claimed, after the wp-admin question above.
+- **A 404 right after `created`** means the job is not visible yet: read again, one read after another and never in
+  parallel, three reads at most.
+- **After a third 404, on a 404 for any other job, or on any other error from the read:** say what came back, give
+  the job id and stop: the person comes back with "work pagespeed fix job {id}".
 
 Go by `job_status`:
 
 | `job_status` | Means | Do |
 |---|---|---|
-| `open`, with `stage` `plan` | `audit` is over and the plan is yours to write | No watcher. `job_claim(job_id)` |
-| `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`. A claim now is refused | Watch it, as below |
-| `published` | Nothing to fix: no page scored under 90 and none was named | Say so |
+| `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job |
+| `working` | A seat holds the claim | `job_claim(job_id)`: it succeeds when the seat is yours |
+| `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
+| `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 and none was named | Say so |
 | `needs_person`, with `stage` `audit` | `audit` failed | Say so; a person runs it again in the dashboard |
-| Anything else | Not a state a new job should be in | Say its `job_status` and `stage`, give the job id, and stop |
+| Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
 
-If that claim is refused: on `not_waiting`, read the job once more, go by the table, and claim once more at most; on
-`claimed`, another seat holds it, so say so, with the time CADE names, and stop; on any other refusal, say it, give
-the job id and stop.
+**If a claim made from this table is refused:** on `not_waiting`, read the job once more, go by the table, and claim
+once more at most; on `claimed`, another seat holds it, so say so, with the time CADE names, and stop; on any other
+refusal, say it, give the job id and stop. A claim made after a watcher's wake is not one of these: `manual:work-jobs`'
+wake table says what its refusals mean (on `claimed` there, a new watcher).
 
-**To watch:** load `manual:work-jobs` with the Skill tool and start the background watcher its "Waiting for the
+**To watch** a job CADE is running: load `manual:work-jobs` with the Skill tool and start the background watcher its "Waiting for the
 person" section gives (a job CADE is running after a start is one of its cases); never look for that skill's file
 yourself. Never poll `job_get` in a loop. Where you cannot watch, or the `manual` plugin is not installed, say so and
-stop with the job id: the person comes back with "work pagespeed fix job {id}".
+stop with the job id: the person comes back with "work pagespeed fix job {id}". A new test takes up to about 70
+minutes for 100 pages.
 
-**When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' table**: that table, not the one
-above, says what an `unreachable` line, a 401, a 404 or a `claimed` answer means. For this watcher:
-
-- `"turn":"agent"`: the job waits at `plan`. `job_claim(job_id)`.
-- `"turn":"ended"`: read the job once. `published` with no plan is nothing to fix: no page scored under 90 and none
-  was named. Say so.
-- A job that reads `needs_person` at `audit` whenever you are asked about it: `audit` failed. Say so; a person runs
-  it again in the dashboard.
+- **Say this when you start the watcher:** "A failed audit does not wake this session: the watcher wakes only when
+  the job waits for me or ends. If nothing has come back when it should have, ask me where the job is." Asked that,
+  stop the watcher, read the job once and go by the table.
+- **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
+  an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
+  `job_claim(job_id)`. `"turn":"ended"`: read the job once and go by the `published` row above.
 
 A claim lasts 60 minutes and no write extends it. Claim again before you submit the plan, and after each yes in
 `fixes`.
