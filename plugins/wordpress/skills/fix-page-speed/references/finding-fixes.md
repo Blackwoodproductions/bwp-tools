@@ -61,8 +61,8 @@ before reading on. With no such image in the whole job, it is never asked.
 - **`summary`:** 300 characters at most. Say the image is your pick. For a background or an overlay, add "Text often
   sits on it: look at the page afterwards." For a PNG, add "PNG: look closely at edges and text."
 - **Every item names a `page_url`.** No write this job may send changes the whole site, so a change to the whole
-  site is a "needs a person" entry, where `page_url` may be `null`. CADE answers an item without a page with a finding
-  ("Name the page…"), which costs one of the plan's rounds (3 by default).
+  site is never an item: it goes to a person ("What goes to a person" says which two entries have a `null`
+  `page_url`). CADE answers an item without a page with a finding ("Name the page…") to fix before the plan passes.
 
 ## What goes to a person
 
@@ -77,6 +77,8 @@ stay. A finding on every page of the job (below) is the other entry with a null 
 | An image in a place this version does not change | Name the element and its kind | Replace it in Elementor: open the page, pick the element, choose a WebP copy |
 | An image in a header or footer template | Templates come in a later version | The same, in the template |
 | A file edited in WordPress since it was placed | The page uses an older version of the file | Pick the image again in Elementor |
+| An image whose library file is already WebP or AVIF | The file is already WebP | Nothing |
+| A page whose Elementor read came back `truncated` (one entry for the page's images) | The page's Elementor read was cut off, so its images were not looked at | Replace them in Elementor: open the page, pick the element, choose a WebP copy |
 | An image the site already serves as WebP or AVIF | The site already serves this image as WebP (an image optimiser) | Nothing: it is already converted when served |
 | An image whose file could not be fetched as a visitor gets it | Say what came back | Open the file's address in a browser; replace the image by hand if it is broken |
 | An image whose address redirects to another host | The file's address redirects off the site | Pick the image again in Elementor, from the media library |

@@ -12,9 +12,9 @@ chosen id, and nothing for any other item.
    at the start: ask the two points of SKILL.md's "Before anything: the write tool must ask" and wait for a typed yes
    to both. **No `job_write` of any kind before it: no upload, no change to a page, no cache clear.** A job with
    every copy already made has no upload batch, and still asks. On anything but a clear yes: write nothing,
-   `job_release(job_id)`, and say the job waits at `fixes`. In a session that did not start this job and has not
-   asked it yet, ask SKILL.md's wp-admin question with it, and on anything but a yes do what SKILL.md says there
-   ("Start", "A job this session did not start"), in its words.
+   `job_release(job_id)`, and say the job waits at `fixes`. SKILL.md's wp-admin question comes before the claim
+   ("Start", "A job this session did not start"), so it is already answered here; if this session never asked it,
+   ask it now, before this one, and on anything but a yes do what SKILL.md says there, in its words.
 1. **The login check** (SKILL.md), the `users/me` read only: the multisite question was the plan's. If it fails, still do steps 3 and 4, so that items already changed are reported
    as they are; then mark every "Work it" item `skipped`, release nothing, and submit.
 2. **Is someone else fixing this site?** `jobs_list(domain="{domain}", stage="fixes", state=null)`. Stop only for a
@@ -189,7 +189,7 @@ then "Look at it." Wait for the answer before you submit.
 | `WORDPRESS_UNREACHABLE`, or no answer to a change | There is no answered `version`, so step 4's version table does not apply and nothing here is an old copy. Read the element back once. An outline that differs from step 1's stops the stage. Otherwise place the item in the table of "On entering the stage" for its outcome: the old file means the change did not land (`failed`, "no answer, and the page is unchanged"); a `from-{old media id}-` file means it did. No cache clear for a page left unchanged |
 | `UPLOAD_CONVERSION_NOT_SMALLER` | `skipped`: "already optimised" |
 | `JOB_UPLOAD_NOT_FROM_SITE` | `skipped`: "the file is not on the site's own host" |
-| `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file, whatever the refusal says, and never with other fields. **A second file refused with this code, at any point in the stage: stop the stage** and `job_release(job_id)`: the body is at fault, not the file |
+| `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file, whatever the refusal says, and never with other fields. **A second file refused with this code, at any point in the stage: stop the stage** and `job_release(job_id)`: the body is at fault, not the file. Nothing is submitted, so the ledger in the chat is the record: print it, say what was sent, and say the job waits at `fixes` and is taken up with "work pagespeed fix job {id}" once the skill is corrected |
 | `JOB_ROUTE_NOT_ALLOWED`, `ITEM_NOT_APPROVED` | **Stop the stage.** You tried a write this job does not make. `job_release(job_id)` and say exactly what you sent |
 | Anything else | `failed`, with the code and its message. Send nothing again. The same refusal twice running: stop the stage |
 

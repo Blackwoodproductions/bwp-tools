@@ -164,7 +164,8 @@ Asked where the job is, stop the watcher, read the job once and go by the table.
 an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
 `job_claim(job_id)`. `"turn":"ended"`, or the watch answer's `"stalled":true` (CADE's own work left the job needing a
 person): read the job once. `needs_person` at `audit`, or any status but `needs_person`: go by the table
-above, which stands in for that table's row; its words and its come-back phrase are the ones to use. `needs_person`
+above, which stands in for that table's row; its words and its come-back phrase are the ones to use (`in_review` or
+`publishing`, which it has no row for: say so and start a new watcher). `needs_person`
 anywhere else (no stage yet, or after `fixes`): that table's `"stalled":true` row, never "the audit failed". Either
 way, a new watcher that ends with `"stalled":true` straight away is reported and not started again.
 
