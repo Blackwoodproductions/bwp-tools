@@ -39,7 +39,7 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
   - `faq`: `question_id`, else the next unanswered question;
   - `assistant_audit`: `pages`, up to 9 addresses of the domain to check beside the home page;
   - `site_health_fix`: `checks`, up to 20 Site health check ids (`4.03`) to fix; none fixes every finding;
-  - `pagespeed_fix`: `pages`, up to 9 addresses of the domain to fix beside the worst pages. Start one only as `wordpress:fix-page-speed` says, one domain at a time;
+  - `pagespeed_fix`: `pages`, up to 9 addresses of the domain; the job is then about those pages only, and with none it is about the worst pages. Start one only as `wordpress:fix-page-speed` says, one domain at a time;
   - `gmb_audit`: `location`, the profile's place id (optional when the domain has one profile), and `keywords`, up to 5 searches that find its local rivals.
 
   A crawl, site profile or CSS start runs again on a domain that already had one.
@@ -71,7 +71,7 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 
 1. **Claim.** Use `job_claim(job_id)` for a named job, or `job_claim_next()` for the next one you may claim in CADE's order (pinned domains, then site profile jobs, then the oldest due). "No job is waiting" means nothing is left: say so and stop. Before every `job_claim_next()`, pass over PageSpeed fixes jobs (below). A lease lasts 60 minutes, and claiming the same job again extends it. CADE refuses a claim with a 409; this list is for a claim made before you hold a job, and after a watcher's wake its table (see "Waiting for the person") says what to do instead:
    - `claimed`: another seat holds the job until the time CADE names. Take another job. Only when the operator asks you to take this job over, call `job_claim(job_id, take_over=true)`. It works on a waiting job only and is for admins: cade-mcp refuses it from anyone else and sends nothing. CADE moves the lease to you for 60 minutes, keeps the findings and rounds, and refuses the other seat's next submission.
-   - `not_waiting`: the job is in review, running on CADE's side, or finished. Take another job. For a job the operator named, read `job_get(job_id)` instead: watch it when it reads `processing`, `queued`, `publishing` or `in_review`, do as "Start" there says when it reads `needs_person` (see "Waiting for the person"), otherwise report what it reads.
+   - `not_waiting`: the job is in review, running on CADE's side, or finished. Take another job. For a job the operator named, read `job_get(job_id)` instead: watch it when it reads `processing`, `queued`, `publishing` or `in_review`, do as the "Start" paragraph of "Waiting for the person" below says when it reads `needs_person`, claim it once more when it reads `open` or `fixing`, otherwise report what it reads.
    - `site_profile_not_validated`: a person must validate the domain's site profile first. Every job but the site profile waits for that. Take another job and name this one in the report.
    **Pass over PageSpeed fixes jobs.** They are worked by name, in an attended session, with a person answering at every batch of writes; and `job_claim_next()` takes no filter. So:
    - **A named job:** read `job_get(job_id)` first. When its `task_type` is `pagespeed_fix`: in an attended session that is not a batch, follow `wordpress:fix-page-speed`, which claims it. In an unattended run or a batch, don't claim it: say it waits for a person in a chat, and stop.
@@ -98,7 +98,7 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 
    If `job_submit` answers 409 `not_claimed`, your lease ran out or an admin took the job over. Call `job_claim(job_id)` once: if it succeeds, submit again; if it answers `claimed`, stop this job and report that another seat holds it until the time CADE gives. The refusal never names that seat: `claimed_by` in `job_get(job_id)` does.
 
-5. **Stuck.** If you can't finish a stage (the site's facts are too thin, no usable source exists, the packet contradicts itself), call `job_release(job_id)` and say why. A finding that says "a person skips it" means the job's article, question or work group is gone: release the job and report it. `job_skip(job_id, reason)` cancels the job and refunds its quota, and it can't be undone. Skip only when the operator asks, or when the job can never be done, for example when its topic is one the site avoids.
+5. **Stuck.** If you can't finish a stage (the site's facts are too thin, no usable source exists, the packet contradicts itself), call `job_release(job_id)` and say why. A finding that says "a person skips it" means the job's article, question or work group is gone: release the job and report it. `job_skip(job_id, reason)` cancels the job and refunds its quota, and it can't be undone. Skip only when the operator asks, or when the job can never be done, for example when its topic is one the site avoids. A PageSpeed fixes job: only when the operator asks.
 6. **Report** what CADE says, not what the session remembers: call `job_get(job_id)` and give its `job_status` and `stage`, with `auto_cancel_at` when it is set.
 
 ## Waiting for the person
@@ -110,33 +110,35 @@ When a job leaves your hands, you can wait for it in the background and carry on
 - a job CADE is running first (`processing` or `queued`, as a Site health fix job's or PageSpeed fixes job's `audit`), whether you just started it or took it up by its id: the watcher ends when the job waits at a stage you write, ends, or CADE's stage fails;
 - `in_review`;
 - `needs_person`;
-- `auto_approved` with `next_packet` `null`, while CADE runs its own stages (the job reads `processing`, or `publishing` at the end). When the stage you just submitted was the last one an agent writes, in any job type, add to the line you end on: "If nothing has come back in a few minutes, ask me where the job is." Asked that, stop the watcher, call `job_get(job_id)` once and go by the statuses in the wake table's `"stalled":true` row.
+- `auto_approved` with `next_packet` `null`, while CADE runs its own stages (the job reads `processing`, or `publishing` at the end). When the stage you just submitted was the last one an agent writes, in any job type, add to the line you end on: "If nothing has come back in about ten minutes, ask me where the job is." Asked that, stop the watcher, call `job_get(job_id)` once and go by the statuses in the wake table's `"stalled":true` row.
 
 Anywhere else (Claude desktop chat, claude.ai), stop there and tell the operator to come back with "pick up job {id}".
 
-**Start.** Call `job_get(job_id)`; a read of the job made a moment ago in this turn serves. If it has no `watch`, stop as you would without a watcher. If it already reads `needs_person`, look at its open stage's `findings`. One whose `check` is `cade` (`system` for an account's assistant), or no stage or no finding at all: CADE could not finish; start no watcher, and report as the wake table's `"stalled":true` row says for a job still at `needs_person`. Any other finding (a stage at its round cap, a CSS run that kept the default styling): a person decides, so watch with the waiting script below, which ends when the job stops needing a person. Otherwise put its `watch.url` and `watch.token` into this script, run it with Bash and `run_in_background: true`, and end your turn after one line that says what you are watching and asks the operator not to pick this job up in another session meanwhile. The script checks the job every 15 seconds and exits on the first change that needs you: the job is yours, it ended, or it needs a person at a stage CADE runs (the answer's `"stalled":true`). A 429 just tries again. Any other 4xx ends it at once. A check with no usable answer (no connection, a 5xx, a page that isn't CADE's answer, no curl) tries again, up to 40 in a row (10 to 17 minutes), then ends it with `unreachable`.
+**Start.** Call `job_get(job_id)`; a read of the job made a moment ago in this turn serves. If it has no `watch`, stop as you would without a watcher. If it already reads `needs_person`, look at its open stage's `findings`. One whose `check` is `cade` (`system` for an account's assistant), or no stage or no finding at all: CADE could not finish; start no watcher, and report as the wake table's `"stalled":true` row says for a job still at `needs_person`. Any other finding, on a stage you write (it is at its round cap): a person decides, so watch with the waiting script below, which ends when the job stops needing a person. Any other finding, on a stage CADE runs (a CSS run that kept the default styling): report it, say a person decides on it in the dashboard and comes back with "pick up job {id}", and start no watcher; the watch already reads `"stalled":true` for it, so a watcher would end at once. Otherwise put its `watch.url` and `watch.token` into this script, run it with Bash and `run_in_background: true`, and end your turn after one line that says what you are watching and asks the operator not to pick this job up in another session meanwhile. The script checks the job every 15 seconds and exits on the first change that needs you: the job is yours, it ended, or it needs a person at a stage CADE runs (the answer's `"stalled":true`). A 429 just tries again. Any other 4xx ends it at once. A check with no usable answer (no connection, a 5xx, a page that isn't CADE's answer, no curl) tries again, up to 40 in a row (10 to 17 minutes), then ends it with `unreachable`.
 
 ```sh
-u='<watch.url>'; t='<watch.token>'; n=0
+u='<watch.url>'; t='<watch.token>'; n=0; c=0
 while :; do
   r=$(curl -s -m 10 -w ' http=%{http_code}' -H "X-Job-Watch: $t" "$u")
   case "$r" in
-    *'"turn":"agent"'*|*'"turn":"ended"'*|*'"stalled":true'*) printf '%s\n' "$r"; exit 0;;
-    *'"success":true'*|*http=429) n=0;;
-    *http=4[0-9][0-9]) printf '%s\n' "$r"; exit 0;;
-    *) n=$((n+1)); [ "$n" -ge 40 ] && { printf 'unreachable %s\n' "$r"; exit 0; };;
+    *'"turn":"agent"'*|*'"turn":"ended"'*|*'"stalled":true'*) printf '%s waited=%s\n' "$r" "$c"; exit 0;;
+    *'"success":true'*) n=0; c=$((c+1));;
+    *http=429) n=0;;
+    *http=4[0-9][0-9]) printf '%s waited=%s\n' "$r" "$c"; exit 0;;
+    *) n=$((n+1)); [ "$n" -ge 40 ] && { printf 'unreachable %s waited=%s\n' "$r" "$c"; exit 0; };;
   esac
   sleep 15
 done
 ```
 
-**The waiting script,** only for a job that already reads `needs_person` when you start to watch it: the script above with its first two `case` lines replaced by these three. It waits while the job needs a person and ends as soon as it no longer does.
+**The waiting script,** only for a job that already reads `needs_person` when you start to watch it: the script above with its second `case` line (`*'"success":true'*) n=0; c=$((c+1));;`) replaced by these two. It waits while the job needs a person, and ends as soon as it no longer does or CADE's own work stalls it (the first line's `"stalled":true`, which a stage at its round cap does not have at the start). The watch answer carries the job's `job_status`.
 
 ```sh
-    *'"turn":"agent"'*|*'"turn":"ended"'*) printf '%s\n' "$r"; exit 0;;
-    *'"job_status":"needs_person"'*|*http=429) n=0;;
-    *'"success":true'*) printf '%s\n' "$r"; exit 0;;
+    *'"job_status":"needs_person"'*) n=0; c=$((c+1));;
+    *'"success":true'*) printf '%s waited=%s\n' "$r" "$c"; exit 0;;
 ```
+
+Every line a watcher prints ends with `waited=N`: the number of answers that kept it waiting before the one that ended it. `waited=0` means the job was already in that state when the watcher first got an answer: nothing changed while it watched. A stop below that says "on its first check" means `waited=0`; go by that number, never by a feeling for how long it ran.
 
 Run one watcher per job, in one session. Before you start one, or claim the job for any reason but a watcher's wake (the operator says "pick up job {id}", say), stop any watcher still running for that job. Never poll `job_get` yourself.
 
@@ -144,11 +146,11 @@ Run one watcher per job, in one session. Before you start one, or claim the job 
 
 | The line has | Do |
 |---|---|
-| `"turn":"agent"` | The job is yours again: a stage was approved and the next one is yours, or a reviewer left a note (`note_waiting` is true). Call `job_claim(job_id)` and go on from step 2 of "One job", notes first. If the claim answers 409 `claimed`, another seat holds the job: start a new watcher and say so. Any other refusal (`not_waiting`, `site_profile_not_validated`): report it and stop. Never take another job from a wake |
+| `"turn":"agent"` | The job is yours again: a stage was approved and the next one is yours, or a reviewer left a note (`note_waiting` is true). Call `job_claim(job_id)` and go on from step 2 of "One job", notes first. If the claim answers 409 `claimed`, another seat holds the job: start a new watcher and say so; if that watcher wakes with `"turn":"agent"` on its first check and the claim is refused again, report it and stop. Any other refusal (`not_waiting`, `site_profile_not_validated`): report it and stop. Never take another job from a wake |
 | `"turn":"ended"` | Report its `job_status`, and its `published_url` once published. Stop |
-| `"stalled":true`, with neither `"turn"` above | The job needs a person because of CADE's own work. Call `job_get(job_id)` once and go by what it reads. Still `needs_person`: report its `stage`, that stage's `findings` (in `stages`: its last check's) and the job's `auto_cancel_at` (CADE cancels the job on that date unless a person acts). When a finding's `check` is `cade` (`system` for an account's assistant), or there is no stage or no finding, CADE could not finish (a fix job's `audit`, an article's `media` or `publish`, a job's completion after your last stage): say it failed, or with nothing to quote that CADE's step did not finish. Say a person acts on it in the dashboard, and that they come back with "pick up job {id}" once they have. Stop; start no watcher. With any other finding, the stage ended with something a person decides on (a CSS run that kept the default styling): report it as that, and watch again with the waiting script. `processing`, `queued`, `publishing` or `in_review` (CADE or a reviewer has it): say what it reads, then a new watcher; if that one also ends with `"stalled":true` straight away, report it and stop. `open` or `fixing`: claim, as the first row says. `published`, `skipped` or `failed`: as the `"turn":"ended"` row. Anything else: report it and stop. A skill that names its own steps for this wake (a fix job's failed `audit`) is followed in place of this row |
-| `"success":true` with neither `"turn"` above and no `"stalled":true` (the waiting script's wake) | The job no longer needs a person. Call `job_get(job_id)` once and go by what it reads, by the statuses in the row above: while CADE or a reviewer has it, a new watcher with the full script |
-| `http=401` | The token's 24 hours are up. Call `job_get(job_id)` once and start a new watcher. If that one also ends with `http=401` straight away, report it and stop |
+| `"stalled":true`, with neither `"turn"` above | The job needs a person because of CADE's own work. Call `job_get(job_id)` once and go by what it reads. Still `needs_person`: report its `stage`, that stage's `findings` (in `stages`: its last check's) and the job's `auto_cancel_at` (CADE cancels the job on that date unless a person acts). When a finding's `check` is `cade` (`system` for an account's assistant), or there is no stage or no finding, CADE could not finish (a fix job's `audit`, an article's `media` or `publish`, a job's completion after your last stage): say it failed, or with nothing to quote that CADE's step did not finish. Say a person acts on it in the dashboard, and that they come back with "pick up job {id}" once they have. Stop; start no watcher. With any other finding, the stage ended with something a person decides on (a CSS run that kept the default styling): report it as that, say they come back with "pick up job {id}", and stop; start no watcher. `processing`, `queued`, `publishing` or `in_review` (CADE or a reviewer has it): say what it reads, then a new watcher; if that one also ends with `"stalled":true` on its first check, report it and stop. `open` or `fixing`: claim, as the first row says. `published`, `skipped` or `failed`: as the `"turn":"ended"` row. Anything else: report it and stop. A skill that names its own steps for this wake (a fix job's failed `audit`) is followed in place of this row |
+| `"success":true` with neither `"turn"` above and no `"stalled":true` (the waiting script's wake) | The job no longer needs a person. Call `job_get(job_id)` once and go by what it reads, by the statuses in the row above: while CADE or a reviewer has it, a new watcher with the full script. If it still reads `needs_person`, do not start the waiting script again: report it and stop; the operator comes back with "pick up job {id}" |
+| `http=401` | The token's 24 hours are up. Call `job_get(job_id)` once and start a new watcher as "Start" above says, which chooses the script again. If that one also ends with `http=401` on its first check, report it and stop |
 | `http=404` | The job is gone. Report it and stop |
 | Any other `http=4xx` | The watch was refused, for example by a firewall. Tell the operator, and stop as you would without a watcher: they come back with "pick up job {id}" |
 | Starts with `unreachable` | The watcher got no usable answer for 10 to 17 minutes: no network from this session, a sandbox that blocks it, server errors, or no curl. Tell the operator the job can't be watched from here, and stop as you would without a watcher: they come back with "pick up job {id}" |

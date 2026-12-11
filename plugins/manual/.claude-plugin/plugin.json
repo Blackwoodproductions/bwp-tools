@@ -1,6 +1,6 @@
 {
   "name": "manual",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "description": "Work CADE manual-mode jobs with your own Claude: start, list and claim jobs, write the agent stages of an article, site profile, keyword discovery, FAQ, summary or feedtext job from its packet, start and claim Assistant audits, Site health fix jobs and GMB audits (their stages are the wordpress plugin's seo-audit, fix-site-health and fix-gmb-audit), fix CADE's findings, research keywords with CADE's candidates, Google Suggest, SERPs and checks, watch a job in the background while it waits for a person, and run jobs unattended, one `claude -p` session per job. Actions go through the cade-mcp connector (company Google sign-in).",
   "author": { "name": "rascoder_og" }
 }

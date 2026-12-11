@@ -167,9 +167,13 @@ an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: 
 `job_claim(job_id)`. `"turn":"ended"`, or the watch answer's `"stalled":true` (CADE's own work left the job needing a
 person): read the job once. `needs_person` at `audit`, or any status but `needs_person`: go by the table
 above, which stands in for that table's row; its words and its come-back phrase are the ones to use (`in_review` or
-`publishing`, which it has no row for: say so and start a new watcher). `needs_person`
+`publishing`, which its last row covers: say so and start a new watcher). `needs_person`
 anywhere else (no stage yet, or after `fixes`): that table's `"stalled":true` row, never "the audit failed". Either
-way, a new watcher that ends with `"stalled":true` straight away is reported and not started again.
+way, a new watcher that ends with `"stalled":true` on its first check is reported and not started again. A line
+with `"success":true` and none of those three (the waiting script's wake): read the job once and go by the table
+above, as after a first read. A job that then still reads `needs_person` outside `audit` is reported and not
+watched again. "On its first check" is the line's `waited=0`; a line with no `waited=` comes from an older `manual`
+plugin and counts as a first check.
 
 **The packet.** `approved.audit` is the run: `score`, `reused` (a run of the last 24 hours), `finished_at`, and
 `findings`, each with `check_id`, `title`, `severity`, `result`, `page_count`, the first 10 `pages` (`url`, `detail`)
