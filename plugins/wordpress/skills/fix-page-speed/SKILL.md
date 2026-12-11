@@ -26,6 +26,13 @@ has three references of its own, named in "Fix inside a job".
 - **`api_get`** and **`api_write`**, from cade-mcp: one page in full, the WordPress site, and starting a run.
 - **`jobs_start`, `job_get`, `jobs_list`, `job_claim`, `job_submit`, `job_write`, `job_release`**, from cade-mcp: a
   PageSpeed fixes job. The job needs cade-mcp only, not the database.
+- **`job_skip(job_id, reason)`**, from cade-mcp: cancels a job for good. Only on the person's words that
+  name cancelling the job ("skip job {id}", "cancel the job"). **"Skip" or "skip it" in answer to a batch is a no to
+  that batch, never this.** Before you call it, say that it cannot be undone and that the day's start stays spent (a skip gives back an article's quota; a fix
+  job has none, and its 3 starts a day are not given back);
+  when this session has accepted writes in `fixes` that are not yet submitted, print the ledger first and say their
+  outcomes will not be recorded. `reason` is the person's words. Afterwards read `job_get(job_id)` once and report
+  it; a new job goes through "Start" and its start question again.
 - **`cutover_record(domain)`**, from cade-mcp: read only, and only when a start is refused for a migration.
 - **`pagespeed_page(domain, page_id, strategy)`**, from cade-mcp, admins only: measures one page once, `strategy`
   `"mobile"` or `"desktop"`. It spends a Google call and stores nothing. Only when an admin asks, after a job.
@@ -240,7 +247,7 @@ call of `fixes`, read `references/elementor-images.md` and `references/uploads-r
 ### Before anything: the write tool must ask
 
 You cannot see how this window handles permissions, so ask. **The order when a job is to be started is fixed: this
-question, then "Start"'s two reads, then its wp-admin question, then its start question.** Nothing is read from CADE
+question, then "Start"'s two reads, then its wp-admin question, then the reads that naming a page needs, then its start question.** Nothing is read from CADE
 before this question is answered. Say: "This job writes to the
 live site, and the `job_write` prompt is the check on every write. Please confirm both, in a typed answer:
 
@@ -273,10 +280,40 @@ with the `platform-connections` read on it, as above. On anything but a yes ther
 plan and send no write, `job_release(job_id)` only if this session holds the job, and say "the job waits, at {its
 stage}, until someone on staff can sign in to wp-admin on {domain}".
 
+**Naming pages.** A job that names pages (up to 9) is about those pages and no others; one that names none is about
+the worst pages of the test, 25 at most. Naming a page does not add it to the test, so a named page must be one the
+test has a result for.
+
+- **Name a page only by an address:** one the person gave, or, when they named it in words ("the About page"), one
+  you found on the site and the person confirmed. To find it: `api_get("{wp}/pages", {"search": "about", "_fields":
+  "id,link,title"})`, then the same on `{wp}/posts`; show the `link`s and ask which. **Never build an address from a
+  page's name.**
+- **At most 9.** With more, ask which 9. **If the search fails** (the site refuses the connection, or the domain
+  has none) **or finds nothing:** ask the person for the page's address. Show only found links on the job's domain.
+- **When the job will use a test already made** (`can_start_now` false and `run_in_progress` false, which CADE answers only when a test of the last 24 hours
+  is done): read
+  `api_get("/domains/{domain}/pagespeed-pages", {"per_page": 100})` and look for each named address among its
+  `pages`. Each has `url`, `status` and `summary`; a page has a result when its `status` is `done` and its
+  `summary` holds a `score` for `mobile` or for `desktop`. Two addresses are the same page as `references/finding-fixes.md`, "The same page", says. A named page that
+  is not there, or has no result, would not be fixed: say so before you ask, and leave it out.
+  With none left, start no job; say a job with no page named covers the worst pages. **A named page that scores 90
+  or more on both devices** stays in (CADE keeps a named page whatever its score): give its two scores before you
+  ask, and say the job may find little or nothing to fix on it. **Name each page in the list's
+  spelling.**
+- **When the job will run a new test or wait for one that is running** (`can_start_now` true, or `run_in_progress`
+  true): the list is not known yet; a running test's list is not complete. Name the page as the person gave or
+  confirmed it, and set `{warning}` in the question.
+
 Then ask one question, doing no date arithmetic:
 
-"Start a PageSpeed fixes job on {domain}? {ending} Fixing takes your yes for the uploads and for each page, and a
-full plan can take a few hours."
+"Start a PageSpeed fixes job on {domain}{for} {ending} {warning} Fixing takes your yes for the uploads and for each
+page, and a full plan can take a few hours."
+
+- `{for}` is "?" when no page is named. Otherwise it is ", for these pages only?" and then each named address on its
+  own line, whole and exactly as it will be sent, so it can be clicked.
+- `{warning}` is empty unless the bullet above sets it. Then it is: "A page is tested only when it is among the
+  site's 100 most important pages. If none of the named pages is tested, the job cannot fix them and may have to be
+  skipped before another can start."
 
 | The read says | Ending |
 |---|---|
@@ -290,12 +327,14 @@ On a yes to that question:
 jobs_start(task_type="pagespeed_fix", domains=["{domain}"], confirm_count=1, options={"pages": ["https://…"]})
 ```
 
-`options.pages` is up to 9 addresses the person named; leave `options` out when they named none.
+`options.pages` is the addresses shown in the question, character for character; leave `options` out when none
+was named.
 
 | It answers | Do |
 |---|---|
 | `created` | **Print the full job id at once**, then go on below |
-| `skipped`, `open_job` | A job is already open on the site. Print its job id, then read it and go by the table below |
+| `skipped`, `open_job` | A job is already open on the site. Print its job id and read it, `job_get(job_id)`. **When it is one this session would claim (`open`, `fixing`, `working`), before any claim:** say, whether or not this start named pages, that the open job was started earlier, that which pages it is about is known only once it is claimed, and that they may not be the ones just asked for; a new job can start only once the open one has finished or been skipped. Ask whether to work the open job as it is, and go by the table below (its `working` row has a question of its own) only on a yes. In any other status ask nothing: go by the table below, and say that a new job can start only once this one has finished or been skipped |
+| `page_not_tested` | The test the job would use has a result for none of the named pages. No job was made and the start was not counted. Say so, and that a job can name a page of the test, or none. Start nothing more without a new yes |
 | `not_enabled` | The job is not switched on for this site. Say so, and give the report and the plan as the rest of this skill does |
 | `pagespeed_not_configured`, `no_wordpress_connection`, `url_off_domain`, `start_limit`, `domain_not_found` | Say which, in plain words. Nothing to retry |
 | Any answer not listed above | Say it in plain words, give the job id if there is one, and stop |
@@ -328,9 +367,9 @@ Go by `job_status`:
 | `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job |
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
-| `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 and none was named | Say so |
+| `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 (with pages named this happens on an older CADE only, when none of them was tested either: say that, not that they are clean) | Say so |
 | `skipped` or `failed` | The job ended without finishing: a person skipped it, CADE cancelled it, or it failed | Say its `job_status`, its `stage` and the job id, and `skip_reason` and `skipped_by` when `job_get` gives them. Never say there was nothing to fix. Stop; offer no new job |
-| `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". Stop; start no watcher |
+| `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". **When the finding says the test has a result for none of the named pages, say this in place of the run-it-again line:** the named pages were not tested, running the audit again rarely helps, and this job has to be skipped (in the dashboard, or by `job_skip` here when the person asks for it) before a new job that names a page of the test, or none, can start. Stop; start no watcher |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
 
 **If a claim made from this table is refused:** on `not_waiting`, read the job once more, go by the table, and claim
@@ -356,9 +395,13 @@ an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: 
 `job_claim(job_id)`, after the wp-admin question when this session has not yet asked it for this job. `"turn":"ended"`, or the watch answer's `"stalled":true` (CADE's own work left the job needing a
 person, not the report's stalled run): read the job once. `needs_person` at `audit`, or any status but `needs_person`: go by the table
 above, which stands in for that table's row; its words and its come-back phrase are the ones to use (`in_review` or
-`publishing`, which it has no row for: say so and start a new watcher). `needs_person`
+`publishing`, which its last row covers: say so and start a new watcher). `needs_person`
 anywhere else (no stage yet, or after `fixes`): that table's `"stalled":true` row, never "the audit failed". Either
-way, a new watcher that ends with `"stalled":true` straight away is reported and not started again.
+way, a new watcher that ends with `"stalled":true` on its first check is reported and not started again. A line
+with `"success":true` and none of those three (the waiting script's wake): read the job once and go by the table
+above, as after a first read, the wp-admin question before any claim included. A job that then still reads
+`needs_person` outside `audit` is reported and not watched again. "On its first check" is the line's `waited=0`; a
+line with no `waited=` comes from an older `manual` plugin and counts as a first check.
 
 A claim lasts 60 minutes and no write extends it. Claim again before you submit the plan, and after each yes in
 `fixes`.
@@ -434,10 +477,17 @@ upload batch. A title or a caption is never copied.
    yes.
 2. **Changes, once per page:** the page's address and each change with its element, old file and new file. Stop and
    wait for a typed yes.
-3. A no refuses the whole batch. Those items are `skipped`.
+3. A no refuses the whole batch, and so does "skip" or "skip it". Those items are `skipped`; the job is not.
 4. **After each batch, print the ledger so far:** item, page, element, old media id, new media id and address,
    outcome. A long session's memory can be shortened and outcomes do not survive a release: the ledger in the chat is
    the record.
+5. **A page that is changed, or about to be, is always given as a link:** its whole address, scheme included, as
+   the packet gives it (`http://` when that is what it gives), so the person can click it. Keep a query string the packet's address has, less any
+   tracking parameter (`utm_…`, `gclid`): it is what CADE tells pages apart by. That trimming is for the link shown
+   only; an item's `page_url` stays the packet's, character for character. That holds in the change batch,
+   in the "is changed … Look at it" line and in the final report, which lists every changed page's link. Never the
+   path alone, the page's title alone or its document id alone. (The site report's "show its path" rule is for the
+   report's tables, not for a page this job changed.)
 
 ### `fixes`, in outline
 

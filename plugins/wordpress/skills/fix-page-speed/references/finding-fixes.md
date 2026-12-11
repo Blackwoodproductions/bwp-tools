@@ -13,6 +13,37 @@ Read this, and `elementor-images.md`, before you write the `plan` stage.
 - `context.system_articles`: the audit's pages that are CADE articles.
 - `context.named`: the pages the person named at the start.
 
+- `approved.audit.not_tested`: the named pages the test has no result for. An older CADE does not send it.
+
+**The same page.** Two addresses are one page when they differ only by `http`/`https`, `www.`, the host's case, a
+closing slash, or anything after a `#`. Tracking parameters (`utm_…`, `gclid`) are ignored; any other query string
+must be the same, and the path's case counts. This is how CADE compares them, and it is the test wherever two addresses are compared: a named page against
+the packet's pages, and two of the packet's pages against each other. **Always write the packet's spelling,** never
+the person's and never one you built.
+
+**A job this session did not start:** say in the chat which pages it is about (`context.named`, or the worst pages
+when that is empty) before you plan.
+
+**The pages this plan works.** With `context.named` empty or missing: every page of `approved.audit.pages`. The same
+when the packet has `context.named_only` and it is false: the job was started, before naming pages narrowed a job,
+to fix the worst pages and the named ones; say so in the chat. Otherwise (`named_only` true, or a CADE that sends
+none): the pages
+of `approved.audit.pages` that are the same page as a named one and have a result (`mobile` or `desktop` holds
+a `score`, which is CADE's test too), and no others, whatever else the packet holds (an
+older CADE sends the worst pages as well). A page the packet holds twice is worked once, under the first of its
+addresses in the packet's order; the second gets no item and no entry.
+
+- A page that is not one of these gets no item and no "needs a person" entry.
+- **A named page was not tested** when it has no match in `approved.audit.pages`, is in `not_tested`, or matches a
+  page with no `score` on `mobile` and none on `desktop`. Say so in the chat, with its address, and write nothing for it:
+  it is not a page this plan works.
+- **Pages were named and none is a tested match: stop. Submit nothing** (an empty plan ends the job as if the site
+  had nothing to fix).
+  `job_release(job_id)`, say the named pages were not tested, and that this job has to be skipped before a new one
+  can start (in the dashboard, or by `job_skip` here only when the person asks for it). **Never skip it yourself.**
+  When the packet has pages with a result, list their addresses, so the person can name the right one in the new
+  job. Plan none of them in this job: CADE refuses an item on a page the job does not name.
+
 A finding says what is wrong and how many, never which images. You find the images by reading the page.
 
 ## Page by page
@@ -20,7 +51,7 @@ A finding says what is wrong and how many, never which images. You find the imag
 **A job this session did not start** (taken up by name at `plan`): ask SKILL.md's wp-admin question first ("Start",
 "A job this session did not start"), and write no plan on anything but a yes.
 
-Take the pages in the packet's order. For each:
+Take the pages this plan works, in the packet's order. For each:
 
 1. **Is it CADE's?** A page in `context.system_articles`, a page under the FAQ address (SKILL.md, "Content CADE
    published"), or a post whose `meta.cadeID` is filled: no item. When `image-delivery-insight` is among the
@@ -71,8 +102,8 @@ fetch turns away never raises the question. With no such image in the whole job,
 
 Each entry is `{finding_id, page_url, reason, instruction}`. `finding_id` is never empty. For a reason that is about
 the whole site (the login, the plugin, a network site), write **one entry for the images**: `finding_id`
-`image-delivery-insight`, `page_url` `null`, in place of every per-page image entry below. Entries for other findings
-stay. A finding on every page of the job (below) is the other entry with a null `page_url`.
+`image-delivery-insight`, `page_url` `null`, in place of every per-page image entry below, except the entry of a page CADE
+published (step 1), which stays. Entries for other findings stay. A finding on every page this plan works (below) is the other entry with a null `page_url`.
 
 | What you found | `reason` | `instruction` |
 |---|---|---|
@@ -95,18 +126,19 @@ stay. A finding on every page of the job (below) is the other entry with a null 
 title, with the ending below where one applies); its `instruction` is the "where the work is done" text from
 `findings.md`:
 
-- **A finding on every page of the job gets one entry.** That is a finding whose id is in the mobile or the desktop
-  findings of every entry in `approved.audit.pages`, in a job of two pages or more. `page_url` is `null`, and the
-  reason ends "on all {M} pages of this job ({N} pages of the last test)": M is the job's page count, N the finding's
-  `page_count` in `site_findings`.
-- **Any other finding gets one entry per page it is on.** A finding missing from even one page of the job is this
-  case, and so is every finding of a one-page job.
+- **A finding on every page this plan works gets one entry,** when the plan works two pages or more ("The pages this
+  plan works", above: the named ones only when any was named, a page held twice counted once). That is a finding
+  whose id is in the mobile or the desktop findings of each of those pages. `page_url` is `null`, and the reason
+  ends "on all {M} pages of this job ({N} pages of the last test)": M is the number of pages this plan works, N the
+  finding's `page_count` in `site_findings`.
+- **Any other finding gets one entry per page it is on.** A finding missing from even one of those pages is this
+  case, and so is every finding of a plan that works one page.
 - Never one entry per finding per device.
 - `image-delivery-insight` is not part of this rule: its entries are per page, or the one whole-site entry above.
 
 ## Before you submit
 
-- Every item's `page_url` is one of the packet's pages, and `image-delivery-insight` is among that page's findings.
+- Every item's `page_url` is one of the pages this plan works, in the packet's spelling, and `image-delivery-insight` is among that page's findings.
 - No item is on a page of step 1.
 - No two items name the same page, element and setting.
 - At most 40 items.

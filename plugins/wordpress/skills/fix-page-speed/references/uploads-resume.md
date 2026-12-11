@@ -95,7 +95,7 @@ For each page with items still to work:
 
 1. **Read the page now:** the outline's ids in order, and the whole settings of each element to change. An element no
    longer as `current` says: `skipped`.
-2. **Show the page's changes as one batch** and wait for a typed yes: the page's address, and for each change the
+2. **Show the page's changes as one batch** and wait for a typed yes: the page's address as a link (whole, with its scheme as the packet gives it), and for each change the
    document id, the element, the setting, the old file with its KB and the new file with its KB. When the page before
    had at least one `done` change and its cache clear was accepted, the batch opens with: "{that page's address} is
    changed", step 5's wording for its cache, and "Look at it before you answer." Otherwise it opens with what
@@ -135,7 +135,7 @@ For each page with items still to work:
       returned the page as it was before. The change is probably live." The page's other items still to work are
       `skipped`: "read-backs on this page return an old copy".
    4. **Report it as a change, not as nothing:** in the ledger and under the report's changes, with the old and the
-      new media id and how to undo it, and ask the person to open the page with `?v=1` added to its address and say
+      new media id and how to undo it, and ask the person to open the page's `?v=1` link (step 5 says how it is built: `&v=1` when the link has a `?`) and say
       what the element shows.
 
    **The two checks**, every time, on a read that is not an old copy:
@@ -172,11 +172,18 @@ For each page with items still to work:
    In every case but the first add: "Visitors see the change once those caches expire or are purged. To see it now,
    open {address}?v=1."
 
+   `{address}?v=1` is the page's link with `v=1` added: `?v=1`, or `&v=1` when the link already has a `?`.
+
    An item's outcome does not depend on the clear: a `done` change stays `done`.
 6. **Print the ledger.**
 
-After the last page, when it has a `done` change: "{its address} is changed" with step 5's wording for its cache,
-then "Look at it." Wait for the answer before you submit.
+After the last page, for every page with a `done` change that no later batch asked the person to look at (the last
+page always; an earlier one when the pages after it had no batch, or when its own cache clear was not accepted): "{its address} is changed" with step 5's wording
+for its cache, then "Look at it." Wait for the answer before you submit.
+
+**"{address}" in these lines is always the page's link,** as SKILL.md, "Every batch of writes is shown first", rule
+5 gives it: the whole address with its scheme, never the path or the title alone. When the stage changed more than one page, this last message lists the link of every page with a `done`
+change, one a line, so each can be opened.
 
 ## When a write is refused or unanswered
 
@@ -203,8 +210,9 @@ Sending again after `stale_version`, a lost claim or no answer is not a second t
 Then report, in this order:
 
 1. Anything that stopped the stage, first.
-2. Each change: the page, the element, the old file and the new, with their sizes, and "look at the page". For a
-   page whose cache could not be cleared, say so here, with the `?v=1` address.
+2. **The link of every page that was changed**, one a line, whole and with its scheme. Then each change: the page,
+   the element, the old file and the new, with their sizes, and "look at the page". For a page whose cache could
+   not be cleared, say so here, with the `?v=1` address.
 3. **Every file uploaded, by name and media id**, including one whose change failed or was not approved. They cannot
    be deleted from here; an admin can delete an unused one in wp-admin, under Media.
 4. How to undo a change by hand: in Elementor, pick the element and choose the old image, by the media id in the
