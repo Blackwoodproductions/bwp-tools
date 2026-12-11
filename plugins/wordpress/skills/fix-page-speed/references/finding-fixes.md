@@ -24,7 +24,10 @@ the person's and never one you built.
 **A job this session did not start:** say in the chat which pages it is about (`context.named`, or the worst pages
 when that is empty) before you plan.
 
-**The pages this plan works.** With `context.named` empty or missing: every page of `approved.audit.pages`. Otherwise: the pages
+**The pages this plan works.** With `context.named` empty or missing: every page of `approved.audit.pages`. The same
+when the packet has `context.named_only` and it is false: the job was started, before naming pages narrowed a job,
+to fix the worst pages and the named ones; say so in the chat. Otherwise (`named_only` true, or a CADE that sends
+none): the pages
 of `approved.audit.pages` that are the same page as a named one and have a result (`mobile` or `desktop` holds
 a `score`, which is CADE's test too), and no others, whatever else the packet holds (an
 older CADE sends the worst pages as well). A page the packet holds twice is worked once, under the first of its
