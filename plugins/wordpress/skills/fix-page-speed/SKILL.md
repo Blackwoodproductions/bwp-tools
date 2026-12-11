@@ -344,15 +344,16 @@ yourself. Never poll `job_get` in a loop. Where you cannot watch, or the `manual
 stop with the job id: the person comes back with "work pagespeed fix job {id}". A new test takes up to about 70
 minutes for 100 pages.
 
-**Say this when you start the watcher:** "I'll come back when the job waits for me, ends, or its audit fails. If
-nothing has come back when it should have (about 70 minutes for a new test, longer when another test was already running), ask me where the job is." When the watcher script
-`manual:work-jobs` gave you has no `"stalled":true` in it, the `manual` plugin is older than 0.8.4: in place of "or its
-audit fails", say that a failed audit will not wake this session until that plugin is updated, and keep the rest.
+**Say this when you start a watcher on a job that reads `processing` or `queued`:** "I'll come back when the job
+waits for me, ends, or its audit fails. If nothing has come back when it should have (about 70 minutes for a new test, longer when another test was already running), ask me where the job
+is." When the watcher script as `manual:work-jobs` prints it has no `"stalled":true` anywhere, the `manual` plugin is
+older than 0.8.4: in place of "or its audit fails", say that a failed audit will not wake this session until that
+plugin is updated, and keep the rest. A watcher started from any other row says what `manual:work-jobs` says for it.
 Asked where the job is, stop the watcher, read the job once and go by the table.
 
 **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
 an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
-`job_claim(job_id)`. `"turn":"ended"`, or the watch answer's `"stalled":true` (CADE's own work left the job needing a
+`job_claim(job_id)`, after the wp-admin question when this session has not yet asked it for this job. `"turn":"ended"`, or the watch answer's `"stalled":true` (CADE's own work left the job needing a
 person, not the report's stalled run): read the job once. `needs_person` at `audit`, or any status but `needs_person`: go by the table
 above, which stands in for that table's row; its words and its come-back phrase are the ones to use (`in_review` or
 `publishing`, which it has no row for: say so and start a new watcher). `needs_person`

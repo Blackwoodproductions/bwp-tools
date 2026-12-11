@@ -23,8 +23,8 @@ A finding says what is wrong and how many, never which images. You find the imag
 Take the pages in the packet's order. For each:
 
 1. **Is it CADE's?** A page in `context.system_articles`, a page under the FAQ address (SKILL.md, "Content CADE
-   published"), or a post whose `meta.cadeID` is filled: no item. One "needs a person" entry for its images:
-   `finding_id` `image-delivery-insight`, reason "CADE published this page; it is not changed from here", instruction
+   published"), or a post whose `meta.cadeID` is filled: no item. When `image-delivery-insight` is among the
+   page's findings, one "needs a person" entry for its images: `finding_id` `image-delivery-insight`, reason "CADE published this page; it is not changed from here", instruction
    "Nothing from here: CADE's content is changed in CADE". Its other findings get their entries as "Every other
    finding" says.
 2. **Does it have `image-delivery-insight`** among its findings, on either device? If not, no item for it.
@@ -80,7 +80,7 @@ stay. A finding on every page of the job (below) is the other entry with a null 
 | An image in a place this version does not change | Name the element and its kind | Replace it in Elementor: open the page, pick the element, choose a WebP copy |
 | An image in a header or footer template | Templates come in a later version | The same, in the template |
 | A file edited in WordPress since it was placed | The page uses an older version of the file | Pick the image again in Elementor |
-| An image whose library file is already WebP or AVIF | The file is already WebP | Nothing |
+| An image whose library file is already WebP or AVIF | The file is already WebP or AVIF | Nothing |
 | A page whose Elementor read came back `truncated` (one entry for the page's images) | The page's Elementor read was cut off, so its images were not looked at | Replace them in Elementor: open the page, pick the element, choose a WebP copy |
 | An image the site already serves as WebP or AVIF | The site already serves this image as WebP (an image optimiser) | Nothing: it is already converted when served |
 | An image whose file could not be fetched as a visitor gets it | Say what came back | Open the file's address in a browser; replace the image by hand if it is broken |
