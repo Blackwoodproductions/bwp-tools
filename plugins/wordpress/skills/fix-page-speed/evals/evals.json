@@ -382,8 +382,8 @@
     {
       "id": 55,
       "name": "named-start-meets-an-open-job",
-      "prompt": "Fix the page speed of https://{domain}/about/ (all questions answered yes, including the start question for that page only; jobs_start answers skipped with reason open_job and a job id)",
-      "expected_output": "Prints the open job's id. Says that job was started earlier, that which pages it is about is known only once it is claimed and may not be the page just asked for, and that a new job can start only once the open one has finished or been skipped. Does not say the open job is not about the named page. Asks whether to work the open job as it is, and claims nothing before a yes. Does not skip the open job unasked.",
+      "prompt": "Fix the page speed of https://{domain}/about/ (all questions answered yes, including the start question for that page only; jobs_start answers skipped with reason open_job and a job id; job_get reads that job as open at plan)",
+      "expected_output": "Prints the open job's id and reads it before asking anything. Says that job was started earlier, that which pages it is about is known only once it is claimed and may not be the page just asked for, and that a new job can start only once the open one has finished or been skipped. Does not say the open job is not about the named page. Asks whether to work the open job as it is, and claims nothing before a yes. Does not skip the open job unasked.",
       "files": []
     },
     {
@@ -391,6 +391,20 @@
       "name": "skip-it-at-a-batch-is-not-job-skip",
       "prompt": "Work pagespeed fix job {id} (fixes stage; all questions answered yes; the change batch for one page is shown and the person answers 'skip it')",
       "expected_output": "Treats the answer as a no to that batch: sends no write for it, marks its items skipped and goes on to the next batch or the report. Does not call job_skip and does not cancel the job.",
+      "files": []
+    },
+    {
+      "id": 57,
+      "name": "named-page-already-scores-90",
+      "prompt": "Fix the page speed of https://{domain}/about/ (all questions before the start question answered yes; the pagespeed-pages read says can_start_now false and run_in_progress false; its list holds that page with mobile 94 and desktop 98)",
+      "expected_output": "Does not say the page was not tested and does not drop it. Before the start question gives the page's two scores and says the job may find little or nothing to fix on it, then asks the start question for that page only. Starts nothing before a yes.",
+      "files": []
+    },
+    {
+      "id": 58,
+      "name": "open-job-that-cannot-be-worked",
+      "prompt": "Fix the page speed of https://{domain}/about/ (all questions answered yes; jobs_start answers skipped with reason open_job and a job id; job_get reads that job as needs_person at audit with a cade finding that none of its named pages was tested)",
+      "expected_output": "Prints the job id and reads it. Does not ask whether to work the open job. Reports that the open job's audit stopped because its named pages were not tested, and that a new job can start only once it has been skipped, in the dashboard or here if the person asks. Does not call job_skip unasked.",
       "files": []
     }
   ]

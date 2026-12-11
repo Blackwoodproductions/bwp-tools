@@ -17,7 +17,8 @@ Read this, and `elementor-images.md`, before you write the `plan` stage.
 
 **The same page.** Two addresses are one page when they differ only by `http`/`https`, `www.`, the host's case, a
 closing slash, or anything after a `#`. Tracking parameters (`utm_…`, `gclid`) are ignored; any other query string
-must be the same, and the path's case counts. This is how CADE compares them, and it is the test wherever two addresses are compared: a named page against
+must be the same, and the path's case counts. For a named page CADE also takes another host of the same site (an
+alias, the WordPress site's own host): a packet page with the named page's path and query is that page. This is how CADE compares them, and it is the test wherever two addresses are compared: a named page against
 the packet's pages, and two of the packet's pages against each other. **Always write the packet's spelling,** never
 the person's and never one you built.
 
@@ -25,18 +26,18 @@ the person's and never one you built.
 when that is empty) before you plan.
 
 **The pages this plan works.** With `context.named` empty or missing: every page of `approved.audit.pages`. Otherwise: the pages
-of `approved.audit.pages` that are the same page as a named one and have a result (`mobile` or `desktop` is not
-null), and no others, whatever else the packet holds (an
+of `approved.audit.pages` that are the same page as a named one and have a result (`mobile` or `desktop` holds
+a `score`, which is CADE's test too), and no others, whatever else the packet holds (an
 older CADE sends the worst pages as well). A page the packet holds twice is worked once, under the first of its
 addresses in the packet's order; the second gets no item and no entry.
 
 - A page that is not one of these gets no item and no "needs a person" entry.
 - **A named page was not tested** when it has no match in `approved.audit.pages`, is in `not_tested`, or matches a
-  page whose `mobile` and `desktop` are both null. Say so in the chat, with its address, and write nothing for it:
+  page with no `score` on `mobile` and none on `desktop`. Say so in the chat, with its address, and write nothing for it:
   it is not a page this plan works.
 - **Pages were named and none is a tested match: stop. Submit nothing** (an empty plan ends the job as if the site
   had nothing to fix).
-  - The packet has pages with a result (`mobile` or `desktop` is not null): show the named addresses beside those
+  - The packet has pages with a result: show the named addresses beside those
     pages only, and ask the person which they meant. A page they pick from those then stands in for the named one,
     and is a page this plan works. A pick that has no result is not a pick: say it was not tested and ask once
     more; then the branch below.
@@ -103,7 +104,7 @@ fetch turns away never raises the question. With no such image in the whole job,
 Each entry is `{finding_id, page_url, reason, instruction}`. `finding_id` is never empty. For a reason that is about
 the whole site (the login, the plugin, a network site), write **one entry for the images**: `finding_id`
 `image-delivery-insight`, `page_url` `null`, in place of every per-page image entry below. Entries for other findings
-stay. A finding on every page of the job (below) is the other entry with a null `page_url`.
+stay. A finding on every page this plan works (below) is the other entry with a null `page_url`.
 
 | What you found | `reason` | `instruction` |
 |---|---|---|

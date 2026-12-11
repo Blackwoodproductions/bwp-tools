@@ -135,7 +135,7 @@ For each page with items still to work:
       returned the page as it was before. The change is probably live." The page's other items still to work are
       `skipped`: "read-backs on this page return an old copy".
    4. **Report it as a change, not as nothing:** in the ledger and under the report's changes, with the old and the
-      new media id and how to undo it, and ask the person to open the page with `?v=1` added to its address and say
+      new media id and how to undo it, and ask the person to open the page's `?v=1` link (step 5 says how it is built: `&v=1` when the link has a `?`) and say
       what the element shows.
 
    **The two checks**, every time, on a read that is not an old copy:

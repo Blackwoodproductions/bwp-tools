@@ -28,7 +28,8 @@ has three references of its own, named in "Fix inside a job".
   PageSpeed fixes job. The job needs cade-mcp only, not the database.
 - **`job_skip(job_id, reason)`**, from cade-mcp: cancels a job for good. Only on the person's words that
   name cancelling the job ("skip job {id}", "cancel the job"). **"Skip" or "skip it" in answer to a batch is a no to
-  that batch, never this.** Before you call it, say that it cannot be undone and that the day's start stays spent;
+  that batch, never this.** Before you call it, say that it cannot be undone and that the day's start stays spent (a skip gives back an article's quota; a fix
+  job has none, and its 3 starts a day are not given back);
   when this session has accepted writes in `fixes` that are not yet submitted, print the ledger first and say their
   outcomes will not be recorded. `reason` is the person's words. Afterwards read `job_get(job_id)` once and report
   it; a new job goes through "Start" and its start question again.
@@ -294,7 +295,9 @@ test has a result for.
   `pages`. Each has `url`, `status` and `summary`; a page has a result when its `status` is `done` and its
   `summary` holds a `score` for `mobile` or for `desktop`. Two addresses are the same page as `references/finding-fixes.md`, "The same page", says. A named page that
   is not there, or has no result, would not be fixed: say so before you ask, and leave it out.
-  With none left, start no job; say a job with no page named covers the worst pages. **Name each page in the list's
+  With none left, start no job; say a job with no page named covers the worst pages. **A named page that scores 90
+  or more on both devices** stays in (CADE keeps a named page whatever its score): give its two scores before you
+  ask, and say the job may find little or nothing to fix on it. **Name each page in the list's
   spelling.**
 - **When the job will run a new test or wait for one that is running** (`can_start_now` true, or `run_in_progress`
   true): the list is not known yet; a running test's list is not complete. Name the page as the person gave or
@@ -329,7 +332,7 @@ was named.
 | It answers | Do |
 |---|---|
 | `created` | **Print the full job id at once**, then go on below |
-| `skipped`, `open_job` | A job is already open on the site. Print its job id. Say, whether or not this start named pages: the open job was started earlier, which pages it is about is known only once it is claimed, and they may not be the ones just asked for; a new job can start only once the open one has finished or been skipped. Ask whether to work the open job as it is, and go on only on a yes. Then read it and go by the table below |
+| `skipped`, `open_job` | A job is already open on the site. Print its job id and read it, `job_get(job_id)`. **When it is one this session would claim (`open`, `fixing`):** say, whether or not this start named pages, that the open job was started earlier, that which pages it is about is known only once it is claimed, and that they may not be the ones just asked for; a new job can start only once the open one has finished or been skipped. Ask whether to work the open job as it is, and claim only on a yes. In any other status ask nothing: go by the table below, and say that a new job can start only once this one has finished or been skipped |
 | `page_not_tested` | The test the job would use has a result for none of the named pages. No job was made and the start was not counted. Say so, and that a job can name a page of the test, or none. Start nothing more without a new yes |
 | `not_enabled` | The job is not switched on for this site. Say so, and give the report and the plan as the rest of this skill does |
 | `pagespeed_not_configured`, `no_wordpress_connection`, `url_off_domain`, `start_limit`, `domain_not_found` | Say which, in plain words. Nothing to retry |
@@ -363,7 +366,7 @@ Go by `job_status`:
 | `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job |
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
-| `published` | The job ended. One that ended with no plan had nothing to fix: no page the job is about scored under 90 | Say so |
+| `published` | The job ended. One that ended with no plan had nothing to fix: with no page named, no page scored under 90; with pages named, the plan found nothing on them | Say so |
 | `skipped` or `failed` | The job ended without finishing: a person skipped it, CADE cancelled it, or it failed | Say its `job_status`, its `stage` and the job id, and `skip_reason` and `skipped_by` when `job_get` gives them. Never say there was nothing to fix. Stop; offer no new job |
 | `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". **When the finding says the test has a result for none of the named pages, say this in place of the run-it-again line:** the named pages were not tested, running the audit again rarely helps, and this job has to be skipped (in the dashboard, or by `job_skip` here when the person asks for it) before a new job that names a page of the test, or none, can start. Stop; start no watcher |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
