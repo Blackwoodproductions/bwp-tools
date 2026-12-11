@@ -239,7 +239,9 @@ call of `fixes`, read `references/elementor-images.md` and `references/uploads-r
 
 ### Before anything: the write tool must ask
 
-You cannot see how this window handles permissions, so ask. Before the start question, say: "This job writes to the
+You cannot see how this window handles permissions, so ask. **The order when a job is to be started is fixed: this
+question, then "Start"'s two reads, then its wp-admin question, then its start question.** Nothing is read from CADE
+before this question is answered. Say: "This job writes to the
 live site, and the `job_write` prompt is the check on every write. Please confirm both, in a typed answer:
 
 1. `job_write` is on ask-each-time, not always allow.
@@ -258,13 +260,16 @@ Clean the domain with steps 1 to 3 of "Find the site" and find `{wp}` with its `
 query: the job does not need the database**, and a missing `execute_sql_cade` tool does not stop it. Then read
 `api_get("/domains/{domain}/pagespeed-pages", {"per_page": 1})`.
 
-**First ask whether staff can sign in to the site:** "Can you, or someone on staff, sign in to wp-admin on {domain}?
+**Then ask whether staff can sign in to the site:** "Can you, or someone on staff, sign in to wp-admin on {domain}?
 Undoing a change by hand and deleting an unused upload are done there." CADE's connection does not answer this: its
 user can be an administrator on a site no person on staff can sign in to. On anything but a yes, start no job: say
 the site needs a staff login first, and give the report and the plan as the rest of this skill does.
 
 The question is asked once for a job in a session. **A job this session did not start** (taken up by name) gets it
-before its plan, or before its first write when the plan is already approved. On anything but a yes there: write no
+after the first `job_get` and before the claim, whichever stage the job waits at (for a job CADE is still running,
+that is at the watcher's `"turn":"agent"` wake, before that claim); at `fixes` the write-tool question then follows
+the claim, alone (`references/uploads-resume.md`, step 0). Its site is the `domain` that `job_get` gives: find `{wp}`
+with the `platform-connections` read on it, as above. On anything but a yes there: write no
 plan and send no write, `job_release(job_id)` only if this session holds the job, and say "the job waits, at {its
 stage}, until someone on staff can sign in to wp-admin on {domain}".
 
@@ -297,7 +302,8 @@ jobs_start(task_type="pagespeed_fix", domains=["{domain}"], confirm_count=1, opt
 
 **A start refused for a migration** is not one of these answers: the tool refuses the call and nothing is sent. Tell
 the person what the refusal says, with the owner and what holds the site. If it gives no state ("Other operators are
-migrating …"), read `cutover_record(domain)` and tell them its `stage` and whether `running_stage` is set.
+migrating …"), read `cutover_record(domain)` and tell them its `stage` and whether `running_stage` is set. After
+either refusal, stop there: the report and the plan need no job, and are given when the person asks for them.
 
 | The refusal says | Then |
 |---|---|
@@ -323,7 +329,8 @@ Go by `job_status`:
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 and none was named | Say so |
-| `needs_person`, with `stage` `audit` | `audit` failed | Say so; a person runs it again in the dashboard |
+| `skipped` or `failed` | The job ended without finishing: a person skipped it, CADE cancelled it, or it failed | Say its `job_status`, its `stage` and the job id, and `skip_reason` and `skipped_by` when `job_get` gives them. Never say there was nothing to fix. Stop; offer no new job |
+| `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". Stop; start no watcher |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
 
 **If a claim made from this table is refused:** on `not_waiting`, read the job once more, go by the table, and claim
@@ -337,12 +344,21 @@ yourself. Never poll `job_get` in a loop. Where you cannot watch, or the `manual
 stop with the job id: the person comes back with "work pagespeed fix job {id}". A new test takes up to about 70
 minutes for 100 pages.
 
-- **Say this when you start the watcher:** "A failed audit does not wake this session: the watcher wakes only when
-  the job waits for me or ends. If nothing has come back when it should have, ask me where the job is." Asked that,
-  stop the watcher, read the job once and go by the table.
-- **When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
-  an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
-  `job_claim(job_id)`. `"turn":"ended"`: read the job once and go by the table.
+**Say this when you start a watcher on a job that reads `processing` or `queued`:** "I'll come back when the job
+waits for me, ends, or its audit fails. If nothing has come back when it should have (about 70 minutes for a new test, longer when another test was already running), ask me where the job
+is." When the watcher script as `manual:work-jobs` prints it has no `"stalled":true` anywhere, the `manual` plugin is
+older than 0.8.4: in place of "or its audit fails", say that a failed audit will not wake this session until that
+plugin is updated, and keep the rest. A watcher started from any other row says what `manual:work-jobs` says for it.
+Asked where the job is, stop the watcher, read the job once and go by the table.
+
+**When the watcher wakes you, act on the line it printed, by `manual:work-jobs`' wake table**: that table says what
+an `unreachable` line, a 401, a 404 and a refused claim mean. `"turn":"agent"`: the job waits for you;
+`job_claim(job_id)`, after the wp-admin question when this session has not yet asked it for this job. `"turn":"ended"`, or the watch answer's `"stalled":true` (CADE's own work left the job needing a
+person, not the report's stalled run): read the job once. `needs_person` at `audit`, or any status but `needs_person`: go by the table
+above, which stands in for that table's row; its words and its come-back phrase are the ones to use (`in_review` or
+`publishing`, which it has no row for: say so and start a new watcher). `needs_person`
+anywhere else (no stage yet, or after `fixes`): that table's `"stalled":true` row, never "the audit failed". Either
+way, a new watcher that ends with `"stalled":true` straight away is reported and not started again.
 
 A claim lasts 60 minutes and no write extends it. Claim again before you submit the plan, and after each yes in
 `fixes`.
@@ -358,17 +374,19 @@ api_get("{wp}/users/me", {"context": "edit", "_fields": "id,roles,capabilities"}
 | It says | Then |
 |---|---|
 | `capabilities.unfiltered_html` is true | Go on |
-| It is false or missing | No item. One "needs a person" entry: "Give CADE's WordPress user the administrator role." Without it WordPress may strip parts of an Elementor page when it is saved |
+| It is false or missing | No item. One "needs a person" entry for the whole site: reason "CADE's WordPress user may not save unfiltered HTML", instruction "Give CADE's WordPress user the administrator role." Without it WordPress may strip parts of an Elementor page when it is saved. Read no page: the other findings come from the packet, and so does a page CADE published (`context.system_articles`) |
 | `ACCESS_LEVEL_TOO_LOW` | No item. "Raise this connection's access level in CADE" |
 
 **This check cannot see everything.** On a WordPress network (multisite), or a site whose configuration forbids
 unfiltered HTML, the list can read true while WordPress still filters a save, and nothing this skill can read tells
-them apart. So ask the person once, **when you find the first image that would become an item and not before**:
+them apart. So ask the person once, **when you find the first image that would become an item and not before** (an
+image that has passed every rule, the fetch of the file the site serves included):
 "Is {domain} part of a WordPress network (multisite)?" It is the plan's question: it is not asked again at `fixes`.
 
 - **A no:** go on with the plan.
 - **A yes, or "I don't know" for a site that is a subdomain or a subfolder of another site:** no item. Write the one
-  whole-site entry, "a network site's pages are changed by a person in this version", in place of every image entry,
+  whole-site entry (reason "a network site's pages are changed by a person in this version", instruction "Replace
+  the images in Elementor: open the page, pick the element, choose a WebP copy"), in place of every image entry,
   those already written for earlier pages included. Keep the entries for other findings and for pages CADE
   published. Read no further pages: the other findings come from the packet.
 - **No image would become an item:** do not ask, and say in the report that the question was not needed.

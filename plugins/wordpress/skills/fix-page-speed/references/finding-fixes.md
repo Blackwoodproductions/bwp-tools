@@ -23,8 +23,10 @@ A finding says what is wrong and how many, never which images. You find the imag
 Take the pages in the packet's order. For each:
 
 1. **Is it CADE's?** A page in `context.system_articles`, a page under the FAQ address (SKILL.md, "Content CADE
-   published"), or a post whose `meta.cadeID` is filled: no item. One "needs a person" entry, "CADE published this
-   page; it is not changed from here".
+   published"), or a post whose `meta.cadeID` is filled: no item. When `image-delivery-insight` is among the
+   page's findings, one "needs a person" entry for its images: `finding_id` `image-delivery-insight`, reason "CADE published this page; it is not changed from here", instruction
+   "Nothing from here: CADE's content is changed in CADE". Its other findings get their entries as "Every other
+   finding" says.
 2. **Does it have `image-delivery-insight`** among its findings, on either device? If not, no item for it.
 3. **Find the document.** The lookup in SKILL.md, "Content CADE published", gives the post id, which is the Elementor
    document id. An address it does not find is "needs a person": "a plugin's own page".
@@ -35,7 +37,8 @@ Take the pages in the packet's order. For each:
    serves" check last, on the images every other rule let through.
 
 **At the first image that would become an item, stop and ask the multisite question** (SKILL.md, "The login check")
-before reading on. With no such image in the whole job, it is never asked.
+before reading on. That is an image every rule let through, the "What the site serves" fetch included: an image the
+fetch turns away never raises the question. With no such image in the whole job, it is never asked.
 
 ## An item
 
@@ -60,7 +63,9 @@ before reading on. With no such image in the whole job, it is never asked.
   and the address is whole.
 - **`summary`:** 300 characters at most. Say the image is your pick. For a background or an overlay, add "Text often
   sits on it: look at the page afterwards." For a PNG, add "PNG: look closely at edges and text."
-- This version writes no item without a `page_url`.
+- **Every item names a `page_url`.** No write this job may send changes the whole site, so a change to the whole
+  site is never an item: it goes to a person ("What goes to a person" says which two entries have a `null`
+  `page_url`). CADE answers an item without a page with a finding ("Name the page…") to fix before the plan passes.
 
 ## What goes to a person
 
@@ -75,6 +80,8 @@ stay. A finding on every page of the job (below) is the other entry with a null 
 | An image in a place this version does not change | Name the element and its kind | Replace it in Elementor: open the page, pick the element, choose a WebP copy |
 | An image in a header or footer template | Templates come in a later version | The same, in the template |
 | A file edited in WordPress since it was placed | The page uses an older version of the file | Pick the image again in Elementor |
+| An image whose library file is already WebP or AVIF | The file is already WebP or AVIF | Nothing |
+| A page whose Elementor read came back `truncated` (one entry for the page's images) | The page's Elementor read was cut off, so its images were not looked at | Replace them in Elementor: open the page, pick the element, choose a WebP copy |
 | An image the site already serves as WebP or AVIF | The site already serves this image as WebP (an image optimiser) | Nothing: it is already converted when served |
 | An image whose file could not be fetched as a visitor gets it | Say what came back | Open the file's address in a browser; replace the image by hand if it is broken |
 | An image whose address redirects to another host | The file's address redirects off the site | Pick the image again in Elementor, from the media library |
@@ -84,7 +91,9 @@ stay. A finding on every page of the job (below) is the other entry with a null 
 | Items past 40 | For the next job | Start another job after this one |
 | The login check failed | See SKILL.md | Its instruction |
 
-**Every other finding** on a page goes to a person too, with the "where the work is done" text from `findings.md`:
+**Every other finding** on a page goes to a person too. Its `reason` is what the finding is, in plain words (its
+title, with the ending below where one applies); its `instruction` is the "where the work is done" text from
+`findings.md`:
 
 - **A finding on every page of the job gets one entry.** That is a finding whose id is in the mobile or the desktop
   findings of every entry in `approved.audit.pages`, in a job of two pages or more. `page_url` is `null`, and the
