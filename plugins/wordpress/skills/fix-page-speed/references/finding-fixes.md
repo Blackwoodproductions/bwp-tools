@@ -23,8 +23,10 @@ A finding says what is wrong and how many, never which images. You find the imag
 Take the pages in the packet's order. For each:
 
 1. **Is it CADE's?** A page in `context.system_articles`, a page under the FAQ address (SKILL.md, "Content CADE
-   published"), or a post whose `meta.cadeID` is filled: no item. One "needs a person" entry, "CADE published this
-   page; it is not changed from here".
+   published"), or a post whose `meta.cadeID` is filled: no item. One "needs a person" entry for its images:
+   `finding_id` `image-delivery-insight`, reason "CADE published this page; it is not changed from here", instruction
+   "Nothing from here: CADE's content is changed in CADE". Its other findings get their entries as "Every other
+   finding" says.
 2. **Does it have `image-delivery-insight`** among its findings, on either device? If not, no item for it.
 3. **Find the document.** The lookup in SKILL.md, "Content CADE published", gives the post id, which is the Elementor
    document id. An address it does not find is "needs a person": "a plugin's own page".
@@ -35,7 +37,8 @@ Take the pages in the packet's order. For each:
    serves" check last, on the images every other rule let through.
 
 **At the first image that would become an item, stop and ask the multisite question** (SKILL.md, "The login check")
-before reading on. With no such image in the whole job, it is never asked.
+before reading on. That is an image every rule let through, the "What the site serves" fetch included: an image the
+fetch turns away never raises the question. With no such image in the whole job, it is never asked.
 
 ## An item
 
@@ -88,7 +91,9 @@ stay. A finding on every page of the job (below) is the other entry with a null 
 | Items past 40 | For the next job | Start another job after this one |
 | The login check failed | See SKILL.md | Its instruction |
 
-**Every other finding** on a page goes to a person too, with the "where the work is done" text from `findings.md`:
+**Every other finding** on a page goes to a person too. Its `reason` is what the finding is, in plain words (its
+title, with the ending below where one applies); its `instruction` is the "where the work is done" text from
+`findings.md`:
 
 - **A finding on every page of the job gets one entry.** That is a finding whose id is in the mobile or the desktop
   findings of every entry in `approved.audit.pages`, in a job of two pages or more. `page_url` is `null`, and the

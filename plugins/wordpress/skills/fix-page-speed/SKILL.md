@@ -266,8 +266,10 @@ user can be an administrator on a site no person on staff can sign in to. On any
 the site needs a staff login first, and give the report and the plan as the rest of this skill does.
 
 The question is asked once for a job in a session. **A job this session did not start** (taken up by name) gets it
-after the first `job_get` and before the claim, whichever stage the job waits at; at `fixes` the write-tool question
-then follows the claim, alone (`references/uploads-resume.md`, step 0). On anything but a yes there: write no
+after the first `job_get` and before the claim, whichever stage the job waits at (for a job CADE is still running,
+that is at the watcher's `"turn":"agent"` wake, before that claim); at `fixes` the write-tool question then follows
+the claim, alone (`references/uploads-resume.md`, step 0). Its site is the `domain` that `job_get` gives: find `{wp}`
+with the `platform-connections` read on it, as above. On anything but a yes there: write no
 plan and send no write, `job_release(job_id)` only if this session holds the job, and say "the job waits, at {its
 stage}, until someone on staff can sign in to wp-admin on {domain}".
 
@@ -327,6 +329,7 @@ Go by `job_status`:
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 and none was named | Say so |
+| `skipped` or `failed` | The job ended without finishing: a person skipped it, CADE cancelled it, or it failed | Say its `job_status`, its `stage` and the job id, and `skip_reason` and `skipped_by` when `job_get` gives them. Never say there was nothing to fix. Stop; offer no new job |
 | `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". Stop; start no watcher |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
 
@@ -375,7 +378,8 @@ api_get("{wp}/users/me", {"context": "edit", "_fields": "id,roles,capabilities"}
 
 **This check cannot see everything.** On a WordPress network (multisite), or a site whose configuration forbids
 unfiltered HTML, the list can read true while WordPress still filters a save, and nothing this skill can read tells
-them apart. So ask the person once, **when you find the first image that would become an item and not before**:
+them apart. So ask the person once, **when you find the first image that would become an item and not before** (an
+image that has passed every rule, the fetch of the file the site serves included):
 "Is {domain} part of a WordPress network (multisite)?" It is the plan's question: it is not asked again at `fixes`.
 
 - **A no:** go on with the plan.
