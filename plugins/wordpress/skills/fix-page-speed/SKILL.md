@@ -290,7 +290,8 @@ test has a result for.
   page's name.**
 - **At most 9.** With more, ask which 9. **If the search fails** (the site refuses the connection, or the domain
   has none) **or finds nothing:** ask the person for the page's address. Show only found links on the job's domain.
-- **When the job will use a test already made** (`can_start_now` false and `run_in_progress` false): read
+- **When the job will use a test already made** (`can_start_now` false and `run_in_progress` false, which CADE answers only when a test of the last 24 hours
+  is done): read
   `api_get("/domains/{domain}/pagespeed-pages", {"per_page": 100})` and look for each named address among its
   `pages`. Each has `url`, `status` and `summary`; a page has a result when its `status` is `done` and its
   `summary` holds a `score` for `mobile` or for `desktop`. Two addresses are the same page as `references/finding-fixes.md`, "The same page", says. A named page that
@@ -332,7 +333,7 @@ was named.
 | It answers | Do |
 |---|---|
 | `created` | **Print the full job id at once**, then go on below |
-| `skipped`, `open_job` | A job is already open on the site. Print its job id and read it, `job_get(job_id)`. **When it is one this session would claim (`open`, `fixing`):** say, whether or not this start named pages, that the open job was started earlier, that which pages it is about is known only once it is claimed, and that they may not be the ones just asked for; a new job can start only once the open one has finished or been skipped. Ask whether to work the open job as it is, and claim only on a yes. In any other status ask nothing: go by the table below, and say that a new job can start only once this one has finished or been skipped |
+| `skipped`, `open_job` | A job is already open on the site. Print its job id and read it, `job_get(job_id)`. **When it is one this session would claim (`open`, `fixing`, `working`), before any claim:** say, whether or not this start named pages, that the open job was started earlier, that which pages it is about is known only once it is claimed, and that they may not be the ones just asked for; a new job can start only once the open one has finished or been skipped. Ask whether to work the open job as it is, and go by the table below (its `working` row has a question of its own) only on a yes. In any other status ask nothing: go by the table below, and say that a new job can start only once this one has finished or been skipped |
 | `page_not_tested` | The test the job would use has a result for none of the named pages. No job was made and the start was not counted. Say so, and that a job can name a page of the test, or none. Start nothing more without a new yes |
 | `not_enabled` | The job is not switched on for this site. Say so, and give the report and the plan as the rest of this skill does |
 | `pagespeed_not_configured`, `no_wordpress_connection`, `url_off_domain`, `start_limit`, `domain_not_found` | Say which, in plain words. Nothing to retry |
@@ -366,7 +367,7 @@ Go by `job_status`:
 | `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job |
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the wp-admin question above when this session has not yet asked it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
 | `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
-| `published` | The job ended. One that ended with no plan had nothing to fix: with no page named, no page scored under 90; with pages named, the plan found nothing on them | Say so |
+| `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 (with pages named this happens on an older CADE only, when none of them was tested either: say that, not that they are clean) | Say so |
 | `skipped` or `failed` | The job ended without finishing: a person skipped it, CADE cancelled it, or it failed | Say its `job_status`, its `stage` and the job id, and `skip_reason` and `skipped_by` when `job_get` gives them. Never say there was nothing to fix. Stop; offer no new job |
 | `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". **When the finding says the test has a result for none of the named pages, say this in place of the run-it-again line:** the named pages were not tested, running the audit again rarely helps, and this job has to be skipped (in the dashboard, or by `job_skip` here when the person asks for it) before a new job that names a page of the test, or none, can start. Stop; start no watcher |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |

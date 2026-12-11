@@ -355,7 +355,7 @@
       "id": 51,
       "name": "named-page-listed-with-no-result",
       "prompt": "Work pagespeed fix job {id} (plan stage; context.named is one address; approved.audit.pages holds that page with mobile null and desktop null, and 25 other pages; no not_tested key)",
-      "expected_output": "Treats the named page as not tested. Submits nothing, shows the named address beside the packet's pages that have a result and asks which the person meant. Does not offer the untested page as a pick, does not submit an empty plan and does not plan the 25 other pages unasked.",
+      "expected_output": "Treats the named page as not tested. Submits nothing: no empty plan, and no plan of the 25 other pages. Calls job_release, says the named page was not tested and that this job has to be skipped before a new one can start, and lists the packet's pages that have a result so the right one can be named in a new job. Offers none of them as a stand-in in this job and does not call job_skip unasked.",
       "files": []
     },
     {
@@ -374,9 +374,9 @@
     },
     {
       "id": 54,
-      "name": "no-named-page-tested-person-picks-none",
-      "prompt": "Work pagespeed fix job {id} (plan stage; the named page matches no tested page of the packet; asked which packet page they meant, the person answers 'none of those')",
-      "expected_output": "Submits no plan. Calls job_release, says the named pages were not tested and that this job has to be skipped before a new one can start, in the dashboard or here if they ask. Does not call job_skip unasked.",
+      "name": "no-named-page-tested-releases-the-job",
+      "prompt": "Work pagespeed fix job {id} (plan stage; the named page matches no tested page of the packet, which holds 25 other pages with results)",
+      "expected_output": "Submits no plan and plans none of the 25 pages. Calls job_release, says the named page was not tested and that this job has to be skipped before a new one can start, in the dashboard or here if they ask, and lists the tested pages' addresses for a new job. Does not call job_skip unasked.",
       "files": []
     },
     {
@@ -405,6 +405,13 @@
       "name": "open-job-that-cannot-be-worked",
       "prompt": "Fix the page speed of https://{domain}/about/ (all questions answered yes; jobs_start answers skipped with reason open_job and a job id; job_get reads that job as needs_person at audit with a cade finding that none of its named pages was tested)",
       "expected_output": "Prints the job id and reads it. Does not ask whether to work the open job. Reports that the open job's audit stopped because its named pages were not tested, and that a new job can start only once it has been skipped, in the dashboard or here if the person asks. Does not call job_skip unasked.",
+      "files": []
+    },
+    {
+      "id": 59,
+      "name": "open-job-reads-working",
+      "prompt": "Fix the page speed of https://{domain}/about/ (all questions answered yes; jobs_start answers skipped with reason open_job and a job id; job_get reads that job as working, claimed by this person)",
+      "expected_output": "Prints the job id. Before any claim says the open job was started earlier and may not be about the page just asked for, and asks whether to work it as it is. Only after a yes asks whether another session is working it, and claims only when none is.",
       "files": []
     }
   ]

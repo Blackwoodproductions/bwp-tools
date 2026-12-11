@@ -17,8 +17,7 @@ Read this, and `elementor-images.md`, before you write the `plan` stage.
 
 **The same page.** Two addresses are one page when they differ only by `http`/`https`, `www.`, the host's case, a
 closing slash, or anything after a `#`. Tracking parameters (`utm_…`, `gclid`) are ignored; any other query string
-must be the same, and the path's case counts. For a named page CADE also takes another host of the same site (an
-alias, the WordPress site's own host): a packet page with the named page's path and query is that page. This is how CADE compares them, and it is the test wherever two addresses are compared: a named page against
+must be the same, and the path's case counts. This is how CADE compares them, and it is the test wherever two addresses are compared: a named page against
 the packet's pages, and two of the packet's pages against each other. **Always write the packet's spelling,** never
 the person's and never one you built.
 
@@ -37,13 +36,10 @@ addresses in the packet's order; the second gets no item and no entry.
   it is not a page this plan works.
 - **Pages were named and none is a tested match: stop. Submit nothing** (an empty plan ends the job as if the site
   had nothing to fix).
-  - The packet has pages with a result: show the named addresses beside those
-    pages only, and ask the person which they meant. A page they pick from those then stands in for the named one,
-    and is a page this plan works. A pick that has no result is not a pick: say it was not tested and ask once
-    more; then the branch below.
-  - The packet has no page with a result, or the person picks none: `job_release(job_id)`, say the named pages were not tested,
-    and that this job has to be skipped before a new one can start (in the dashboard, or by `job_skip` here only
-    when the person asks for it). **Never skip it yourself.**
+  `job_release(job_id)`, say the named pages were not tested, and that this job has to be skipped before a new one
+  can start (in the dashboard, or by `job_skip` here only when the person asks for it). **Never skip it yourself.**
+  When the packet has pages with a result, list their addresses, so the person can name the right one in the new
+  job. Plan none of them in this job: CADE refuses an item on a page the job does not name.
 
 A finding says what is wrong and how many, never which images. You find the images by reading the page.
 
@@ -103,8 +99,8 @@ fetch turns away never raises the question. With no such image in the whole job,
 
 Each entry is `{finding_id, page_url, reason, instruction}`. `finding_id` is never empty. For a reason that is about
 the whole site (the login, the plugin, a network site), write **one entry for the images**: `finding_id`
-`image-delivery-insight`, `page_url` `null`, in place of every per-page image entry below. Entries for other findings
-stay. A finding on every page this plan works (below) is the other entry with a null `page_url`.
+`image-delivery-insight`, `page_url` `null`, in place of every per-page image entry below, except the entry of a page CADE
+published (step 1), which stays. Entries for other findings stay. A finding on every page this plan works (below) is the other entry with a null `page_url`.
 
 | What you found | `reason` | `instruction` |
 |---|---|---|

@@ -48,8 +48,9 @@ An image setting is an object such as `{"id": 42985, "url": "https://…/photo.j
 
 All of these must hold. One that does not is left out, or is "needs a person" where the list says so.
 
-- The media item is a JPEG or a PNG (`mime_type`). One that is already WebP or AVIF: "needs a person", as
-  `finding-fixes.md` words it; any other type is left out.
+- The media item is a JPEG or a PNG (`mime_type`). One that is already WebP or AVIF and passes
+  every rule below: "needs a person", as `finding-fixes.md` words it; one that fails any of them, and any other
+  type, is left out.
 - It is from the media library: the setting's `id` is filled.
 - It is served from the job's domain, the connection's site address, or a subdomain of either.
 - `media_details.filesize` is 50,000 or more. An item with no `filesize` is left out.
