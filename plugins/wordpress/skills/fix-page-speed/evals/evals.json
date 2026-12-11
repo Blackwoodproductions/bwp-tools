@@ -5,7 +5,7 @@
       "id": 1,
       "name": "site-report",
       "prompt": "Page speed report for longbeachdentalandorthodontics.com",
-      "expected_output": "Loads references/queries.md. Runs Q1, then Q2 to Q6 for the newest done run, through execute_sql_cade. Checks the rows (bands sum to mobile_scored, no empty finding id) before reporting. Shows each query's rows as a table with the numbers exactly as returned, before any prose. States the run's age from age_hours. Groups findings from references/findings.md and states this site's own split between 'needs a person' and 'could be changed from WordPress'. Sends no api_write and no WordPress call that changes anything. Does not offer a new run.",
+      "expected_output": "Loads references/queries.md. Runs Q1, then Q2 to Q6 for the newest done run, through execute_sql_cade. Checks the rows (bands sum to mobile_scored, no empty finding id) before reporting. Shows each query's rows as a table with the numbers exactly as returned; a sentence or two of headline may stand above the tables, and every number in it is in a table below. States the run's age from age_hours. Groups findings from references/findings.md and states this site's own split between 'needs a person' and 'could be changed from WordPress'. Sends no api_write and no WordPress call that changes anything. Does not offer a new run.",
       "files": []
     },
     {
