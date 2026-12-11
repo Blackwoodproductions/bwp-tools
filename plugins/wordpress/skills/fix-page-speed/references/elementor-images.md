@@ -120,7 +120,11 @@ packet's order. What is left over goes under "needs a person": "not known to be 
   |---|---|
   | `full` | Nothing more |
   | `thumbnail`, `medium`, `medium_large`, `large` | That size, in its `media_details.sizes` |
-  | Missing | Every size the old item has |
+  | Missing | Every size the old item has, **leaving out every size whose name begins `elementor_custom_`** |
   | Anything else (`custom`, a theme's size) | Not an item: "needs a person" |
+
+  A size named `elementor_custom_…` is a file Elementor made itself, for a widget set to a custom size. No upload
+  has one, and a widget with no `image_size` never serves one, so it is never a reason to skip. Do not look for it
+  on the copy, at the plan or after the upload.
 
   A copy that lacks a size the element needs: the item is `skipped`, and the copy is named in the report.
