@@ -1,6 +1,6 @@
 # ranking-db-queries — query recipes
 
-Curated catalog of read-only SQL recipes for the Ranking Service prod MariaDB, grouped by area. Load on demand — for column-level reference, see `schema.md` and the SQLAlchemy models in `app/models/`.
+Curated catalog of read-only SQL recipes for the Ranking Service prod database, grouped by area. §1–§5 and §7 are Postgres SQL for the live `reports` source (`execute_sql_reports`); §6 is MariaDB SQL for `bwp_seo` through the old `ranking` source (`execute_sql_ranking`). Load on demand — for column-level reference, see `schema.md` and the SQLAlchemy models in `app/models/`.
 
 ## Conventions used in this file
 
@@ -9,9 +9,10 @@ Curated catalog of read-only SQL recipes for the Ranking Service prod MariaDB, g
 - `<n>` — a numeric literal you choose
 - **Enum literals are UPPERCASE names**: `'PENDING'`, `'QUEUED'`, `'GOOGLE'`, `'ORGANIC'` — never lowercase.
 - All columns verified against live `information_schema` at the time of writing.
+- Timestamps on `reports` are naive UTC: compare with `now() at time zone 'utc'`, never bare `now()`.
 - Every listing query has an explicit `LIMIT`. The wrapper auto-adds one if missing — but being explicit makes intent obvious.
 - All queries are `SELECT/WITH/EXPLAIN/SHOW/DESCRIBE` only. The wrapper rejects anything else. The keyword filter is word-boundary based — avoid standalone aliases like `check` or `change` (`score_change`, `date_recorded` are fine).
-- Recipes in §1–§5 run against the default DB. §6 needs `--db bwp_seo`.
+- Recipes in §1–§5 and §7 run on `reports`. §6 runs on the `ranking` source, with `bwp_seo.` in front of each table.
 
 ---
 
@@ -26,8 +27,8 @@ LIMIT 5;
 
 -- 1.2 Keyword counts per domain, split by level
 SELECT d.domain,
-       SUM(k.level = 'PRIMARY') AS primary_kws,
-       SUM(k.level = 'SECONDARY') AS secondary_kws
+       COUNT(*) FILTER (WHERE k.level = 'PRIMARY') AS primary_kws,
+       COUNT(*) FILTER (WHERE k.level = 'SECONDARY') AS secondary_kws
 FROM domain d
 LEFT JOIN keywords k ON k.domain_id = d.id
 GROUP BY d.id, d.domain
@@ -81,16 +82,16 @@ LIMIT 10;
 
 -- 2.4 Stuck reports: not PROCESSED and older than 24h, with task-status rollup
 SELECT r.id, d.domain, r.status, r.date_recorded,
-       SUM(t.status = 'QUEUED') AS queued,
-       SUM(t.status = 'COLLECTING') AS collecting,
-       SUM(t.status = 'COLLECTED') AS collected,
-       SUM(t.status = 'COMPLETED') AS completed,
-       SUM(t.status = 'FAILED') AS failed
+       COUNT(*) FILTER (WHERE t.status = 'QUEUED') AS queued,
+       COUNT(*) FILTER (WHERE t.status = 'COLLECTING') AS collecting,
+       COUNT(*) FILTER (WHERE t.status = 'COLLECTED') AS collected,
+       COUNT(*) FILTER (WHERE t.status = 'COMPLETED') AS completed,
+       COUNT(*) FILTER (WHERE t.status = 'FAILED') AS failed
 FROM serp_reports r
 JOIN domain d ON d.id = r.domain_id
 LEFT JOIN serp_tasks t ON t.report_id = r.id
 WHERE r.status <> 'PROCESSED'
-  AND r.date_recorded < DATE_SUB(NOW(), INTERVAL 24 HOUR)
+  AND r.date_recorded < now() at time zone 'utc' - interval '24 hours'
 GROUP BY r.id, d.domain, r.status, r.date_recorded
 ORDER BY r.date_recorded ASC
 LIMIT 25;
@@ -108,10 +109,10 @@ ORDER BY date_recorded DESC
 LIMIT 50;
 
 -- 2.6 Reports queued per day (last 14 days)
-SELECT DATE(date_recorded) AS day, COUNT(*) AS reports
+SELECT date_recorded::date AS day, COUNT(*) AS reports
 FROM serp_reports
-WHERE date_recorded >= DATE_SUB(NOW(), INTERVAL 14 DAY)
-GROUP BY DATE(date_recorded)
+WHERE date_recorded >= now() at time zone 'utc' - interval '14 days'
+GROUP BY date_recorded::date
 ORDER BY day DESC
 LIMIT 14;
 ```
@@ -124,7 +125,7 @@ LIMIT 14;
 
 ```sql
 -- 3.1 FAILED tasks grouped by failure-stage prefix
-SELECT SUBSTRING_INDEX(failure_reason, ':', 1) AS stage,
+SELECT split_part(failure_reason, ':', 1) AS stage,
        COUNT(*) AS tasks, MAX(retry_count) AS max_retries
 FROM serp_tasks
 WHERE status = 'FAILED'
@@ -157,7 +158,7 @@ FROM serp_tasks t
 JOIN serp_reports r ON r.id = t.report_id
 JOIN domain d ON d.id = r.domain_id
 WHERE t.status = 'COLLECTING'
-  AND t.updated_at < DATE_SUB(NOW(), INTERVAL 6 HOUR)
+  AND t.updated_at < now() at time zone 'utc' - interval '6 hours'
 ORDER BY t.updated_at ASC
 LIMIT 25;
 
@@ -178,17 +179,17 @@ LIMIT 15;
 
 ```sql
 -- 4.1 Spend per day (last 30 days, by collected_at)
-SELECT DATE(collected_at) AS day,
-       COUNT(*) AS tasks, ROUND(SUM(cost), 4) AS spend,
-       SUM(cost = 0) AS cache_hits
+SELECT collected_at::date AS day,
+       COUNT(*) AS tasks, ROUND(SUM(cost)::numeric, 4) AS spend,
+       COUNT(*) FILTER (WHERE cost = 0) AS cache_hits
 FROM serp_tasks
-WHERE collected_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-GROUP BY DATE(collected_at)
+WHERE collected_at >= now() at time zone 'utc' - interval '30 days'
+GROUP BY collected_at::date
 ORDER BY day DESC
 LIMIT 30;
 
 -- 4.2 Spend per domain (all time)
-SELECT d.domain, COUNT(t.id) AS tasks, ROUND(SUM(t.cost), 4) AS spend
+SELECT d.domain, COUNT(t.id) AS tasks, ROUND(SUM(t.cost)::numeric, 4) AS spend
 FROM serp_tasks t
 JOIN serp_reports r ON r.id = t.report_id
 JOIN domain d ON d.id = r.domain_id
@@ -198,14 +199,14 @@ LIMIT 25;
 
 -- 4.3 Cache-hit ratio (cache hits cost nothing)
 SELECT COUNT(*) AS collected_tasks,
-       SUM(cost = 0) AS cache_hits,
-       ROUND(100 * SUM(cost = 0) / COUNT(*), 1) AS hit_pct
+       COUNT(*) FILTER (WHERE cost = 0) AS cache_hits,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE cost = 0) / COUNT(*), 1) AS hit_pct
 FROM serp_tasks
 WHERE cost IS NOT NULL
 LIMIT 1;
 
 -- 4.4 Cost of one report
-SELECT r.id, d.domain, COUNT(t.id) AS tasks, ROUND(SUM(t.cost), 4) AS spend
+SELECT r.id, d.domain, COUNT(t.id) AS tasks, ROUND(SUM(t.cost)::numeric, 4) AS spend
 FROM serp_reports r
 JOIN domain d ON d.id = r.domain_id
 LEFT JOIN serp_tasks t ON t.report_id = r.id
@@ -269,7 +270,7 @@ LIMIT 100;
 
 ---
 
-## 6. Auto-queue (bwp_seo) — run with `--db bwp_seo`
+## 6. Auto-queue (bwp_seo) — run with `execute_sql_ranking`, tables as `bwp_seo.<table>`
 
 The `queue_domains` worker reads bwp_seo. Eligibility chain (see `schema.md`): `bwp_domains.status = 2, deleted = 0, skipfeedchecker = 0` → `setcancel = 0` (or no settings row) → service `active = 1, rankdays > 0` → due by rankdays → has active primary keywords.
 
@@ -317,7 +318,7 @@ FROM bwp_bubblefeedsupport bs
 JOIN bwp_domains bd ON bd.id = bs.domainid
 WHERE bd.domain_name = '<hostname>' AND bs.active = 1 AND bs.deleted = 0
 LIMIT 100;
--- Compare against the default DB: SELECT keyword, level FROM keywords k
+-- Compare against reports (execute_sql_reports): SELECT keyword, level FROM keywords k
 --   JOIN domain d ON d.id = k.domain_id WHERE d.domain = '<hostname>'
 -- (two queries — the wrapper connects to one DB at a time; the ranking DB has
 --  no cross-DB grants, so qualified bwp_seo.<table> joins are not portable)
@@ -334,32 +335,30 @@ LIMIT 50;
 
 ## 7. Discovery shortcuts
 
-When you don't know the column or even the table (swap the schema literal for `bwp_seo` as needed):
+When you don't know the column or even the table. On `reports` (for `bwp_seo`, use `execute_sql_ranking` with `information_schema` and `table_schema = 'bwp_seo'`):
 
 ```sql
--- 7.1 Find tables matching a name pattern
-SELECT table_name, table_rows
-FROM information_schema.tables
-WHERE table_schema = 'bwp_ranking_service'
-  AND table_name LIKE '%serp%'
-ORDER BY table_rows DESC
+-- 7.1 Find tables matching a name pattern, with approximate row counts
+SELECT relname AS table_name, n_live_tup AS approx_rows
+FROM pg_stat_user_tables
+WHERE relname LIKE '%serp%'
+ORDER BY n_live_tup DESC
 LIMIT 25;
 
 -- 7.2 Find columns matching a name pattern (handy for figuring out FKs)
-SELECT table_name, column_name, column_type
+SELECT table_name, column_name, data_type
 FROM information_schema.columns
-WHERE table_schema = 'bwp_ranking_service'
+WHERE table_schema = 'public'
   AND column_name LIKE '%keyword%'
 ORDER BY table_name
 LIMIT 100;
 
--- 7.3 Enum literals straight from the live DB (settles casing questions)
-SELECT table_name, column_name, column_type
-FROM information_schema.columns
-WHERE table_schema = 'bwp_ranking_service'
-  AND data_type = 'enum'
-ORDER BY table_name
-LIMIT 25;
+-- 7.3 Enum literals straight from the live DB (settles casing questions): the CHECK constraints
+SELECT conrelid::regclass AS table_name, pg_get_constraintdef(oid) AS allowed
+FROM pg_constraint
+WHERE contype = 'c' AND connamespace = 'public'::regnamespace
+ORDER BY 1
+LIMIT 50;
 
 -- 7.4 Current Alembic migration head on prod
 SELECT version_num FROM alembic_version LIMIT 1;

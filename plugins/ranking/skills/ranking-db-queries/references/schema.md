@@ -2,16 +2,16 @@
 
 Detailed table reference for the `ranking-db-queries` skill. Load only when you need column-level detail — for a high-level question, the discovery snippets in `SKILL.md` are usually enough.
 
-Verified against live prod (`information_schema`, MariaDB 10.5.29) on 2026-07-02.
+Verified against live prod (`information_schema`, MariaDB 10.5.29) on 2026-07-02; the `reports` Postgres notes, new columns, extra tables and row counts on 2026-12-12, the day ranking-service moved to Postgres.
 
 ## Canonical schema sources
 
-- **`bwp_ranking_service`** — owned by this repo. Authoritative reference: `app/models/{domain,keyword,serp_report,serp_task,serp_rank_score}.py`, enums in `app/core/enums.py`, DDL history in `alembic/versions/`.
+- **`reports`** (Postgres 16, live) and **`bwp_ranking_service`** (MariaDB, frozen at the move) — owned by the ranking-service repo. Authoritative reference: `app/models/*.py`, enums in `app/core/enums.py`, DDL history in `alembic/versions/` (Postgres; the old MariaDB revisions are in `alembic/versions_mariadb/`).
 - **`bwp_seo`** — external legacy DB (managed upstream). The 5 tables this service reads are modeled read-only in `app/models/external/*.py`. The other ~47 tables are unmodeled — use `SHOW COLUMNS FROM <table>` or `information_schema.columns`.
 
 ## The enum-casing trap
 
-SQLAlchemy stores the enum **names**, so the DB enum literals are UPPERCASE even though the Python enum *values* are lowercase:
+SQLAlchemy stores the enum **names**, so the DB enum literals are UPPERCASE even though the Python enum *values* are lowercase. Same on both databases: on Postgres the columns are `varchar` with a CHECK holding the names.
 
 | Python (`app/core/enums.py`) | SQL literal |
 |---|---|
@@ -24,17 +24,18 @@ SQLAlchemy stores the enum **names**, so the DB enum literals are UPPERCASE even
 
 ---
 
-## bwp_ranking_service (default DB)
+## reports (Postgres, default) and bwp_ranking_service (frozen MariaDB copy)
 
-5 app tables + `alembic_version`. Conventions across all tables:
+The same tables on both, with ids and values copied unchanged at the move (2026-12-12 18:06–18:09 UTC); `reports` has the columns and tables added for the platform. Conventions across all tables:
 
-- **PKs are UUID strings** — `id varchar(36)`, no auto-increment integers anywhere.
-- **Every table has `created_at` / `updated_at`** (`datetime`, naive UTC, set by the ORM mixin).
-- **Real FK constraints exist** (unlike bwp_seo) — `information_schema.key_column_usage` works.
+- **PKs are UUID strings** — `id varchar(36)`, no auto-increment integers anywhere (`platform_events.id` is the delivery's idempotency key).
+- **Every table has `created_at` / `updated_at`** (naive UTC: `timestamp` on Postgres, `datetime` on MariaDB, set by the ORM mixin). On Postgres compare with `now() at time zone 'utc'`.
+- **Real FK constraints exist** (unlike bwp_seo).
+- **Names are normalised on `reports`:** `domain.domain` lower case, no leading `www.`; `keywords.keyword` lower case.
 
-### `domain` — ~33 rows (note: singular table name)
+### `domain` — ~2.1K rows (note: singular table name)
 
-Root entity. One row per tracked domain.
+Root entity. One row per tracked domain and locale (unique on `domain`, `country`, `language`).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -42,9 +43,13 @@ Root entity. One row per tracked domain.
 | `domain` | varchar(255), indexed | hostname, e.g. `example.com` |
 | `country` | varchar(10) | |
 | `language` | varchar(10) | default `en` |
-| `priority` | int | 1 = highest, 10 = lowest |
+| `priority` | int | unused |
+| `site_id` | varchar(36), unique, nullable | `reports` only: the platform's site; set for the 157 imported sites |
+| `hosts` | varchar[] | `reports` only: the site's hosts, for exact-host scoring when platform-fed |
+| `entitlement_active` | boolean | `reports` only: platform-fed = `site_id IS NOT NULL AND entitlement_active` |
+| `ranking_reports_per_month`, `period_start`, `period_end` | int, date, date | `reports` only: the platform entitlement's allowance and billing period |
 
-### `keywords` — ~2.1K rows
+### `keywords` — ~37K rows
 
 | Column | Type | Notes |
 |---|---|---|
@@ -53,8 +58,10 @@ Root entity. One row per tracked domain.
 | `parent_id` | varchar(36) → `keywords.id`, nullable, indexed | self-FK: secondary keywords point at their primary |
 | `keyword` | text | **no index** — filter via `domain_id` first, never `LIKE`-scan alone |
 | `level` | enum(`'PRIMARY'`,`'SECONDARY'`) | |
+| `platform_keyword_id` | varchar(36), nullable | `reports` only: the platform's keyword id |
+| `removed_at` | timestamp, nullable | `reports` only: the platform dropped it; no longer checked, history kept |
 
-### `serp_reports` — ~123 rows
+### `serp_reports` — ~12K rows
 
 Domain-level report: both the job-queue entry and the historical record. One report per domain per check.
 
@@ -70,7 +77,7 @@ Domain-level report: both the job-queue entry and the historical record. One rep
 
 Indexes: (`domain_id`,`status`), (`domain_id`,`date_recorded`), (`status`,`priority`).
 
-### `serp_tasks` — ~32K rows
+### `serp_tasks` — ~1.1M rows
 
 Individual SERP collection task. Each keyword in a report spawns 4 tasks (Google/Yahoo/Bing organic + Google images) → total tasks = keywords × 4.
 
@@ -89,7 +96,7 @@ Individual SERP collection task. Each keyword in a report spawns 4 tasks (Google
 | `cost` | float, nullable | DataForSEO spend; **`0.0` = Redis cache hit** (no API call) |
 | `collected_at` | datetime, nullable | |
 
-### `serp_rank_scores` — ~22K rows
+### `serp_rank_scores` — ~660K rows
 
 One score per (report, keyword, serp_type, engine, level).
 
@@ -108,6 +115,18 @@ One score per (report, keyword, serp_type, engine, level).
 
 Composite index: (`report_id`,`keyword_id`).
 
+### `email_notifications` — ~8K rows
+
+One "report ready" email per domain, day and event (unique on `domain_id`, `notify_on`, `event`): `report_id`, `event` (`ranking_report_ready`), `notify_on` (date), `status` (`PENDING`/`SENT`/`SKIPPED`/`FAILED`), `attempts`, `last_error` (seo-service's refusal reason for SKIPPED), `sent_at`, `delivered_to`, `message_id`.
+
+### `report_movement_summary` — ~144K rows
+
+Per report, engine and SERP type, movement against the previous report: `prev_report_id`, `date_recorded`, `tracked_keywords`, `keywords_compared`, `baseline_ranked`, `current_ranked`, `dropped_out`, `newly_ranked`, the threshold counters `down_ge_5`…`down_ge_50` and `up_ge_5`…`up_ge_50`, `max_drop`, `max_gain`.
+
+### `platform_events` — `reports` only
+
+One row per applied platform event (`id` = its `Idempotency-Key`): `type` (`site.changed`, `entitlement.changed`), `site_id`. A repeat delivery finds its row and changes nothing.
+
 ### Status flows
 
 - **Report**: `PENDING` → `IN_PROCESS` → `PROCESSED`
@@ -117,7 +136,7 @@ Driven by the 5 Celery tasks in `app/workers/serp_worker/`: `queue_domains` → 
 
 ---
 
-## bwp_seo (external DB, `--db bwp_seo`)
+## bwp_seo (external DB, through the `ranking` source with qualified names)
 
 The legacy DB the auto-queue (`serp_queue_service` / `queue_domains`) reads. Integer PKs, **no declared FK constraints** — relations are by convention (`domainid → bwp_domains.id`). Only the columns the service uses are listed; the live tables have more.
 

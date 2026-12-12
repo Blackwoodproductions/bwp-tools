@@ -19,7 +19,7 @@ Read-only SQL access to the SEO Local production MariaDB. One job, done safely.
 
 The `seo` source connects to **`bwp_seo`** on the BWP production MariaDB server. The Prisma schema at `packages/prisma/prisma/bwpSeo/schema.prisma` is the authoritative column reference. Use camelCase Prisma names only when reading the schema file; in raw SQL always use the underlying snake_case names (e.g. `bwp_domains.domain_name`, not `bwpDomains.domainName`).
 
-`bwp_ranking_service` lives on the same server — reach it with qualified names (`bwp_ranking_service.serp_reports`) or, better, use the `ranking-db-queries` skill / `execute_sql_ranking` from the ranking plugin.
+`bwp_ranking_service` lives on the same server but is **frozen since 2026-12-12**: ranking-service moved to Postgres (`reports`). For current reports and scores use the `ranking-db-queries` skill / `execute_sql_reports` from the ranking plugin; qualified `bwp_ranking_service.<table>` names only show data from before the move.
 
 The legacy tunneled instance (`freerele_blackwoodproductions`, schema-identical) is **not** wired via MCP; DBHub supports a per-source SSH tunnel if it's ever needed.
 
