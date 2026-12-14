@@ -8,7 +8,7 @@ One row for every rubric check in the packet: who can fix it, how, what the chan
 | **Person** | A person in Google's profile editor, as a `compliance` or `profile` item. You write the steps; you change nothing |
 | **Neither** | Report only: no item, or a line in `needs_person` |
 
-Every profile change is made by a person signed in as an owner or manager of the profile. Edits to a name, address, category or hours can put the profile back in review ("pending edits") or ask for verification again. Say so in each profile item's steps, and tell the person to change categories on their own, never in the same sitting as a name or address edit.
+A profile change is made by a person signed in as an owner or manager of the profile, except a chosen item the fixes packet marks `assistant_writes`, which you write with `profile_write`. Edits to a name, address, category or hours can put the profile back in review ("pending edits") or ask for verification again. Say so in each profile item's steps, and tell the person to change categories on their own, never in the same sitting as a name or address edit.
 
 ## Compliance
 

@@ -5,7 +5,7 @@ description: Work a CADE GMB audit job (task type gmb_audit), a Google Business 
 
 # The GMB audit job
 
-A GMB audit (`gmb_audit`) checks one Google Business Profile of the domain's business against a rubric, plans the changes, and makes the ones on the website. A person makes the ones on the Google profile: you cannot change it, and nothing you do marks one done.
+A GMB audit (`gmb_audit`) checks one Google Business Profile of the domain's business against a rubric, plans the changes, and makes the ones on the website. On a profile connected to Google you also write the low-risk profile fields the person chose (`profile_write`); a person makes every other change on the Google profile, and nothing you do marks one of those done.
 
 It has three stages, all yours: `checks`, `plan` and `fixes`. Before the first one CADE runs a gather step that reads the profile's public data and stores it as the job's `snapshot`. CADE checks each submission and gates each write. The site changes only between the plan's approval and the `fixes` submission, and only for the `site` items a person chose.
 
@@ -90,7 +90,7 @@ Each item:
 
 ### Approval
 
-Show the plan in two lists: on the site (id, page, field, now, new), and on the profile, compliance first (id, field, now, new, trade-off). Then `needs_person`. Say that the profile items are the person's to-do list and that ticking one only chooses it; nobody can mark it done for them. Ask how the person approves it:
+Show the plan in two lists: on the site (id, page, field, now, new), and on the profile, compliance first (id, field, now, new, trade-off). Then `needs_person`. Say which profile items you will write to Google yourself once ticked (`snapshot.connection` is `owner` and the field's `plan_fields` entry has `writable: true`) and that the rest are the person's to-do list, where ticking one only chooses it; nobody can mark those done for them. Ask how the person approves it:
 
 - **In the chat.** They name items, a group ("the site ones"), all, or none. Submit the plan with `"chat_approval": {"chosen": [ids]}`. CADE answers `approved`, with `next_packet` for `fixes`; `[]` ends the job with no `fixes`.
 - **In the dashboard.** Submit the plan without `chat_approval` and say: "Approve it in the dashboard (Jobs, or Audit Tools → GMB audit), I'll watch." It lands `in_review`: watch the job as `manual:work-jobs` says. On `"turn":"agent"`, `job_claim(job_id)` and go on at `fixes`; on `"turn":"ended"`, report what `job_get` says. Where you cannot watch, the person comes back with "work GMB audit job {id}".
@@ -101,7 +101,7 @@ Before you submit without `chat_approval`, `api_get("/jobs/{job_id}")`. When its
 
 ## fixes
 
-`context.chosen` lists `{id, group}` and `approved.plan.items` the values, as a person may have edited them. Work the two groups apart.
+`context.chosen` lists `{id, group, field, assistant_writes}` and `approved.plan.items` the values, as a person may have edited them. Work the site items, then the profile items you write, then the person's.
 
 ### On the site
 
@@ -120,13 +120,24 @@ Only a `group: "site"` item. The approved plan is the person's yes for each, and
 
 With `context.wordpress` false, leave every site item for when a connection exists (see Find the connection).
 
-### On the profile
+### On the profile, yours
 
-You cannot change the profile. For each chosen `compliance` or `profile` item, tell the person where in Google's profile editor the field is (Edit profile, then the section), exactly what to enter, and what the edit can trigger (a category or hours change can show as "pending edits" or ask for verification again; change categories alone, never together with a name or address edit). Then ask whether they did it:
+A chosen `profile` item with `assistant_writes: true` is yours: CADE writes it to Google through the owner's connection. One item at a time:
+
+1. Turn the item's `proposed` into the field's value. `description`, `phone`, `website_url`: the text. `opening_date`: `YYYY-MM-DD`. `hours`: `{"mon": ["08:00-17:00"], ...}` for every open day; a day left out is closed, so start from `snapshot.profile.regular_hours` and change only what the item says. `additional_categories`: the full list of category ids after the change; get each id from `profile_categories(domain, search)` and keep the ones the profile has. `services`: the full list after the change, each `{"service_type_id"}` or `{"name"}`; a service left out is removed, so start from `snapshot.profile.services`. `attributes`: `{name: true or false}` for the attributes the item names only.
+2. `profile_write(job_id, item_id, field, value)`. It is sent to Google once.
+3. Compare `read_back` with what you sent. It matches: `done`, `read_back` "matches". `live_differs` names the field: still `done`, and tell the person Google is reviewing the edit. It differs: `failed`, with what Google holds.
+4. `502 GOOGLE_REFUSED`: the profile is unchanged. `failed`, reason Google's status; never send the same value again, and never try another route.
+
+If `proposed` does not say exactly what to write (which category, which hours), ask the person before writing; with no answer, `skipped`.
+
+### On the profile, the person's
+
+Every chosen `compliance` item, and every `profile` item with `assistant_writes: false`, is a person's change. Tell the person where in Google's profile editor the field is (Edit profile, then the section), exactly what to enter, and what the edit can trigger (a category or hours change can show as "pending edits" or ask for verification again; change categories alone, never together with a name or address edit). Then ask whether they did it:
 
 - They did: `done_by_person`.
 - They did not, or are not here: `skipped`, `reason` "still to do".
-- Never `done`: CADE refuses it for a profile item.
+- Never `done`: CADE refuses it.
 
 The next run's snapshot shows whether the profile changed; this run does not tick anything.
 
@@ -145,7 +156,7 @@ When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold
 
 - Submit the plan without `chat_approval`. `in_review`: write the `RESULT` line and end. `auto_approved`: go on to `fixes`.
 - Every site write is a `job_write` for the claimed job.
-- Do the site items only. A profile item is `skipped`, reason "needs a person". With no Playwright and no shell the browser step is skipped.
+- Do the site items only. Every profile item is `skipped`, reason "needs a person": a write to Google waits for an attended run. With no Playwright and no shell the browser step is skipped.
 
 ## Refusals
 
@@ -157,19 +168,24 @@ When the prompt says "This is an unattended run", `manual:work-jobs`' rules hold
 | 404 `NOT_FOUND` on a claim | The gather is still running, the job does not exist, or it is outside your reach: `jobs_list` again |
 | 409 `STAFF_JOB` | A customer key: this audit is staff-only |
 | 409 `JOB_NOT_CLAIMED` | You do not hold the job at `fixes`: the lease ran out, another seat took it, or the plan is not approved. Nothing was sent. `job_claim(job_id)` once and send again; on `claimed`, stop |
-| 409 `ITEM_NOT_APPROVED` | The item is not in `context.chosen`, or it is a `compliance` or `profile` item (the message names its group). Nothing was sent. Never send it another way |
+| 409 `ITEM_NOT_APPROVED` | The item is not in `context.chosen`, or a `job_write` named a `compliance` or `profile` item (the message names its group). Nothing was sent. Never send it another way |
+| 403 `PROFILE_FIELD_NOT_WRITABLE` | `profile_write` for a `compliance` or `site` item, or a field other than the item's: it is a person's change. Nothing was sent |
+| 409 `PROFILE_NOT_CONNECTED` | The audit read public data, or the Google connection gives no token. Nothing was sent: the item is the person's, or `skipped` until Google is reconnected |
+| 422 `PROFILE_VALUE_INVALID` | The value is not in the field's shape. Nothing was sent; fix the shape and send once more |
+| 502 `GOOGLE_REFUSED` | Google refused the write; the profile is unchanged. `failed`, never sent again unchanged |
 | A finding at `job_submit` | It names the field and the fix: a rubric check without a verdict or outside the rubric, two verdicts for one check, a verdict filed under another group than the rubric's, a verdict claiming `owner` data (no owner connection yet) or `public` data for a field in `unknown`, a landing page off the domain, an item whose `check` did not fail, a `field` outside `plan_fields` or not fitting its group, a `never` field, words added to the name, an `address_shown` item that proposes anything but hiding the address, a missing `trade_off`, a `site` item's page off the domain or an article CADE published, `approval` sent, an outcome missing or extra, a profile item marked `done`. Fix it and submit again; the third round with findings hands the stage to a person |
 
 ## Never
 
 - Start an audit without the person's yes.
-- Write to Google, or ask the person to share a login. The browser is signed out and reads only.
+- Write to Google any other way than `profile_write` for a chosen item marked `assistant_writes`, or ask the person to share a login. The browser is signed out and reads only.
+- Write the name, address, primary category, open status or map pin, or any `compliance` item: those are a person's, whatever the connection.
 - Add words to the business name, even to match a competitor: Google allows the real-world name only. If the name already carries them, flag the risk and the compliant route (a legal rename used everywhere).
 - Propose showing an address nobody staffs, or hours nobody serves (24-hour hours that are not true). State what hiding or short hours cost, and name the compliant route.
 - Suggest asking for reviews with a reward, or only from happy customers (gating).
 - Sell geotagging photos, keywords in review replies, the description or posts, service-area lists, or posting more often as ranking work. The plan has no field for them and CADE refuses one.
-- Mark a profile item `done`, or tick it for the person.
-- Write to the site before the plan is approved, for an item not chosen, for a profile item, or with a value other than its `proposed`.
+- Mark a profile item `done` that you did not write with `profile_write`, or tick one for the person.
+- Write to the site before the plan is approved, for an item not chosen, for a profile item, or with a value other than its `proposed`. The same holds for a write to Google.
 - Send a site write other than `job_write` while you hold the job.
 - Send `chat_approval` without the person's choice in this chat, or in an unattended run.
 - Edit an article CADE published (its `meta` holds a `cadeID`): it changes through its publication.
