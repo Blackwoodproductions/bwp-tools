@@ -1,6 +1,6 @@
 ---
 name: work-jobs
-description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over (admins), read one job's state, watch a job in the background while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, FAQ, summary, feedtext, Assistant audit, Site health fixes, GMB audit), naming each one's skill. PageSpeed fixes jobs are worked only by name in an attended session (`wordpress:fix-page-speed`) and are passed over as "the next job". Use for "list my manual jobs", "what's waiting", "work the next job", "work 5 jobs", "drain the queue", "claim job {id}", "pick up job {id} after the reviewer's note", "take over job {id}", "where is job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start an assistant audit on {domain}", "work assistant audit job {id}", "work site health fix job {id}", "start a GMB audit on {domain}", "work GMB audit job {id}", "redo the site profile for {domain}", "set up unattended runs", and for any prompt that says "This is an unattended run".
+description: Work CADE manual-mode jobs through the cade-mcp job tools - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over, read a job's state, watch a job while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, find keywords, FAQ, summary, feedtext, Assistant audit, Site health fixes, GMB audit), naming each one's skill. PageSpeed fixes are worked only by name in an attended session (`wordpress:fix-page-speed`). Use for "list my manual jobs", "what's waiting", "work the next job", "drain the queue", "claim job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start find keywords on {domain}", "start an assistant audit on {domain}", "work site health fix job {id}", "start a GMB audit on {domain}", "set up unattended runs", and any prompt that says "This is an unattended run".
 ---
 
 # manual: work-jobs
@@ -14,6 +14,7 @@ A manual-mode job is a CADE task whose agent stages your agent writes instead of
 | `article` | `keyword`, `brief`, `outline`, `metadata`, `draft`, then `repair` when the fact check rejects a rewrite | `manual:article` | CADE runs `media` and `rewrite` after `draft`, then `finish` and `publish` |
 | `categorization` (the site profile) | `location`, `business_profile`, `categories`, `services`, `brand_voice`, `compliance` | `manual:site-profile` | CADE assembles `profile`; a person always approves it |
 | `keyword_discovery` | `peers`, `keywords` | `manual:keywords` | CADE stores the topics as candidates |
+| `find_keywords` | `proposal` | `manual:keywords` | A person keeps keywords in step 4 |
 | `faq` | `answers` | `manual:faq` | CADE publishes the answer |
 | `summary` | `summary` | `manual:summary` | CADE stores it and sends it to seo-service |
 | `feedtext` | `feedtext` | `manual:feedtext` | CADE publishes the topical index |
@@ -31,12 +32,13 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
 
 - Before you call it, show the operator the task type, the domains and their count, and get a yes. `confirm_count` repeats that count.
 - An article start on an automatic domain starts generation and spends the domain's quota.
-- `task_type` is one of `article`, `crawl`, `categorization`, `css_analysis`, `faq`, `keyword_discovery`, `assistant_audit`, `site_health_fix`, `gmb_audit`, `pagespeed_fix`. Summary and feedtext jobs open on their own: summaries when seo-service asks for one, feedtext when a work group's articles are stored.
+- `task_type` is one of `article`, `crawl`, `categorization`, `css_analysis`, `faq`, `keyword_discovery`, `find_keywords`, `assistant_audit`, `site_health_fix`, `gmb_audit`, `pagespeed_fix`. Summary and feedtext jobs open on their own: summaries when seo-service asks for one, feedtext when a work group's articles are stored.
 - `options` takes only the type's own keys:
   - `article`: `platform`, `strategy`, `keyword`;
   - `crawl`: `url`, one page of the domain;
   - `categorization`: `analyze_css`;
   - `faq`: `question_id`, else the next unanswered question;
+  - `find_keywords`: none; CADE counts the keywords it looks for from the package less the list. A start is `skipped` with `not_on_platform`, `keyword_list_locked`, `keyword_list_full`, `profile_not_confirmed`, `search_console_not_ready`, `platform_unreachable` or `open_job` (a find already open on the domain);
   - `assistant_audit`: `pages`, up to 9 addresses of the domain to check beside the home page;
   - `site_health_fix`: `checks`, up to 20 Site health check ids (`4.03`) to fix; none fixes every finding;
   - `pagespeed_fix`: `pages`, up to 9 addresses of the domain; the job is then about those pages only, and with none it is about the worst pages. Start one only as `wordpress:fix-page-speed` says, one domain at a time;
