@@ -185,10 +185,12 @@ it will do, and wait for a typed yes.**
 
   ```
   api_write("POST", "{wp}/seo-toolkit/image-swaps/rollback", confirm_path="{wp}/seo-toolkit/image-swaps/rollback",
-            body={"page_url": "{page}"})
+            body={"confirm_route": "seo-toolkit/image-swaps/rollback", "body": {"page_url": "{page}"}})
   ```
 
-  `{"media_ids": [43495]}` for one image. **For the whole site, name every `media_id` the list shows**: CADE refuses
+  **Every `api_write` to the site wraps the WordPress body:** `{"confirm_route": "{the route after {wp}/}", "body":
+  {…}}`. CADE refuses any other shape before anything reaches the site. The inner body is `{"media_ids": [43495]}`
+  for one image. **For the whole site, name every `media_id` the list shows**: CADE refuses
   a rollback that names nothing. It answers `removed`, `deleted`, `kept` (each with its `reason`: `in_use` by another
   swap, `used_on_site` with `where`, or `delete_failed`) and `refused` (a copy whose marker no longer names its
   image). Report all four. Then open the page as a visitor (below) and confirm the original is back.
@@ -199,13 +201,14 @@ it will do, and wait for a typed yes.**
 
   ```
   api_write("POST", "{wp}/seo-toolkit/image-swaps", confirm_path="{wp}/seo-toolkit/image-swaps",
-            body={"enabled": false})
+            body={"confirm_route": "seo-toolkit/image-swaps", "body": {"enabled": false}})
   ```
 
   It deletes nothing and keeps every swap. Say that switching them back on needs a PageSpeed fixes job whose plan a
   person approved.
-- **Removing one swap:** `POST {wp}/seo-toolkit/image-swaps/{media id}` with `{"copy_ids": null}` (and `page_url` for
-  a page swap). It keeps the copy.
+- **Removing one swap:** `POST {wp}/seo-toolkit/image-swaps/{media id}` with the inner body `{"copy_ids": null}` (and
+  `page_url` for a page swap), wrapped the same way (`confirm_route` `seo-toolkit/image-swaps/{media id}`). It keeps
+  the copy.
 
 Outside a job, these are the only writes this skill sends to a site. Writing with `api_write` is for cade-mcp
 admins; if the connector says the person may read but not write, say an admin can do it.

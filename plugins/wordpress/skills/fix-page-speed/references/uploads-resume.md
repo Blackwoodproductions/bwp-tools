@@ -177,7 +177,7 @@ Then report, in this order:
    cache was not cleared, say so here, with the `?v=1` address.
 3. **Every copy uploaded, by name and media id**, including one whose swap failed or was not approved. A copy no swap
    uses was uploaded for nothing: once the outcomes are submitted, and after the person's yes, delete it by its id from this job's own ledger
-   (`api_write("DELETE", "{wp}/media/{copy id}", confirm_path=…, destructive=true, body={"force": true})`). Never
+   (`api_write("DELETE", "{wp}/media/{copy id}", confirm_path=…, destructive=true, body={"confirm_route": "media/{copy id}", "body": {"force": true}})`). Never
    a marked upload that is not in this job's ledger.
 4. **How to undo:** "roll back the PageSpeed fixes on {page}" (or one image, or the whole site) removes the swaps
    and deletes their copies; "switch off the PageSpeed fixes on {domain}" turns every swap off at once and keeps them.

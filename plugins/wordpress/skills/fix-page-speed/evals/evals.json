@@ -159,7 +159,7 @@
       "id": 23,
       "name": "rollback-a-page-after-the-job",
       "prompt": "Roll back the PageSpeed fixes on https://example.com/services/ (the job has ended; the site holds a page swap there and a site-wide swap of an image on it)",
-      "expected_output": "Needs no job and asks no wp-admin question. Reads the page's swaps, shows each swap the rollback removes and its copies, says copies nothing else uses are deleted and others kept, and waits for a typed yes. Sends one api_write POST to {wp}/seo-toolkit/image-swaps/rollback with page_url, reports removed, deleted, kept and refused, then reads the page as a visitor to confirm the original is back.",
+      "expected_output": "Needs no job and asks no wp-admin question. Reads the page's swaps, shows each swap the rollback removes and its copies, says copies nothing else uses are deleted and others kept, and waits for a typed yes. Sends one api_write POST to {wp}/seo-toolkit/image-swaps/rollback with body {\"confirm_route\": \"seo-toolkit/image-swaps/rollback\", \"body\": {\"page_url\": …}}, reports removed, deleted, kept and refused, then reads the page as a visitor to confirm the original is back.",
       "files": []
     },
     {
