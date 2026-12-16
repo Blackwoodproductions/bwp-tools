@@ -39,7 +39,7 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
   - `crawl`: `url`, one page of the domain;
   - `categorization`: `analyze_css`;
   - `faq`: `question_id`, else the next unanswered question;
-  - `find_keywords`: none; CADE counts the keywords it looks for from the package less the list. A start is `skipped` with `not_on_platform`, `keyword_list_locked`, `keyword_list_full`, `profile_not_confirmed`, `search_console_not_ready`, `platform_unreachable` or `open_job` (a find already open on the domain);
+  - `find_keywords`: none; the job waits for an agent at `proposal` on any domain. CADE counts the keywords it looks for from the package less the list. A start is `skipped` with `not_on_platform`, `keyword_list_locked`, `keyword_list_full`, `profile_not_confirmed`, `search_console_not_ready`, `platform_unreachable` or `open_job` (a find already open on the domain);
   - `topical_map`: none; any option answers 422. The job waits for an agent at `gather` on any domain, and the start locks the keyword list until the build ends. A start is `skipped` with `not_on_platform`, `profile_not_confirmed`, `search_console_not_ready`, `map_exists`, `keyword_list_not_confirmed`, `find_open` or `open_job`, and `refused` with `domain_not_found` or `keyword_list_not_confirmed`; `manual:topical-map` says what each means;
   - `assistant_audit`: `pages`, up to 9 addresses of the domain to check beside the home page;
   - `site_health_fix`: `checks`, up to 20 Site health check ids (`4.03`) to fix; none fixes every finding;
