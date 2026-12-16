@@ -65,7 +65,8 @@ For each page this plan works that has the finding:
    | It already has a swap in the scope you would plan, with `state` `active` or `off` (the list, read first) | No item: it was fixed before. Say so in the chat |
    | Otherwise | It can become items (below). Addresses with `coverable` false are left out of its `flagged_urls` and named in its `summary` |
 
-**Its saving** is the sum of `wasted_bytes` over its flagged addresses. Images whose saving is at least 10,240 bytes
+**Its saving** is the sum of `wasted_bytes` over its flagged addresses with `coverable` true: a file no copy can stand
+in for saves nothing, however large its waste. Images whose saving is at least 10,240 bytes
 qualify; take them largest saving first.
 
 **Main images first.** Read the page's result once, `api_get("/domains/{domain}/pagespeed-pages/{page_id}")` (the
