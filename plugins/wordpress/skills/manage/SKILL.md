@@ -226,7 +226,7 @@ A WordPress error comes back with WordPress's own status and message inside `bod
 | `stale_version` | Saved since your read: read the outline again |
 | `unknown_element`, `invalid_changes` | Use element ids from the outline, for `after` too; 1 to 50 changes, each `{"id", "settings"}`; 1 to 10 sections, each `{"after", "heading", "level", "html"}` |
 | `unsupported_layout` | The page's top-level elements are neither sections nor containers: no section is added; tell the person |
-| `markup_removed` (`data.status` 422) | WordPress removes the tags `error` names from added text (a `script`, `style` or `iframe`, for one): nothing was saved. Send the section again without them, after showing the person the new text |
+| `markup_removed` (`data.status` 422) | WordPress removes the tags `error` names from added text (a `script`, `style` or `iframe`, for one), or the words between a `<` and a `>`: nothing was saved. Send the section again without those tags, or with "less than" and "more than" written out, after showing the person the new text |
 | `rest_missing_callback_param` (`data.status` 400) naming `changes`, after an `add` | The site's plugin is too old to add a section: nothing was saved. Tell the person it needs an update (`plugin-update`, as under `PLUGIN_ROUTE_MISSING`). A write of `changes` alone still works |
 | A `200` without `added` after a write that sent `add` | The plugin is too old for `add`: the `changes` were saved, the section was not added. Tell the person it was not added and that the plugin needs an update (`plugin-update`, as under `PLUGIN_ROUTE_MISSING`) |
 | `not_editable` | Elementor would not let CADE's WordPress user save the document; it needs a look in wp-admin |
