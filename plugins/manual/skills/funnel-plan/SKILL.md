@@ -62,7 +62,7 @@ Send `pages` and `keywords`.
 3. **Read where the title is not enough.** A title such as "Home", "Services" or a slug hides what a page covers. `site_pages` gives each page's `page_id`; `site_page(domain, page_id)` reads its text. Read a page before you call it a service page, and before you make it a keyword's candidate on its title alone.
 4. **Keywords.** Every keyword of `context.keywords` once, as listed, and no other. Each gives:
    - `sub_intent`: one of `sub_intents`, the kind of page its searchers want;
-   - `candidates`: at most 8 addresses of your `pages`, the best first: `map_page` where it is set, the named page (always, when the crawl holds it), the pages of `shown_pages`, then pages you judge to be about it;
+   - `candidates`: at most 8 addresses of your `pages`, the best first: `map_page` where it is set and the crawl holds it, the named page (always, when the crawl holds it), the pages of `shown_pages` that the crawl holds, then pages you judge to be about it. A page the crawl does not hold is refused: leave it out;
    - `results_show`: `providers` when most of the top results are businesses like this one, `guides` when most are guides, directories or encyclopedias, `mixed` when neither leads, and `not_read` when you did not read them.
 5. **Search results, only where the map leaves the choice open.** `keyword_serp(domain, keyword)` is paid (`manual:keywords`). Read it only for a keyword the map did not place on a site page: no `map_page` and no `section_of`. There the results settle line 2 of the decision test (guides mean articles) and line 4 (two keywords sharing most results). A keyword the map already put on a page of the site, or made a section, is `not_read`. One call per keyword: keep the answer. `aggregator` marks a result that is not a business's own page. Read a result's text with `serp_page` only when its title does not tell you enough.
 
@@ -81,7 +81,7 @@ Send `rows`: one row for each confirmed keyword, and a services page row or an a
 
 For each keyword, work down `context.rules`' test and stop at the first line that applies:
 
-1. The customer named a page (`named_page`): `adjust` that page, even when it suits the keyword badly, and say so in the reason. When `named_page_note` says CADE wrote it, go on down the test.
+1. The customer named a page (`named_page`) that the crawl holds: `adjust` that page, even when it suits the keyword badly, and say so in the reason. When `named_page_note` says CADE wrote it, or the crawl does not hold it, go on down the test.
 2. The search results show guides or directories, not provider pages (`results_show` `guides` in `approved.survey`): `articles`.
 3. A page of the site labelled `service` or `home` already answers the keyword: `adjust` that page. It answers when it is one of the keyword's candidates or a page Search Console shows for it, its label is `home`, `service`, `service_hub` or `location`, its address is not a placeholder (`?Action=`) or a FAQ address, and you judge it is about that service.
 4. The keyword shares most of its search results with another keyword, or differs from it only in wording: a `section` of that keyword's row.
@@ -109,7 +109,7 @@ Each row is `{id, keyword, decision, reason}` plus the fields of its decision:
 - `address`: a lower-case path of letters, digits and single hyphens with a slash at each end, such as `/boiler-repair/`, that no crawled page and no other row uses.
 - `page_kind`: a kind `offers` lists. `template`: one of its `templates`; for a service page, `suggested_templates` holds three for the keyword. `layout`: one of its layout `key`s.
 
-**The services page.** Every service page sits under the services page. A plan that builds a service page has one: the page your survey labelled `service_hub`, adjusted, or a new one built with `page_kind` `services_page`, as the first row. A keyword's row may be it; otherwise add a row with no keyword, such as `{"id": "services-page", "decision": "build", ...}`.
+**The services page.** Every service page sits under the services page. A plan that builds a `service_page` also has a services page row: one that builds a `services_page`, or one that adjusts the page your survey labelled `service_hub`. A keyword's row may be it; otherwise add a row with no keyword, such as `{"id": "services-page", "decision": "build", ...}`. A plan that builds no service page needs none.
 
 **The areas page.** A location page sits under the areas page, which lists the places served. When the plan builds a location page and the site has no page that lists its areas, add a row with no keyword that builds one (`page_kind` `areas_page`). `offers` holds neither kind when the profile serves no areas.
 
@@ -129,7 +129,7 @@ Each row is `{id, keyword, decision, reason}` plus the fields of its decision:
 
 A `build` row gives one `pictures` entry for each illustrating place of its layout, as `{place, prompt, description}`:
 
-- `place`: a place name `offers` lists for the layout. A layout's service tiles follow the number of service pages the plan builds or adjusts (pages labelled `service`), and its town tiles the profile's areas, so the places `offers` lists are an example; the check names the exact places when they differ.
+- `place`: a place name `offers` lists for the layout. Most layouts' places are one each: `hero_split-1`, `hero_cover-1`, `hero_mosaic-1` to `-3`, `process_timeline-1`, `first_visit-1`, `included-1`, `why_split-1`. Only the service tiles follow the plan's count of service pages (the `service_page` rows it builds and the pages labelled `service` it adjusts): `services_cards` has one place per service page when there are 2 or 3, and none otherwise; `services_bento` has 5 places when there are exactly 5, and none otherwise. `offers` lists them for the profile's own number of services, as an example; the check names the exact places when they differ.
 - `prompt`: at most 1,000 characters saying what the picture shows in plain words: the subject, the setting, the light. Fit it to the place: a hero shows the service being done or its result in a local setting; a tile shows the one service or town it stands for. Give each place on the page a different picture. End it with "No text, no logos, no real people." Never a real or named person (the owner and staff included), a brand, a sign or any words, and never the shape: CADE adds the place's shape and the rules when it makes the picture.
 - `description`: the alt text, at most 300 characters, one sentence that says what the picture shows, such as "A plumber's hands tightening a copper pipe joint under a kitchen sink." Every prompt has one.
 
@@ -137,7 +137,7 @@ Leave `prompt` out only to leave a place empty; the check refuses an empty promp
 
 ### Fields the system sets
 
-`label`, `found_well`, `template_chosen_by`, `layout_chosen_by`, `changed_reason`, `send_back` and `revised`: leave them out, or send them as `output` holds them. A row a person changed carries their `changed_reason`, why they changed it; the packet never says who. CADE writes them on every submission, over anything sent in them, and never compares them.
+`label`, `found_well`, `template_chosen_by`, `layout_chosen_by`, `changed_reason`, `send_back` and `revised`: leave them out, or send them as `output` holds them. A row a person changed carries their `changed_reason` (a new decision, and why), or `template_chosen_by` or `layout_chosen_by` `person` (a template or layout they picked); the packet never says who. CADE writes them on every submission, over anything sent in them, and never compares them.
 
 The checks refuse:
 - a confirmed keyword with no row or two, a keyword that is not on the list, a row with no keyword that is not the services page or the areas page, and two rows with one `id`;
@@ -150,7 +150,7 @@ The checks refuse:
 - an `address` that is not a lower-case path with a slash at each end, is used twice, or is already a page of the site;
 - a `page_kind`, `template` or `layout` not on offer for the kind; the finding lists what is;
 - a picture place missing, unknown or given twice, an empty prompt, and a prompt with no `description`;
-- after a send back, a row nobody marked that differs from the plan sent back, and a row of that plan left out.
+- after a send back, a row nobody marked that differs from the plan sent back in a field or in a picture place it kept, and a row of that plan left out.
 
 Each finding names one field, such as `rows[3].layout`, and says how to fix it. Fix every finding and send the whole output again, as `manual:work-jobs` says.
 
@@ -174,7 +174,7 @@ A send back reopens `plan` for you, with `survey` kept: a watcher wakes you with
 - `output` is the plan as it was sent back, a person's changes in it. Each marked row carries the person's words in `send_back`; the note names the same rows, one line each.
 - The packet leaves out the survey, the crawled pages and each keyword's evidence, so that your plan fits beside it. Read them again where a marked row needs them: `site_pages`, `search_console_queries` (searches with impressions and clicks) and `keyword_list`.
 - Change only the marked rows, as each line of the note asks: "build a new page" means `decision` `build` with every build field, pictures included, and a new reason.
-- Send every other row exactly as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word, in the same order. Copy them; never reword a reason or tidy a prompt. Keep every row: one left out is refused. A row a person changed (it has a `changed_reason`) stays as they left it.
+- On every other row, keep every field and every picture as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word. Copy them; never reword a reason or tidy a prompt. When a marked row changes the plan's count of service pages, a services page's tiles change with it: write prompts only for the picture places the new count adds, and drop the places it removes; the check names them. Keep every row: one left out is refused. A row a person changed (it has a `changed_reason`, or `template_chosen_by` or `layout_chosen_by` `person`) stays as they left it.
 - You may add a row the change needs, such as a services page row when a marked row becomes a service page to build.
 - A note that marks no row lets any row change: do what it says.
 
