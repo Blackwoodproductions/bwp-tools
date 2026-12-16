@@ -89,7 +89,7 @@ Write at most `asked_for` keywords, each `{keyword, source, backed_by, page}`:
 - `keyword`: the search, in lower case.
 - `source`: `services`, `site_searches`, `page_searches`, `similar_businesses` or `search_suggestions`.
 - `backed_by`: what backs the source:
-  - `services`: a service's `name`; `site_searches`: a `query`; `page_searches`: the named page's `url`;
+  - `services`: a service's `name`; `site_searches`: a `query`; `page_searches`: a `query` from that named page's `searches` (set `page` to the page's `url`);
   - `similar_businesses`: the address of the similar business's site you read with `serp_page`, never the domain's own;
   - `search_suggestions`: the suggestion exactly as `keyword_suggest` gave it.
 - `page`: the named page's `url`, on the one keyword proposed for that page; otherwise leave it out.
