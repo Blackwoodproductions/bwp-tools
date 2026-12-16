@@ -247,7 +247,7 @@ call of `fixes`, read `references/page-images.md` and `references/uploads-resume
 
 ### Before anything: the write tool must ask
 
-You cannot see how this window handles permissions, so ask. **The order when a job is to be started is fixed: this
+You cannot always see how this window handles permissions, so ask. **The order when a job is to be started is fixed: this
 question, then "Start"'s two reads, then its undo check, then the reads that naming a page needs, then its start question.** Nothing is read from CADE
 before this question is answered. Say: "This job writes to the
 live site, and the `job_write` prompt is the check on every write. Please confirm both, in a typed answer:
@@ -257,6 +257,12 @@ live site, and the `job_write` prompt is the check on every write. Please confir
 
 **Go no further without a clear yes to both.** Silence, or a yes to one, is not a yes. On anything else, start no
 job: give the report and the plan as the rest of this skill does.
+
+**What you can see outranks the answer.** A tool result marked "Allowed by auto mode", or a note from the system that
+bypass permissions or auto mode is active, means the prompt is skipped, whatever the person answered. Treat the
+answer as a no: say what you saw, ask the person to switch the window to the default mode (Shift+Tab until it no
+longer reads auto or bypass) and to confirm again. This holds at every point the question is asked, and if such a
+mark appears later in the session, send no further write until the person has switched and confirmed again.
 
 **The same question is asked again every time `fixes` is entered** (`references/uploads-resume.md`, step 0), whatever
 was answered here: a job taken up by name never passes this point, and a window's mode can change in the hours a
@@ -302,6 +308,12 @@ test has a result for.
 - **When the job will run a new test or wait for one that is running** (`can_start_now` true, or `run_in_progress`
   true): the list is not known yet; a running test's list is not complete. Name the page as the person gave or
   confirmed it, and set `{warning}` in the question.
+
+**A job that names no page, on a test already made where every page scores 90 or more on mobile, has nothing to
+work on:** CADE ends it at once, and it still counts as one of the day's starts. Read the list (`per_page` 100) when
+`can_start_now` and `run_in_progress` are both false and no page is named. If no page with a result scores under 90
+on mobile, start no job: say so, give the lowest mobile and desktop scores, and offer to name pages instead (the
+pages with the most image savings in the test are the useful ones: `references/page-images.md`).
 
 Then ask one question, doing no date arithmetic:
 

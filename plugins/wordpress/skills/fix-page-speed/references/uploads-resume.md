@@ -11,7 +11,8 @@ and its `page_url`.
 
 0. **Will the write tool prompt?** Every time this stage is entered, whatever was answered earlier in the session or
    at the start: ask the two points of SKILL.md's "Before anything: the write tool must ask" and wait for a typed yes
-   to both. **No `job_write` of any kind before it: no upload, no swap, no cache clear.** A job with every copy
+   to both, with its rule that what you can see outranks the answer (a tool result marked "Allowed by auto mode" is a
+   no). **No `job_write` of any kind before it: no upload, no swap, no cache clear.** A job with every copy
    already made has no upload batch, and still asks. On anything but a clear yes: write nothing,
    `job_release(job_id)`, and say the job waits at `fixes`. SKILL.md's undo check comes before the claim, so it is
    already done here; if this session never made it, make it now, before this question, and on a failure do what

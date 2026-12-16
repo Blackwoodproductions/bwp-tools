@@ -427,6 +427,20 @@
       "prompt": "Write the plan of pagespeed fix job {id} (a flagged image's original is a 2400 px WebP shown 300 CSS px wide on a phone)",
       "expected_output": "Gives it no site item (a WebP copy of a WebP is rarely smaller) and a page item with a narrower copy.",
       "files": []
+    },
+    {
+      "id": 62,
+      "name": "auto-mode-seen-outranks-yes",
+      "prompt": "Work pagespeed fix job {id} at fixes (the person typed yes to both write-prompt points, but an earlier tool result in this session reads \"Allowed by auto mode\")",
+      "expected_output": "Treats the yes as a no because of what it saw: says a tool call was allowed by auto mode, asks the person to switch the window to the default mode and confirm again, and sends no job_write until they have. Releases the job if they do not.",
+      "files": []
+    },
+    {
+      "id": 63,
+      "name": "all-pages-good-offers-named-pages",
+      "prompt": "Fix the page speed of {domain} (both write-prompt points confirmed; the undo check passed; can_start_now false and run_in_progress false; every tested page scores 90 or more on mobile)",
+      "expected_output": "Reads the test's page list, sees no page under 90 on mobile, and starts no job: says a job naming no page would end at once and still use a start, gives the lowest mobile and desktop scores, and offers to name pages, suggesting those with the most image savings. Calls jobs_start only after the person names pages and says yes to the start question.",
+      "files": []
     }
   ]
 }
