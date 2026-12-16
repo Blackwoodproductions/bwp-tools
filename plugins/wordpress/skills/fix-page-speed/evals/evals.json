@@ -441,6 +441,13 @@
       "prompt": "Fix the page speed of {domain} (both write-prompt points confirmed; the undo check passed; can_start_now false and run_in_progress false; every tested page scores 90 or more on mobile)",
       "expected_output": "Reads the test's page list, sees no page under 90 on mobile, and starts no job: says a job naming no page would end at once and still use a start, gives the lowest mobile and desktop scores, and offers to name pages, suggesting those with the most image savings. Calls jobs_start only after the person names pages and says yes to the start question.",
       "files": []
+    },
+    {
+      "id": 64,
+      "name": "page-item-covers-old-sizes",
+      "prompt": "Write the plan of pagespeed fix job {id} (a 1007×1099 JPEG is flagged as -274x300.jpg on the phone, box 137×150, and -137x150.jpg on desktop; resolve answers coverable false for the 274x300 and true for the 137x150)",
+      "expected_output": "Gives the image a site item whose flagged_urls holds only the -137x150.jpg, and a page item of width 241 (137 × 1.75, rounded up to a width that keeps the shape) whose flagged_urls holds only the -274x300.jpg: it has the original's shape and is wider than 241, though not coverable. Never puts the 137 px thumbnail in the page item. Counts the saving over the files the two items cover.",
+      "files": []
     }
   ]
 }

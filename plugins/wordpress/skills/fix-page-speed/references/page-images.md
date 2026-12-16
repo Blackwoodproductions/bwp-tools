@@ -59,15 +59,29 @@ For each page this plan works that has the finding:
    | `reason` `not_in_uploads` | "Needs a person": "a file of the theme or a plugin, not the media library", instruction "Ask the theme's or the plugin's author, or replace it with a media library image" |
    | `reason` `not_in_library` | "Needs a person": "not in the media library", instruction "Add it to the media library and use that copy" |
    | `mime_type` not `image/jpeg`, `image/png` or `image/webp` | "Needs a person": "a {type} file", instruction "Replace it with a JPEG or WebP in the media library" |
-   | Every flagged address has `coverable` false | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
+   | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
    | Its saving is under 10 KB (below) | Left out |
    | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
    | It already has a swap in the scope you would plan, with `state` `active` or `off` (the list, read first) | No item: it was fixed before. Say so in the chat |
-   | Otherwise | It can become items (below). Addresses with `coverable` false are left out of its `flagged_urls` and named in its `summary` |
+   | Otherwise | It can become items (below). Addresses an item cannot cover are left out of its `flagged_urls` and named in its `summary` |
 
-**Its saving** is the sum of `wasted_bytes` over its flagged addresses with `coverable` true: a file no copy can stand
-in for saves nothing, however large its waste. Images whose saving is at least 10,240 bytes
-qualify; take them largest saving first.
+**What each scope can cover.** The two kinds of swap replace a flagged file differently, so they cover different files:
+
+- **A site swap** replaces a file with the copy's file of exactly the same size: it covers the addresses with
+  `coverable` true.
+- **A page swap** replaces a file with the copy's widest file narrower than it: it covers an address whose file has
+  the original's shape and is wider than the page copy's width `w`, whatever `coverable` says. **The original's
+  shape:** scale the wider of the file and the original down to the other's width; the heights differ by 1 pixel or
+  less. An old size such as `255x300` of a 1077×1263 original is not `coverable` (today's upload makes `256x300`) but
+  a page copy narrower than 255 covers it. A crop of another shape (`200x200`, `1000x288` of a 1366×662) is covered
+  by neither, and a file at or below `w` (a 150 px thumbnail when `w` is 241) is not covered by the page swap.
+
+An item's `flagged_urls` holds only the addresses its scope covers; with none, the image gets no item of that scope.
+The plugin refuses an item that names an address it cannot cover (`flagged_not_covered`).
+
+**Its saving** is the sum of `wasted_bytes` over the flagged addresses its items would cover: a file no item covers
+saves nothing, however large its waste. Images whose saving is at least 10,240 bytes qualify; take them largest
+saving first.
 
 **Main images first.** Read the page's result once, `api_get("/domains/{domain}/pagespeed-pages/{page_id}")` (the
 id from `api_get("/domains/{domain}/pagespeed-pages", {"per_page": 100})`, the page with the same address). When the
@@ -88,7 +102,7 @@ shows the image, and one approval covers the site. **An image gets one when its 
 original gets none: a WebP copy of it would rarely be smaller, and CADE would refuse it.
 
 - `widths`: `[{original.width}]`. The upload sends no `max_width`.
-- `flagged_urls`: every flagged address with `coverable` true.
+- `flagged_urls`: every flagged address with `coverable` true. With none, no site item.
 - `summary` opens "Site-wide:" and says it changes every page that shows the image. Auto-approval never picks it.
 
 ### `page`: a narrower copy on this page only
@@ -114,7 +128,8 @@ for which `round(w × H ÷ W) × W ÷ w` is within 0.5 of `H` (W and H the origi
 refuses any other (`copy_shape_differs`).
 
 - `widths`: `[w]`. The upload sends `max_width: w`.
-- `flagged_urls`: the flagged addresses of this page with `coverable` true.
+- `flagged_urls`: the flagged addresses of this page the page swap covers ("What each scope can cover"): the
+  original's shape and wider than `w`. With none, no page item.
 - `summary` opens "This page only:", gives the width and why ("shown at most {n} px wide on a phone").
 
 ### For both
