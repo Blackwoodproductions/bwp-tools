@@ -44,7 +44,7 @@
     {
       "name": "manual",
       "source": "./plugins/manual",
-      "description": "Work CADE manual-mode jobs with your own Claude (work-jobs, article, site-profile, keywords, topical-map, faq, summary, feedtext, including find keywords and topical map jobs), and start and claim Assistant audits, Site health fix jobs and GMB audits for the wordpress plugin. Sign in with your company Google account."
+      "description": "Work CADE manual-mode jobs with your own Claude (work-jobs, article, site-profile (with service prices), keywords, topical-map, faq, summary, feedtext, including find keywords and topical map jobs), and start and claim Assistant audits, Site health fix jobs and GMB audits for the wordpress plugin. Sign in with your company Google account."
     },
     {
       "name": "wordpress",
