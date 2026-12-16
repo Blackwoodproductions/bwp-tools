@@ -229,9 +229,10 @@ curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' '{page address}' | grep -o 'f
 its `srcset` and its `sizes` (the last length in `sizes`, such as `127px`) and work out the file a 2x phone picks:
 
 1. The width wanted is that length × 2. List the candidates by width.
-2. The browser takes the narrowest candidate at least that wide, or the widest when none is. When the one just
-   narrower is close (its width ÷ the length is at least the square root of (the wanted density × the wider one's
-   density)), Chrome takes the narrower one instead.
+2. A candidate's density is its width ÷ the length. The browser takes the narrowest candidate at least that wide,
+   or the widest when none is. Chrome takes the one just narrower instead when the wanted density (2) is below the
+   square root of (the narrower one's density × the wider one's). Example: `sizes` 127px, candidates 226w and 873w:
+   densities 1.78 and 6.87, root 3.5, so a 2x phone takes the 226.
 3. If that file is a flagged original, not a `from-{media id}-` copy, the swap does not reach most phones: the item is
    not `done`. Report it as failed with what the `srcset` lists and which file a 2x phone takes, and keep the swap
    (it harms nothing). Do the same for 1x with the length × 1.
