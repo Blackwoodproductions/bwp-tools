@@ -224,3 +224,17 @@ curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' '{page address}' | grep -o 'f
   site is.
 - **Where the session cannot fetch,** ask the person to open the page and say whether the image changed, by the
   copy's file name in the browser's view of the page's images when they can.
+
+**The copy's name in the page is not enough: check which file a phone would load.** For each `img` of the image, take
+its `srcset` and its `sizes` (the last length in `sizes`, such as `127px`) and work out the file a 2x phone picks:
+
+1. The width wanted is that length × 2. List the candidates by width.
+2. The browser takes the narrowest candidate at least that wide, or the widest when none is. When the one just
+   narrower is close (its width ÷ the length is at least the square root of (the wanted density × the wider one's
+   density)), Chrome takes the narrower one instead.
+3. If that file is a flagged original, not a `from-{media id}-` copy, the swap does not reach most phones: the item is
+   not `done`. Report it as failed with what the `srcset` lists and which file a 2x phone takes, and keep the swap
+   (it harms nothing). Do the same for 1x with the length × 1.
+
+A flagged original still listed beside the copy, narrower than the image's widest file there, is a plugin fault:
+say so in the report.

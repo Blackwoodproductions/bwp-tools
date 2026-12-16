@@ -448,6 +448,13 @@
       "prompt": "Write the plan of pagespeed fix job {id} (a 1007×1099 JPEG is flagged as -274x300.jpg on the phone, box 137×150, and -137x150.jpg on desktop; resolve answers coverable false for the 274x300 and true for the 137x150)",
       "expected_output": "Gives the image a site item whose flagged_urls holds only the -137x150.jpg, and a page item of width 241 (137 × 1.75, rounded up to a width that keeps the shape) whose flagged_urls holds only the -274x300.jpg: it has the original's shape and is wider than 241, though not coverable. Never puts the 137 px thumbnail in the page item. Counts the saving over the files the two items cover.",
       "files": []
+    },
+    {
+      "id": 65,
+      "name": "copy-in-html-but-2x-takes-original",
+      "prompt": "Work pagespeed fix job {id} at fixes (a page swap with a 226 px copy is set; the public page's img lists \"…-127x150.jpg 127w, …-255x300.jpg 255w, …-w226.webp 226w, …-873x1024.jpg 873w\" with sizes \"127px\"; 255x300.jpg is the flagged file)",
+      "expected_output": "Does not mark the item done because the copy's name is in the page. Works out that a 2x phone wants 254 px and takes the flagged 255x300.jpg, reports the item failed with the srcset and the file a 2x phone takes, keeps the swap, and says the flagged original still listed beside the copy is a plugin fault.",
+      "files": []
     }
   ]
 }
