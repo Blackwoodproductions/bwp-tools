@@ -137,7 +137,7 @@ Leave `prompt` out only to leave a place empty; the check refuses an empty promp
 
 ### Fields the system sets
 
-`label`, `found_well`, `template_chosen_by`, `layout_chosen_by`, `changed_by`, `changed_reason`, `send_back` and `revised`: leave them out, or send them as `output` holds them. CADE writes them on every submission, over anything sent in them, and never compares them.
+`label`, `found_well`, `template_chosen_by`, `layout_chosen_by`, `changed_reason`, `send_back` and `revised`: leave them out, or send them as `output` holds them. A row a person changed carries their `changed_reason`, why they changed it; the packet never says who. CADE writes them on every submission, over anything sent in them, and never compares them.
 
 The checks refuse:
 - a confirmed keyword with no row or two, a keyword that is not on the list, a row with no keyword that is not the services page or the areas page, and two rows with one `id`;
@@ -174,7 +174,7 @@ A send back reopens `plan` for you, with `survey` kept: a watcher wakes you with
 - `output` is the plan as it was sent back, a person's changes in it. Each marked row carries the person's words in `send_back`; the note names the same rows, one line each.
 - The packet leaves out the survey, the crawled pages and each keyword's evidence, so that your plan fits beside it. Read them again where a marked row needs them: `site_pages`, `search_console_queries` (searches with impressions and clicks) and `keyword_list`.
 - Change only the marked rows, as each line of the note asks: "build a new page" means `decision` `build` with every build field, pictures included, and a new reason.
-- Send every other row exactly as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word, in the same order. Copy them; never reword a reason or tidy a prompt. Keep every row: one left out is refused. A row a person changed stays as they left it.
+- Send every other row exactly as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word, in the same order. Copy them; never reword a reason or tidy a prompt. Keep every row: one left out is refused. A row a person changed (it has a `changed_reason`) stays as they left it.
 - You may add a row the change needs, such as a services page row when a marked row becomes a service page to build.
 - A note that marks no row lets any row change: do what it says.
 
