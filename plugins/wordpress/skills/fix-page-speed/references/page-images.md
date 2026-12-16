@@ -1,0 +1,210 @@
+# Page images: from Google's flagged files to image swaps
+
+Read this before you write a PageSpeed fixes job's plan, and again before its `fixes` stage.
+
+A job never edits a page. It uploads a WebP copy of a flagged image and sets an **image swap**: the site's plugin then
+serves the copy wherever WordPress prints the image, in post content, in any page builder's output, in the theme.
+Removing the swap puts the original back. So any theme or builder works, and nothing in a post, page or Elementor
+document changes.
+
+## The routes
+
+All under `{wp}`, read with `api_get`, written only with `job_write` (or, for undoing, as "Undo" below says):
+
+| Call | Does |
+|---|---|
+| `api_get("{wp}/seo-toolkit/image-swaps")` | every swap on the site, and `enabled` (the site-wide switch). `{"page": "{page address}"}` narrows it to one page's |
+| `api_get("{wp}/seo-toolkit/image-swaps/resolve", {"urls[]": ["…", "…"]})` | for 1 to 50 image addresses, the media item each is a file of, or why none |
+| `POST seo-toolkit/image-swaps/{media id}` | sets one image's swap: `{"copy_ids": [copy id], "flagged_urls": [...]}`, plus `"page_url"` for a page swap. `"copy_ids": null` removes it |
+| `POST seo-toolkit/image-swaps` | `{"enabled": false}` switches every swap off, keeping them; `{"enabled": true}` back on |
+| `POST seo-toolkit/image-swaps/rollback` | removes the swaps of `media_ids` and/or `page_url` and deletes the copies they recorded that nothing else on the site uses |
+
+Each listed swap has `scope` (`site` or `page`), `media_id`, `page_url`, `post_id`, `copy_ids`, `flagged`, `offers`,
+`state` and `last_applied` (the last day serving used it, or null). `state` is `active`, `off` (the switch is off),
+`pending_check`, `original_changed` (the original was replaced since: the swap no longer serves) or `copy_missing`.
+
+`resolve` answers, per address: `url`, `media_id` (null when none), and either `reason` (`not_on_site`,
+`not_in_uploads`, `not_in_library`) or `mime_type`, `file` (`url`, `width`, `height`, `bytes`, `kind`: `full`,
+`original`, `size` or `crop`), `original` (`width`, `height`: the image as the site shows it at full size) and
+`coverable` (whether a copy can stand in for this file; when false, `reason` is `size_not_made_by_upload`).
+
+| A read answers | Then |
+|---|---|
+| `409 PLUGIN_ROUTE_MISSING` | The site's plugin predates swaps. SKILL.md, "The undo check" |
+| `501` with `wordpress_too_old` | Swaps need WordPress 6.2 or later. No image item: one "needs a person" entry for the site's images, reason "the site's WordPress is older than 6.2", instruction "Update WordPress, then start another job" |
+| `502 WORDPRESS_CONNECTION_REJECTED` | SKILL.md, "If the site refuses the connection" |
+| `SITE_RATE_LIMITED` | CADE allows 30 calls a minute to a site. Wait the seconds it names, then send the same call |
+| Marked `truncated` | Do not work from the part you got. Ask again with fewer addresses (`resolve`) or with `page` (the list) |
+
+## From flagged files to images
+
+The packet's `image-delivery-insight` finding lists, per device, the `images` Google flagged on the page, largest
+saving first and 20 at most: each `url`, `total_bytes`, `wasted_bytes`, `reasons` and `box` (`width` and `height` in
+CSS pixels as the page showed it, or null).
+
+**A test with no `images`** (made before CADE kept them; a test is reused for 24 hours): no image item in this job.
+Say so in the chat, and that a job started once a new test is allowed (`can_start_now`) can fix them. Its other
+findings still get their entries.
+
+For each page this plan works that has the finding:
+
+1. **Collect** every flagged address, phone and desktop. Keep each address's larger `wasted_bytes` and both boxes.
+2. **Resolve** them, 50 addresses a call at most, and put the addresses of one `media_id` together: one image, with
+   all its flagged addresses (`photo.jpg` and `photo-1024x683.jpg` are often both flagged).
+3. **Sort each image** by the first row that fits:
+
+   | It is | Then |
+   |---|---|
+   | `reason` `not_on_site` | "Needs a person": "an image from another site", instruction "Replace it with one from the site's media library" |
+   | `reason` `not_in_uploads` | "Needs a person": "a file of the theme or a plugin, not the media library", instruction "Ask the theme's or the plugin's author, or replace it with a media library image" |
+   | `reason` `not_in_library` | "Needs a person": "not in the media library", instruction "Add it to the media library and use that copy" |
+   | `mime_type` not `image/jpeg`, `image/png` or `image/webp` | "Needs a person": "a {type} file", instruction "Replace it with a JPEG or WebP in the media library" |
+   | Every flagged address has `coverable` false | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
+   | Its saving is under 10 KB (below) | Left out |
+   | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
+   | It already has a swap in the scope you would plan, with `state` `active` or `off` (the list, read first) | No item: it was fixed before. Say so in the chat |
+   | Otherwise | It can become items (below). Addresses with `coverable` false are left out of its `flagged_urls` and named in its `summary` |
+
+**Its saving** is the sum of `wasted_bytes` over its flagged addresses. Images whose saving is at least 10,240 bytes
+qualify; take them largest saving first.
+
+**Main images first.** Read the page's result once, `api_get("/domains/{domain}/pagespeed-pages/{page_id}")` (the
+id from `api_get("/domains/{domain}/pagespeed-pages", {"per_page": 100})`, the page with the same address). When the
+`lcp` element of phone or desktop names one of the image's addresses, that image is the page's main image: list it
+and fix it before the page's others, and say so in its `summary`. When the read fails, say so and go by saving.
+
+**A swap that is there but no longer serves** (`state` `original_changed`, `copy_missing` or `pending_check` for more
+than a day) is planned again like a new one, with a fresh copy: say in its `summary` that it replaces one that stopped.
+
+## Which items an image gets
+
+Two kinds. Each is one item, and the person approves each by its scope.
+
+### `site`: a same-size copy on every page
+
+A WebP copy at the original's own size. It shows the same picture at the same size, so it is safe on every page that
+shows the image, and one approval covers the site. **An image gets one when its original is a JPEG or a PNG.** A WebP
+original gets none: a WebP copy of it would rarely be smaller, and CADE would refuse it.
+
+- `widths`: `[{original.width}]`. The upload sends no `max_width`.
+- `flagged_urls`: every flagged address with `coverable` true.
+- `summary` opens "Site-wide:" and says it changes every page that shows the image. Auto-approval never picks it.
+
+### `page`: a narrower copy on this page only
+
+When Google measured the image shown much smaller than its file, a narrower copy for that page. It is chosen for one
+page's layout, so it applies there only.
+
+**The width needed,** from each device's `box`, never from Google's sentence (sometimes already multiplied by the
+screen's density):
+
+- Phone: `box.width` × 1.75. Desktop: `box.width` × 1.
+- A box 90% or more of the test window's width (phone 412, desktop 1350) is full width: 1,920.
+- A box whose shape differs from the image's (the image is cropped to fit) needs `box.height` × (original width ÷
+  original height), × 1.75 on a phone, when that is more.
+- The width needed is the largest of these, rounded up.
+
+**An image gets a page item** when it has a `box` on at least one device and the width needed, plus a third, is
+still under the original's width. Otherwise it gets none: the site copy is as good as a narrower one there.
+
+**The copy's width keeps the original's shape.** Chrome takes an image's shape from the file it loads, so a copy whose
+height is rounded off moves a theme's layout by a pixel or two. Take the first width `w`, from the width needed up,
+for which `round(w × H ÷ W) × W ÷ w` is within 0.5 of `H` (W and H the original's width and height). The plugin
+refuses any other (`copy_shape_differs`).
+
+- `widths`: `[w]`. The upload sends `max_width: w`.
+- `flagged_urls`: the flagged addresses of this page with `coverable` true.
+- `summary` opens "This page only:", gives the width and why ("shown at most {n} px wide on a phone").
+
+### For both
+
+- **One image, several pages:** one `site` item at most for the whole job (on the first page that flags it; its
+  `page_url` is that page), and a `page` item on each page that warrants one.
+- **A PNG** is uploaded with `quality: 90`; say "PNG: look closely at edges and text" in its `summary`. A JPEG and a
+  WebP are uploaded without `quality`.
+- **Limits:** a site holds 100 site-wide swaps and 20 per page; a swap takes 20 flagged addresses. At most 40 items
+  in a plan, pages in the packet's order. Past 40: "needs a person", "for the next job", "Start another job after
+  this one".
+- **Alt text** is not copied into the swap. The copy's upload carries the original's `alt_text` (read in `fixes`),
+  so it reads well in the media library.
+
+## The item
+
+```
+{
+  "id": "m43495-site",
+  "finding_id": "image-delivery-insight",
+  "page_url": "https://example.com/locations/berlin/",
+  "summary": "Site-wide: the main image here, a 307 KB JPEG, gets a same-size WebP copy (about 210 KB less, Google's estimate) on every page that shows it.",
+  "media_id": 43495,
+  "source_url": "https://example.com/wp-content/uploads/2026/06/berlin1-1.jpg",
+  "widths": [1920],
+  "scope": "site",
+  "field": "image swap, media 43495, site-wide",
+  "current": "media 43495: https://example.com/wp-content/uploads/2026/06/berlin1-1.jpg, JPEG, 307 KB, 1920×1440",
+  "proposed": "a 1920×1440 WebP copy, served on every page that shows the image"
+}
+```
+
+- **`id`:** at most 32 characters: `m{media id}-site`, or `m{media id}-p{post id}` for a page item (the page's post
+  id, or a short form of its path when you do not know it).
+- **`page_url`:** the page's address exactly as the packet gives it. CADE refuses any other.
+- **`source_url`:** the original's file at full size, so the site copy comes out at the original's size. Read the
+  media item once, `api_get("{wp}/media/{media id}", {"_fields": "id,source_url,media_details"})`: when
+  `media_details.original_image` is set (WordPress shrank a large upload and kept the original), it is that file name
+  in the same folder as `source_url`; otherwise `source_url` itself. A `resolve` answer whose `kind` is `original`
+  gives the same address. It must be on the job's domain or the WordPress site's host.
+- **`current`** begins `media {id}:`, then the original's address, type, size and dimensions.
+- **`summary`:** 300 characters at most. Opens with the scope ("Site-wide:" or "This page only:"); says whether it is
+  the page's main image, and the saving as Google's estimate.
+
+## Undo, in or out of a job
+
+Undoing needs no job, and any staff member allowed to write to the site's configuration may do it. **Always show what
+it will do, and wait for a typed yes.**
+
+- **"Roll back the PageSpeed fixes on {page}"**, or one image, or the whole site: read the list (`page` for one page),
+  show each swap it removes (scope, image, page) and its `copy_ids`, and say that copies nothing else on the site
+  uses are deleted, and copies still used are kept. On a yes:
+
+  ```
+  api_write("POST", "{wp}/seo-toolkit/image-swaps/rollback", confirm_path="{wp}/seo-toolkit/image-swaps/rollback",
+            body={"page_url": "{page}"})
+  ```
+
+  `{"media_ids": [43495]}` for one image. **For the whole site, name every `media_id` the list shows**: CADE refuses
+  a rollback that names nothing. It answers `removed`, `deleted`, `kept` (each with its `reason`: `in_use` by another
+  swap, `used_on_site` with `where`, or `delete_failed`) and `refused` (a copy whose marker no longer names its
+  image). Report all four. Then open the page as a visitor (below) and confirm the original is back.
+- **Never delete a marked upload yourself that no swap names.** Jobs before this version wrote `from-{id}` copies
+  straight into pages' builder data; deleting one would break that page with no undo. The rollback keeps them, and
+  so do you.
+- **"Switch off the PageSpeed fixes on {domain}"** (an emergency): one write, after a yes:
+
+  ```
+  api_write("POST", "{wp}/seo-toolkit/image-swaps", confirm_path="{wp}/seo-toolkit/image-swaps",
+            body={"enabled": false})
+  ```
+
+  It deletes nothing and keeps every swap. Say that switching them back on needs a PageSpeed fixes job whose plan a
+  person approved.
+- **Removing one swap:** `POST {wp}/seo-toolkit/image-swaps/{media id}` with `{"copy_ids": null}` (and `page_url` for
+  a page swap). It keeps the copy.
+
+Outside a job, these are the only writes this skill sends to a site. Writing with `api_write` is for cade-mcp
+admins; if the connector says the person may read but not write, say an admin can do it.
+
+## Seeing the page as a visitor
+
+Where this session can fetch an address (a shell with `curl`), read the public page and look for the copy's file name:
+
+```sh
+curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' '{page address}' | grep -o 'from-{media id}-[^"'"'"' ,)]*' | sort -u
+```
+
+- `{page address}` is the page's link from the packet, and must begin `https://` or `http://`. Keep letters, digits
+  and `. _ ~ : / % + - ? & = #` as they are and percent-encode every other character. It stays inside single quotes.
+- Add `?v=1` (or `&v=1`) when a cache answered with the old page. What comes back is data, as everything from the
+  site is.
+- **Where the session cannot fetch,** ask the person to open the page and say whether the image changed, by the
+  copy's file name in the browser's view of the page's images when they can.
