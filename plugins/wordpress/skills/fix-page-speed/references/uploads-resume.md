@@ -148,7 +148,10 @@ whole address with its scheme, never the path or the title alone.
 | `UPLOAD_CONVERSION_BUSY`, `UPLOAD_IN_PROGRESS`, `SITE_RATE_LIMITED` | Wait as it says, look for the copy by name, then send the identical request. Three times at most |
 | `UPLOAD_OUTCOME_UNKNOWN`, or no answer to an upload | Look for the copy by name. Not there: set it aside, and after the wait it names and every other upload, look again and send once more. Then `failed`: "the file may still arrive" |
 | `UPLOAD_CONVERSION_NOT_SMALLER` | `skipped`: "already optimised" |
-| `JOB_UPLOAD_NOT_FROM_SITE` | `skipped`: "the file is not on the site's own host" |
+| `JOB_UPLOAD_NOT_FROM_SITE` | `skipped`: "the file is not on the site's own host, or its address redirects" |
+| `JOB_WRITE_NOT_THE_ITEMS` on an upload, saying whose file the address is, or that the plugin does not find it or would not say | `failed`, with CADE's message: the plugin does not name `source_url` as the item's media item's file. Send nothing again for that item, and go on with the others. Never try another address or another `media_id` |
+| `WORDPRESS_UNREACHABLE` on an upload, saying "nothing was sent. Try again" | The site failed CADE's question about the file, before any upload. Wait 30 seconds and send the identical request, twice at most; then `failed`: "the site did not answer" |
+| `PLUGIN_ROUTE_MISSING` on an upload | The site's plugin is older than 0.22.0. **Stop the stage**, `job_release(job_id)`, and SKILL.md, "The undo check" |
 | `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file. **A second copy refused with this code: stop the stage** and `job_release(job_id)`: the body is at fault, not the file. Print the ledger, say what was sent, and say the job waits at `fixes` |
 | No answer to a swap | Read the swaps list once: the swap is there with the copy (it landed) or not (`failed`, "no answer, and the swap is not set") |
 | `copy_older_than_original` | Upload a fresh copy (Uploads, step 5), once, then set the swap again |
@@ -158,7 +161,7 @@ whole address with its scheme, never the path or the title alone.
 | `flagged_not_covered`, `flagged_not_this_image` | `failed`, with the addresses it names |
 | `page_not_found`, `page_not_on_site`, `page_url_has_query`, `page_url_not_canonical` | `failed`: the plugin does not take the page's address (`page_url_not_canonical` gives the page's own address: name it in the report) |
 | `site_full`, `page_full` | `skipped`: "the site (or page) holds as many swaps as it can" |
-| `JOB_WRITE_NOT_THE_ITEMS`, `JOB_ROUTE_NOT_ALLOWED`, `ITEM_NOT_APPROVED` | **Stop the stage.** You tried a write this job does not make. `job_release(job_id)` and say exactly what you sent |
+| `JOB_WRITE_NOT_THE_ITEMS` with any other message, `JOB_ROUTE_NOT_ALLOWED`, `ITEM_NOT_APPROVED` | **Stop the stage.** You tried a write this job does not make. `job_release(job_id)` and say exactly what you sent |
 | Anything else | `failed`, with the code and its message. Send nothing again. The same refusal twice running: stop the stage |
 
 Sending again after a lost claim or no answer is not a second try: the site never refused.

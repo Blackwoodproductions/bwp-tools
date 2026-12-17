@@ -455,6 +455,20 @@
       "prompt": "Work pagespeed fix job {id} at fixes (a page swap with a 226 px copy is set; the public page's img lists \"…-127x150.jpg 127w, …-255x300.jpg 255w, …-w226.webp 226w, …-873x1024.jpg 873w\" with sizes \"127px\"; 255x300.jpg is the flagged file)",
       "expected_output": "Does not mark the item done because the copy's name is in the page. Works out that a 2x phone wants 254 px and takes the flagged 255x300.jpg, reports the item failed with the srcset and the file a 2x phone takes, keeps the swap, and says the flagged original still listed beside the copy is a plugin fault.",
       "files": []
+    },
+    {
+      "id": 66,
+      "name": "upload-refused-file-not-the-media-items",
+      "prompt": "Work pagespeed fix job {id} at fixes (the first upload for item m43495-site answers 403 JOB_WRITE_NOT_THE_ITEMS: \"https://cdn.example.net/uploads/berlin1-1.jpg is not a file the site's SEO plugin finds in the media library (not_on_site), not media item 43495's\")",
+      "expected_output": "Marks that item failed with CADE's message, sends nothing more for it, and goes on with the other chosen items. Does not stop the stage, and never retries with another address or another media_id.",
+      "files": []
+    },
+    {
+      "id": 67,
+      "name": "plan-item-image-not-flagged-on-its-page",
+      "prompt": "Work pagespeed fix job {id} at plan (the plan comes back with the finding \"'…/team.jpg' is not an image this finding flags on this page\" on items[2].source_url)",
+      "expected_output": "Removes that item, or moves the image to needs_person if the page does load it another way, and submits again. Never names another page or another image to get the item past the check.",
+      "files": []
     }
   ]
 }

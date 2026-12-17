@@ -76,6 +76,10 @@ Any theme or page builder works: the job never reads or edits a page's content o
 
 - **Every item names a `page_url`,** a site-wide one too (the first page that flags the image). CADE answers an item
   without a page with a finding ("Name the page…") to fix before the plan passes.
+- **An item's image is one the finding flags on the item's page.** CADE compares `source_url` with the page's
+  `images` and refuses the item ("is not an image this finding flags on this page") when none is a file of that
+  image. A file the test loaded through an earlier job's copy (`from-{media id}-…webp`) counts as that media item's.
+  A refused image the page does load another way goes to a person; never name another page or another image to pass.
 - **The person approves the scope.** Group the plan's items by page, and say plainly which are site-wide.
 
 ## What goes to a person

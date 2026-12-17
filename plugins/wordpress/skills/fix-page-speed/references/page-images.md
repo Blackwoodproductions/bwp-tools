@@ -170,6 +170,10 @@ refuses any other (`copy_shape_differs`).
   `media_details.original_image` is set (WordPress shrank a large upload and kept the original), it is that file name
   in the same folder as `source_url`; otherwise `source_url` itself. A `resolve` answer whose `kind` is `original`
   gives the same address. It must be on the job's domain or the WordPress site's host.
+  - **Write it exactly as the media item or `resolve` gives it:** same scheme, same host, no query. Before each
+    upload CADE asks the plugin whether this address is `media_id`'s file, then fetches the file from that address
+    alone: an address the plugin does not find (`not_on_site` for a CDN host, `not_in_library`), one that is another
+    media item's, or one that redirects, even from `http` to `https`, is refused and the item fails.
 - **`current`** begins `media {id}:`, then the original's address, type, size and dimensions.
 - **`summary`:** 300 characters at most. Opens with the scope ("Site-wide:" or "This page only:"); says whether it is
   the page's main image, and the saving as Google's estimate.
