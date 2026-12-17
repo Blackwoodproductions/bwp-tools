@@ -92,7 +92,7 @@ For each keyword, work down `context.rules`' test and stop at the first line tha
 **Swap.** `swap` is the one decision that builds and writes nothing: the plan suggests the customer swaps the keyword, and no article is written for it either. It has two causes, and each sits in the test:
 
 - At line 2, when the results you read in the survey (`keyword_serp`; `results_show` is `guides`) show nearly all directories, marketplaces or review sites listing businesses, with no provider's own page and no guide or article among them, and `found_well_pages` is empty: no business site can rank for it, so `swap`, not `articles`. One guide or article among the top results is enough for `articles`, because an article can win there. `guides` alone never means `swap`, and `not_read` never does.
-- Between lines 3 and 4, when `services_offered` in `context.site.facts` does not list the service the keyword names: the site has nothing to build on, so `swap`. A page that answers the keyword (line 3) or that the customer named (line 1) is never swapped away because the profile is out of date.
+- Between lines 3 and 4, when `services_offered` in `context.site.facts` does not list the service the keyword names: the site has nothing to build on, so `swap`. When `context.site.facts` holds no `services_offered`, this cause never applies: go on with line 4. A page that answers the keyword (line 3) or that the customer named (line 1) is never swapped away because the profile is out of date.
 
 When a page or an article could still do the work, choose that decision, not `swap`.
 
