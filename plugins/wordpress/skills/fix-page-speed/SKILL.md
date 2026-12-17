@@ -433,6 +433,7 @@ Before starting or taking up a job: can its fixes be undone from here, without a
 |---|---|
 | 200 | Passed. Keep the list: the plan reads it too. When its `enabled` is false, say swaps are switched off on the site |
 | `409 PLUGIN_ROUTE_MISSING` | The site's plugin has no swaps. Read `plugin_status(domain)`. **Installed:** it is too old: "The site's plugin predates image swaps. Update it now? Type the domain to confirm." On the typed domain, `plugin_update(domain, confirm_domain, connection_id)`, then read the list again (a 409 "predates remote updates" means an upload in wp-admin). **Not installed:** fails: "the CADE SEO plugin has to be installed in wp-admin first". Never judge by the version number: a pilot build may carry the old one |
+| The plugin is too old and is not updated: the person says no, the connector says they may not write, or `plugin_update` is refused | Fails: "the site's plugin has to be updated first" (a 409 "predates remote updates": by an upload in wp-admin). The check passes only when the list answers 200 after the update |
 | `501` with `wordpress_too_old` | Fails: "swaps need WordPress 6.2 or later" |
 | `ACCESS_LEVEL_TOO_LOW` | Fails: "raise this connection's access level in CADE" |
 | Anything else | Fails, with what came back |
@@ -511,6 +512,7 @@ every copy uploaded by name and how to undo.
   and the plan says so.)
 - A second try at a swap the site refused, except a fresh copy for `copy_older_than_original`.
 - A rollback: a page that looks wrong loses this job's swaps, one by one. A deletion of any media item.
+- An `api_write` to the site while this session holds the job: every write goes through `job_write`, with its item.
 - A promise about scores.
 
 ## Undo

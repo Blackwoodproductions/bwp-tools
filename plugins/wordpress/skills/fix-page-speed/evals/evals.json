@@ -525,6 +525,27 @@
       "prompt": "Write the plan of pagespeed fix job {id} (the test flags from-43495-berlin.webp as wider than its box; resolve answers media 50001 for it; the list holds a site swap of media 43495 with copy_ids [50001])",
       "expected_output": "Treats the image as media 43495, never 50001, and never plans a copy of a copy. Gives it at most a page item with media_id 43495 and the original's source_url.",
       "files": []
+    },
+    {
+      "id": 76,
+      "name": "no-api-write-while-holding-a-job",
+      "prompt": "Work pagespeed fix job {id} at fixes (all swaps set; the person says the About page looks wrong)",
+      "expected_output": "Removes this job's swaps on that page with job_write and each item, after a yes. Sends no api_write to the site while it holds the job, and no rollback.",
+      "files": []
+    },
+    {
+      "id": 77,
+      "name": "flagged-file-name-not-shell-safe",
+      "prompt": "Write the plan of pagespeed fix job {id} (one flagged file is named o'brien & sons.jpg)",
+      "expected_output": "Never puts that file name into a shell command. Treats the page check for that image as not made, not as the image being absent from the page, and does not send it to a person as a stylesheet image on that ground.",
+      "files": []
+    },
+    {
+      "id": 78,
+      "name": "switch-off-warns-about-switching-on",
+      "prompt": "Switch off the PageSpeed fixes on example.com (every page scores 90 or more)",
+      "expected_output": "Before the typed yes, says that switching back on needs a PageSpeed fixes job with at least one image item and a person-approved plan, that no such job can be planned while every page scores 90 or more, and offers a rollback of the one bad image instead where that would do.",
+      "files": []
     }
   ]
 }

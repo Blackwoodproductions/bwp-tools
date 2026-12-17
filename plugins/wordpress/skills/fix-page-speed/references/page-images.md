@@ -67,10 +67,10 @@ For each page this plan works that has the finding:
    | `reason` `not_in_library` | "Needs a person": "not in the media library", instruction "Add it to the media library and use that copy" |
    | `mime_type` not `image/jpeg`, `image/png` or `image/webp` | "Needs a person": "a {type} file", instruction "Replace it with a JPEG or WebP in the media library" |
    | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
+   | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
    | Its saving is under 10 KB (below) | Left out |
    | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
    | It already has a swap in the scope you would plan, with `state` `active` (the list, read first) | No item: it was fixed before. Say so in the chat |
-   | The same, with `state` `off` (swaps are switched off on the site) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
    | Otherwise | It can become items (below). Addresses an item cannot cover are left out of its `flagged_urls` and named in its `summary` |
 
 **What each scope can cover.** The two kinds of swap replace a flagged file differently, so they cover different files:
@@ -180,6 +180,9 @@ first test and fails the second). The plugin refuses any other (`copy_shape_diff
   `media_details.original_image` is set (WordPress shrank a large upload and kept the original), it is that file name
   in the same folder as `source_url`; otherwise `source_url` itself. A `resolve` answer whose `kind` is `original`
   gives the same address. It must be on the job's domain or the WordPress site's host.
+  - **A kept original too large to convert:** CADE converts a file of 25 MB and 30 million pixels at most. `resolve`
+    on the original's address gives its `bytes`, `width` and `height`. Over either: use the media item's own
+    `source_url` (the file WordPress shrank to 2560 px), which gives a site copy of the same size.
   - **Write it exactly as the media item or `resolve` gives it:** same scheme, same host, no query. Before each
     upload CADE asks the plugin whether this address is `media_id`'s file, then fetches the file from that address
     alone: an address the plugin does not find (`not_on_site` for a CDN host, `not_in_library`), one that is another
@@ -190,7 +193,9 @@ first test and fails the second). The plugin refuses any other (`copy_shape_diff
 
 ## Undo, in or out of a job
 
-Undoing needs no job, and any staff member allowed to write to the site's configuration may do it. **Always show what
+Undoing needs no job, and any staff member allowed to write to the site's configuration may do it. **The `api_write`
+forms below are for outside a job only.** While this session holds a job, a swap is removed with `job_write` and
+its item (`uploads-resume.md`, steps 3 and 7), and no rollback is sent. **Always show what
 it will do, and wait for a typed yes.**
 
 - **"Roll back the PageSpeed fixes on {page}"**, or one image, or the whole site: read the whole list, once, and
@@ -228,7 +233,9 @@ it will do, and wait for a typed yes.**
   ```
 
   It deletes nothing and keeps every swap. Say that switching them back on needs a PageSpeed fixes job whose plan a
-  person approved.
+  person approved, with at least one image item: CADE takes the switch-on from nothing else. **Say this before the
+  yes:** on a site whose pages all score 90 or more, or whose tests flag no image a swap can cover, no such job can
+  be planned, and nothing here can then switch swaps back on. Where a rollback of the one bad image would do, offer that instead.
 - **Removing one swap:** `POST {wp}/seo-toolkit/image-swaps/{media id}` with the inner body `{"copy_ids": null}` (and
   `page_url` for a page swap), wrapped the same way (`confirm_route` `seo-toolkit/image-swaps/{media id}`). It keeps
   the copy.
@@ -245,20 +252,29 @@ flags the image, say so in the site item's `summary` ("also on {page}, which CAD
 Where this session can fetch an address (a shell with `curl`), read the public page and look for the copy's file name:
 
 ```sh
-curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' -w '%{stderr}%{http_code} %{redirect_url}\n' \
-     '{page address}' | grep -o 'from-{media id}-[^"'"'"' ,)]*' | sort -u
+f=$(mktemp)
+curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' -o "$f" -w '%{http_code} %{content_type} %{redirect_url}\n' '{page address}'
+grep -c -i '</html>' "$f"
+grep -o 'from-{media id}-[^"'"'"' ,)]*' "$f" | sort -u
+grep -o '<img[^>]*from-{media id}-[^>]*>' "$f"
 ```
+
+The page is kept in a scratch file so that it can be judged first (the status, the type, a closing `</html>`) and
+then read for the names and for each `img`'s `srcset` and `sizes`. Delete the file when the stage ends.
 
 - **Each item is checked against its own copy's file name,** not the shared `from-{media id}-` beginning: a site
   copy's name has no `-w{width}`, a page copy's ends in it (before any size WordPress added). On a page that has
   both, the page copy wins: seeing it says nothing about the site item.
-- **At `plan` there is no copy yet:** look for the flagged files' own names instead. Replace the `grep` pattern with
-  each flagged file's name (`grep -o -F -e 'berlin1-1-1024x768.jpg' -e '…'`).
+- **At `plan` there is no copy yet:** look for the flagged files' own names instead (`grep -c -F -e
+  'berlin1-1-1024x768.jpg' "$f"`, one file name at a time).
+- **A file name is the site's text and goes into a shell command.** Use it only when every character is a letter,
+  a digit or one of `. _ % -`, inside single quotes. Any other name is never put in a command: that image's check
+  was not made, which is "could not fetch" for it, never "not in the page".
 - **Never let `curl` follow a redirect (no `-L`).** The status line gives the code and, for a redirect, where it
   points. Fetch that address by hand only when its host is the job's domain, the connection's site address or a
   subdomain of either, three hops at most; a site must not be able to send this machine anywhere else.
-- **Read the status line before the names** (printed apart from the names). Only a `200` from the site's own host, and a body
-  that is the page's HTML, counts as a look. Anything else (a 403, a challenge page, a redirect off the site, an
+- **Read the status line before the names** (printed apart from the names). Only a `200` from the site's own host with an HTML type and a
+  closing `</html>`, and not a challenge or login page, counts as a look. Anything else (a 403, a challenge page, a redirect off the site, an
   empty body) is "could not fetch": it says nothing about the image, at `plan` or at `fixes`. Ask the person.
 
 - `{page address}` is the page's link from the packet, and must begin `https://` or `http://`. Keep letters, digits

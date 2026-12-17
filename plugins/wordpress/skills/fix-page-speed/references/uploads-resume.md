@@ -24,7 +24,7 @@ and its `page_url`.
    writes, says what changed**: setting and removing a swap look the same in `writes`. Place each chosen item.
    **Taking a job up never writes.**
 
-   | The list holds, for the item's `media_id` in its `scope` (a page swap: its `page_url` is the item's page) | Then |
+   | The list holds, for the item's `media_id` in its `scope` (a page swap: its `post_id` is the item's page's, or its `page_url` has the same path, whatever the scheme, `www.` or a closing slash) | Then |
    |---|---|
    | No swap | Work it |
    | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` | `done`: an earlier session set it. Its check on the page is still made below |
@@ -134,6 +134,8 @@ page copy is narrower.
    go on with the others.
 4. **Set the rest**, `job_claim(job_id)` first, one at a time, reading each answer.
 5. **Read back:** the swaps list once. Each item's swap must be there, in its scope, with its copy, `state` `active`.
+   A page swap is the item's when its `post_id` is the page's, or its `page_url` has the same path (whatever the
+   scheme, `www.` or a closing slash): the plugin stores the page's own address, not the packet's spelling.
 6. **Look at every page the job names**, once, as a visitor, after step 8 for any page a swap answered `skipped` on: the item's own copy must be in the page (its exact file name: `page-images.md`, "Seeing the page as a visitor").
    A site-wide swap is looked for on a page of the job that has no page item for the same image, or on one other
    page where the image appears when the person knows one. An item is `done` only when a public page shows its copy
@@ -165,6 +167,7 @@ whole address with its scheme, never the path or the title alone.
 | `UPLOAD_CONVERSION_BUSY`, `UPLOAD_IN_PROGRESS`, `SITE_RATE_LIMITED` | Wait as it says, look for the copy by name, then send the identical request. Three times at most |
 | `UPLOAD_OUTCOME_UNKNOWN`, or no answer to an upload | Look for the copy by name. Not there: set it aside, and after the wait it names and every other upload, look again and send once more. Then `failed`: "the file may still arrive" |
 | `UPLOAD_CONVERSION_NOT_SMALLER` | `skipped`: "already optimised" |
+| `UPLOAD_TOO_LARGE`, `UPLOAD_IMAGE_TOO_MANY_PIXELS` | `failed`: "the original is too large to convert". Never another address than the approved `source_url` |
 | `JOB_UPLOAD_NOT_FROM_SITE` | `skipped`: "the file is not on the site's own host, or its address redirects" |
 | `JOB_WRITE_NOT_THE_ITEMS` on an upload, saying whose file the address is, or that the plugin does not find it or would not say | `failed`, with CADE's message: the plugin does not name `source_url` as the item's media item's file. Send nothing again for that item, and go on with the others. Never try another address or another `media_id` |
 | `WORDPRESS_UNREACHABLE` on an upload, saying "nothing was sent. Try again" | The site failed CADE's question about the file, before any upload. Wait 30 seconds and send the identical request, twice at most; then `failed`: "the site did not answer" |
@@ -186,8 +189,10 @@ Sending again after a lost claim or no answer is not a second try: the site neve
 ## Submit and report
 
 `job_submit(job_id, "fixes", {"outcomes": [...]})`, one outcome per chosen id: `item_id`, `outcome` (`done`, `failed`,
-`skipped`), `read_back` (`matches` when the swap is listed and the page shows the copy, else `differs`) and `reason`
-(always, unless `done`).
+`skipped`), `read_back` and `reason` (always, unless `done`). `read_back` only for an item whose swap this job set or found set:
+`matches` when the list holds it `active` and a page shows its copy, or, for the site item of step 6 that no page
+you can name shows, when the list holds it `active`; `differs` otherwise. Leave `read_back` out for an item no swap
+was ever set for.
 
 Then report, in this order:
 
