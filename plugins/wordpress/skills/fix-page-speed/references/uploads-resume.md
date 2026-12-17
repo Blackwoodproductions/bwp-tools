@@ -69,11 +69,11 @@ that the site accepted, and refuses the submit otherwise ("No write for this ite
 placed `done` or "set" on entering the stage (step 2) may have none: its swap was set by an earlier job, and this
 one only found it, or switched it back on. It applies whether or not this session sent the switch-on.
 
-- **Which items:** those whose swap is in the list and for which the job's `writes` hold no accepted write with
-  their `item_id` (the switch-on counts for the one item it named). An item of an earlier session of this same job
-  has its write. When you cannot tell, send it again: an unchanged swap changes nothing.
-- **What is sent:** the swap exactly as the list holds it, under the item's own id. CADE checks the media item and
-  the scope against the item, nothing else:
+- **Which items:** only those step 2 placed under its `active` row, or its `off` row once step 4 switched swaps
+  on, and for which the job's `writes` hold no accepted write with their `item_id` (the switch-on counts for the one
+  item it named). An item of an earlier session of this same job has its write. Never an item step 2 placed as
+  "No write": a swap being checked again, or one holding a copy this skill did not make.
+- **What is sent:** the swap exactly as the list holds it, under the item's own id:
 
   ```
   job_write(job_id, "POST", "seo-toolkit/image-swaps/{media id}",
@@ -81,18 +81,20 @@ one only found it, or switched it back on. It applies whether or not this sessio
             body={"copy_ids": [{the list's copy_ids}], "flagged_urls": [{the list's flagged addresses}]})
   ```
 
-  plus `"page_url"`, the listed one, for a page swap. The list's `flagged`, not the item's `flagged_urls`, when
-  they differ: the earlier swap must not be narrowed.
+  plus `"page_url"`, the listed one (the page's own link, as "Swaps", step 2 sends it), for a page swap. The
+  list's `flagged`, not the item's `flagged_urls`, when they differ: the earlier swap must not be narrowed.
 - **When:** in the swap batch, marked "sent again unchanged, to record it under this job", after the swaps still to
-  set. On a no to these: the items are `skipped`, "already set by an earlier job".
+  set. On a no to these: the items are `skipped`, "already set by an earlier job". **A re-send is not a new swap:**
+  it is never the first one set alone, gets no look of its own, and is not put through "Is a page swap worth
+  setting". The read back and the page checks ("Swaps", steps 5 to 7) cover it like any other item.
 - **The answer:** `changed` false is expected, and the item is `done` once its page check passes. `changed` true:
-  read the list again, say what differs from before, and go on; the write was accepted. **Refused or unanswered:**
-  send nothing more for it. The item is `skipped`, "already set by an earlier job; not recorded under this one:
-  {code}". The refusal table's rows that upload a fresh copy or set the swap again do not apply to a re-send: an
-  earlier job's working swap is never replaced to record it.
-- **A page that looks wrong because of such a swap:** it is an item of this job's plan, which the person approved,
-  so this job may remove it as "Swaps", step 7 does, after a yes that says it was set by an earlier job; the item
-  is `failed`. A swap no item of this plan names is not this job's to remove (step 4, above).
+  read the list again, say what differs from before, and go on; the write was accepted.
+- **Refused or unanswered:** the refusal table holds as for any swap (claim again, wait and send again, read the
+  list after no answer, stop the stage), with one difference. Where the table would upload a fresh copy or change
+  what is sent, a re-send does neither: the item is `skipped`, "already set by an earlier job; not recorded under
+  this one: {code}". An earlier job's working swap is never replaced to record it.
+- **A page that looks wrong because of such a swap:** the swap is still the earlier job's. Do as step 4 says for
+  one: remove nothing, say which swap it is, `job_release(job_id)`, and offer the undo outside the job.
 
 ## Uploads, all of them first
 
