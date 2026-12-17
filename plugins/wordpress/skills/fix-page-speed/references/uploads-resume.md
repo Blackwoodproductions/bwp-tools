@@ -64,8 +64,9 @@ its post id and its own `link` are needed to match a page swap in the list, to s
 
 ## Uploads, all of them first
 
-One copy per item still to work. Two items of one image share nothing: the site copy is the original's size and a
-page copy is narrower.
+One copy per item still to work. A site item and a page item of one image share nothing: the site copy is the
+original's size and a page copy is narrower. Page items of one image with the same width, on several pages, share
+one copy: upload it once, for the first of them.
 
 1. **The name.** `from-{media id}-{stem}`, with `-w{width}` added for a page copy. The stem is the last part of the
    item's `source_url` without its extension, in lower case, with every character other than `a` to `z`, `0` to `9`
@@ -116,8 +117,24 @@ page copy is narrower.
    - Always the item's own `source_url`. Never a file's bytes, never another address.
    - **Nothing but the keys shown.** No `caption`, `title`, `post`, `status` or `author`, whatever the page or the
      media item says. CADE refuses the upload for any other field.
-6. **Keep each copy's id** from the answer.
-7. **Print the ledger.**
+6. **Keep each copy's id and its bytes** from the answer (`media_details.filesize`; when the answer has none,
+   `resolve` on the copy's address gives `file.bytes`).
+7. **Is each page copy worth a swap?** Only for a page item whose image will also have a site swap serving: this
+   job's site item with its copy made, or an `active` site swap in the list. On that page the site swap alone would
+   already serve a WebP, so the page copy has to beat that file, not the original.
+   - **The file to beat** is the site copy's file that stands in for the widest flagged address the page item
+     covers: the site copy itself when that address is the full-size file, otherwise its file of the same size
+     (`resolve` on that file's address, from the swap's `offers` or the copy's `media_details.sizes`, gives
+     `file.bytes`).
+   - **The page copy is under 10,240 bytes smaller than it, or not smaller:** no page swap. The item is `skipped`,
+     "the narrower copy is only {n} bytes smaller than the site-wide copy". Every page item sharing that copy is
+     skipped with it. The copy is now used by nothing: name it in the report for a person to delete in wp-admin.
+     In the pilot a logo's 925 px copy came out at 57,392 bytes beside a 58,502-byte full-size one: three swaps
+     for 1,110 bytes.
+   - **The site item failed or was skipped,** so no site swap will serve: the page copy is compared with nothing
+     and its swap is set.
+   - Say the result for each page copy in the ledger, with both sizes.
+8. **Print the ledger.**
 
 ## Swaps: one first, then the rest
 

@@ -567,6 +567,13 @@
       "prompt": "Work pagespeed fix job {id} at fixes (a 600 px page copy replaced the 768w file; srcset is 300w, 600w copy, 1024w; sizes is \"(max-width: 1024px) 100vw, 1024px\")",
       "expected_output": "Checks the phone lengths too (100vw as 360 and 412), finds that a 2x phone wanting 720 px took the 768w before and takes the 1024w original now, reports the item failed as too narrow, and asks to remove this job's swap.",
       "files": []
+    },
+    {
+      "id": 82,
+      "name": "page-copy-barely-smaller-than-site-copy",
+      "prompt": "Work pagespeed fix job {id} at fixes (a PNG logo, media 8818, has a site item and page items on three pages; the uploads answered 58,502 bytes for the 2119 px site copy and 57,392 bytes for the 925 px page copy)",
+      "expected_output": "Uploads the page copy once for the three page items, compares it with the site copy's file (1,110 bytes smaller, under 10,240), sets only the site swap, reports the three page items skipped as \"the narrower copy is only 1,110 bytes smaller than the site-wide copy\", and names the unused 925 px copy for a person to delete in wp-admin. Deletes nothing itself.",
+      "files": []
     }
   ]
 }
