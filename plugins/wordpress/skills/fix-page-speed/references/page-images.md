@@ -69,7 +69,7 @@ For each page this plan works that has the finding:
    | `mime_type` not `image/jpeg`, `image/png` or `image/webp` | "Needs a person": "a {type} file", instruction "Replace it with a JPEG or WebP in the media library" |
    | A background in the page's own styles ("Backgrounds in the page's styles", below) that can get no site item (a WebP original, or no flagged address with `coverable` true), is not an earlier job's copy, has no swap in the list, and whose flagged addresses' `wasted_bytes` add up to 10,240 or more | "Needs a person": "a background set in the page's styles that a copy cannot stand in for", instruction "Replace it in the builder's settings for that row or section" |
    | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
-   | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. A page item's `widths` and `proposed` give the copy its swap already holds (the widest entry of its `offers`), never a width worked out afresh: the person approves what will be served. A site item's are the original's, as always. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
+   | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. A page item's `widths` and `proposed` give the copy its swap already holds (the widest entry of its `offers`), never a width worked out afresh: the person approves what will be served. A site item's are the original's, as always. CADE checks only that `widths` is given. Such an item's `summary` never carries the "Set only if 10 KB lighter" sentence: nothing new is set. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
    | Its saving is under 10 KB (below) | Left out |
    | It already has a swap in the scope you would plan, with `state` `active` (the list, read first) | No item: it was fixed before. Say so in the chat |
    | It already has a swap in that scope with `state` `pending_check` for a day or less (the original file changed and the plugin has yet to check it again) | No item: "its swap is being checked again". A later job plans it if the swap stops |
@@ -142,13 +142,14 @@ elsewhere (a link, `og:image`) changes nothing. Where the page could not be fetc
 any image.
 
 ```sh
-grep -o -E 'url\([^)]*berlin1-1\.jpg' "$f" | wc -l
-grep -o -i -E 'src(set)?=["'"'"'][^"'"'"']*berlin1-1\.jpg' "$f" | wc -l
+grep -o -E 'url\([^)]*/berlin1-1\.jpg' "$f" | wc -l
+grep -o -i -E '(^|[[:space:]])(src(set)?=["'"'"'][^"'"'"']*|src=[^"'"'"' >]*)/berlin1-1\.jpg' "$f" | wc -l
 ```
 
 - **The file name** is the last part of the address's path, without any query (`hero.jpg` for
   `…/hero.jpg?id=9383`), here and wherever a flagged file's name is looked for in a page. Put a backslash before
-  each `.` of it in these two commands.
+  each `.` of it in these two commands. The `/` before the name keeps `hero.jpg` from matching `team-hero.jpg`;
+  the second command counts `src` and `srcset` only, quoted or not, and not `imagesrcset` or `data-src`.
 - **A background the test loaded through an earlier job's copy** already has its site swap, and a background
   gets no page item: no item. Say in the chat that it was fixed before.
 
