@@ -20,7 +20,8 @@ All under `{wp}`, read with `api_get`, written only with `job_write` (or, for un
 | `POST seo-toolkit/image-swaps/rollback` | removes the swaps of `media_ids` and/or `page_url` and deletes the copies they recorded that nothing else on the site uses |
 
 Each listed swap has `scope` (`site` or `page`), `media_id`, `page_url`, `post_id`, `copy_ids`, `flagged`, `offers`,
-`state` and `last_applied` (the last day serving used it, or null). `state` is `active`, `off` (the switch is off),
+`state` and `last_applied` (the last day serving used it, or null). `offers` lists the files of the swap's copy,
+each `{"url", "width"}`: the copy itself and every size WordPress made of it. `state` is `active`, `off` (the switch is off),
 `pending_check`, `original_changed` (the original was replaced since: the swap no longer serves) or `copy_missing`.
 
 `resolve` answers, per address: `url`, `media_id` (null when none), and either `reason` (`not_on_site`,
@@ -135,6 +136,12 @@ screen's density):
 still under the original's width. Otherwise it gets none: the site copy is as good as a narrower one there.
 **A page copy is never narrower than the width needed,** whatever Google's sentence says the image could shrink to:
 a flagged file at or under that width is left to the site item, or to a person.
+
+**A page item beside a site item is provisional.** When the image also gets a site item, or already has a site
+swap, end the page item's `summary` with exactly "Set only if 10 KB lighter than the site-wide copy." Past 300
+characters, drop Google's saving from the summary first. The sizes are known only after the upload
+(`uploads-resume.md`, "Is a page swap worth setting"): a logo or drawing often shrinks little with its width, a
+photo a lot.
 
 **The copy's width keeps the original's shape.** Chrome takes an image's shape from the file it loads, so a copy whose
 height is rounded off moves a theme's layout by a pixel or two. Take the first width `w`, from the width needed up,
