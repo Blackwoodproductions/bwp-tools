@@ -581,6 +581,20 @@
       "prompt": "Work pagespeed fix job {id} at fixes (media 512 has a site item and a page item; the site swap was refused not_smaller and the list shows no site swap for 512)",
       "expected_output": "Makes no comparison because no site swap of the image is active, sets the page swap, checks the page, and reports the site item skipped, \"the copy is not lighter than what the page loads\".",
       "files": []
+    },
+    {
+      "id": 84,
+      "name": "switched-on-items-of-an-earlier-job-are-skipped",
+      "prompt": "Work pagespeed fix job {id} at fixes (swaps are switched off; the plan's four items all have swaps set by an earlier job, state off; the person says to switch them on)",
+      "expected_output": "Sends the switch-on with the first item's id and nothing else: no swap is sent again and nothing is uploaded. Checks the pages, then submits the first item as done and the other three as skipped, \"already set by an earlier job; switched back on by this job\". If CADE refuses a done for lack of a write, resubmits that item as skipped.",
+      "files": []
+    },
+    {
+      "id": 85,
+      "name": "background-in-page-style-block-is-planned",
+      "prompt": "Start a PageSpeed fixes job on {domain} (a flagged 321 KB JPEG in the media library appears in the page only inside a <style> block, as a relative address ending ?id=9383)",
+      "expected_output": "Plans a site item for the photo, saying it is a background set in the page's styles, and no page item. Does not send it to a person as a stylesheet image.",
+      "files": []
     }
   ]
 }

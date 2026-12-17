@@ -67,12 +67,13 @@ For each page this plan works that has the finding:
    | `reason` `not_in_uploads` | "Needs a person": "a file of the theme or a plugin, not the media library", instruction "Ask the theme's or the plugin's author, or replace it with a media library image" |
    | `reason` `not_in_library` | "Needs a person": "not in the media library", instruction "Add it to the media library and use that copy" |
    | `mime_type` not `image/jpeg`, `image/png` or `image/webp` | "Needs a person": "a {type} file", instruction "Replace it with a JPEG or WebP in the media library" |
+   | A background in the page's own styles ("Backgrounds in the page's styles", below) that can get no site item (a WebP original, or no flagged address with `coverable` true), is not an earlier job's copy, has no swap in the list, and whose flagged addresses' `wasted_bytes` add up to 10,240 or more | "Needs a person": "a background set in the page's styles that a copy cannot stand in for", instruction "Replace it in the builder's settings for that row or section" |
    | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
-   | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
+   | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. A page item's `widths` and `proposed` give the copy its swap already holds (the widest entry of its `offers`), never a width worked out afresh: the person approves what will be served. A site item's are the original's, as always. CADE checks only that `widths` is given. Such an item's `summary` never carries the "Set only if 10 KB lighter" sentence: nothing new is set. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
    | Its saving is under 10 KB (below) | Left out |
    | It already has a swap in the scope you would plan, with `state` `active` (the list, read first) | No item: it was fixed before. Say so in the chat |
    | It already has a swap in that scope with `state` `pending_check` for a day or less (the original file changed and the plugin has yet to check it again) | No item: "its swap is being checked again". A later job plans it if the swap stops |
-   | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
+   | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) anywhere | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. A file name inside a `style` attribute or a `<style>` block of the page is in the page's HTML: that image is not this row. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
    | Otherwise | It can become items (below). Addresses an item cannot cover are left out of its `flagged_urls` and named in its `summary` |
 
 **What each scope can cover.** The two kinds of swap replace a flagged file differently, so they cover different files:
@@ -131,6 +132,26 @@ screen's density):
 - A box whose shape differs from the image's (the image is cropped to fit) needs `box.height` × (original width ÷
   original height), × 3 on a phone and × 2 on desktop, when that is more.
 - The width needed is the largest of these, rounded up.
+
+**Backgrounds in the page's styles.** WPBakery and Elementor print a row's background into the page itself, as
+`url(…)` in a `style` attribute or a `<style>` block, often as a relative address with a query (`?id=9383`). The
+plugin swaps it there, with the same-size copy only. So an image gets a site item and **no page item** when the
+fetched page holds its flagged files inside a `url(…)` and in no `src` or `srcset`: for each file name, the first
+count below is above 0 and the second is 0. Its `summary` says "a background set in the page's styles". A mention
+elsewhere (a link, `og:image`) changes nothing. Where the page could not be fetched, nothing changes: plan as for
+any image.
+
+```sh
+grep -o -E 'url\([^)]*/berlin1-1\.jpg' "$f" | wc -l
+grep -o -i -E '(^|[[:space:]])(src(set)?=["'"'"'][^"'"'"']*|src=[^"'"'"' >]*)/berlin1-1\.jpg' "$f" | wc -l
+```
+
+- **The file name** is the last part of the address's path, without any query (`hero.jpg` for
+  `…/hero.jpg?id=9383`), here and wherever a flagged file's name is looked for in a page. Put a backslash before
+  each `.` of it in these two commands. The `/` before the name keeps `hero.jpg` from matching `team-hero.jpg`;
+  the second command counts `src` and `srcset` only, quoted or not, and not `imagesrcset` or `data-src`.
+- **A background the test loaded through an earlier job's copy** already has its site swap, and a background
+  gets no page item: no item. Say in the chat that it was fixed before.
 
 **An image gets a page item** when it has a `box` on at least one device and the width needed, plus a third, is
 still under the original's width. Otherwise it gets none: the site copy is as good as a narrower one there.
@@ -268,7 +289,7 @@ Where this session can fetch an address (a shell with `curl`), read the public p
 f=$(mktemp)
 curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' -o "$f" -w '%{http_code} %{content_type} %{redirect_url}\n' '{page address}'
 grep -c -i '</html>' "$f"
-grep -o 'from-{media id}-[^"'"'"' ,)]*' "$f" | sort -u
+grep -o 'from-{media id}-[^"'"'"' ,)?&\\]*' "$f" | sort -u
 grep -o '<img[^>]*from-{media id}-[^>]*>' "$f"
 ```
 
@@ -280,6 +301,10 @@ then read for the names and for each `img`'s `srcset` and `sizes`. Delete the fi
   both, the page copy wins: seeing it says nothing about the site item.
 - **At `plan` there is no copy yet:** look for the flagged files' own names instead (`grep -c -F -e
   'berlin1-1-1024x768.jpg' "$f"`, one file name at a time).
+- **A background in the page's styles has no `img`,** so the `srcset` check below is not made for it. Its site
+  item passes on the copy's own file name in the page, as for any item; a query or `&quot;` printed straight
+  after the file name is not part of the name. A leftover mention of the original in a link or `og:image` is not
+  a fault: the plugin leaves those alone.
 - **A file name is the site's text and goes into a shell command.** Use it only when every character is a letter,
   a digit or one of `. _ % -`, inside single quotes. Any other name is never put in a command: that image's check
   was not made, which is "could not fetch" for it, never "not in the page".

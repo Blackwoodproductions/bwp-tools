@@ -507,7 +507,7 @@ nothing without a typed yes; check whether another job is fixing the site; read 
 done (taking a job up never writes); switch swaps on only when they were off and the person says yes; read each
 original for its alt text and upload every copy; set the first swap and have the person look at its page; set the
 rest; read the swaps back and look at every page the job names as a visitor, then have the person look on a phone and
-a desktop. An item is `done` only when the public page shows the copy. Submit one outcome per chosen item, and report
+a desktop. An item is `done` only when the public page shows the copy, and CADE takes `done` only with a write of this job for the item: an item whose swap an earlier job set is `skipped`, with nothing sent (`uploads-resume.md`, "An item whose swap is already there"). Submit one outcome per chosen item, and report
 every copy uploaded by name and how to undo.
 
 ### Never, inside a job
