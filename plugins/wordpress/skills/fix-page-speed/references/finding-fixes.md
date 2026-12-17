@@ -66,7 +66,8 @@ Take the pages this plan works, in the packet's order. For each:
 3. **Can the page take a `page` swap?** The plugin sets one only on a post or page it finds by the address. Look the
    page up (SKILL.md, "Content CADE published": `{wp}/posts` then `{wp}/pages` by slug, `page_on_front` for the
    homepage) and keep its post id for the cache step. When neither lookup finds it (a blog index, an archive, a
-   plugin's page), or the packet's address has a query string: **`site` items only** for its images, no `page` item,
+   plugin's page), or the packet's address has a query string, or the page found has another path than the packet's address
+   (a redirect's target): **`site` items only** for its images, no `page` item,
    and say so in the chat. A narrower copy uploaded for such a page would be refused at the swap and left unused.
 4. **Apply `page-images.md`:** collect and resolve the flagged files, sort each image, and give it its `site` and
    `page` items, main images first.

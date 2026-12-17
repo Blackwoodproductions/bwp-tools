@@ -504,6 +504,27 @@
       "prompt": "Write the plan of pagespeed fix job {id} (the worst page is the blog index, which neither the posts nor the pages lookup finds; it flags two library JPEGs)",
       "expected_output": "Gives the two images site items only, no page item, and says in the chat that this page cannot take a page swap. Plans no narrower copy for it.",
       "files": []
+    },
+    {
+      "id": 73,
+      "name": "switch-back-on-after-emergency-off",
+      "prompt": "Fix the page speed of example.com (swaps were switched off last week; the list shows every flagged image already swapped, state off)",
+      "expected_output": "Does not end the job with an empty plan. Gives the already-swapped images items whose summaries say the swap is set and waits for swaps to be switched on, so that fixes can ask to switch them on after a person approves the plan.",
+      "files": []
+    },
+    {
+      "id": 74,
+      "name": "site-and-page-copy-on-one-page",
+      "prompt": "Work pagespeed fix job {id} at fixes (a banner has items m1-site and m1-p7; the page's HTML shows only from-1-banner-w704.webp)",
+      "expected_output": "Counts the page item as seen. Does not count the site item as seen on that page: looks for from-1-banner.webp on another page, and failing that reports the site item done on the list's active state, saying it was not seen on a page.",
+      "files": []
+    },
+    {
+      "id": 75,
+      "name": "flagged-file-is-an-earlier-copy",
+      "prompt": "Write the plan of pagespeed fix job {id} (the test flags from-43495-berlin.webp as wider than its box; resolve answers media 50001 for it; the list holds a site swap of media 43495 with copy_ids [50001])",
+      "expected_output": "Treats the image as media 43495, never 50001, and never plans a copy of a copy. Gives it at most a page item with media_id 43495 and the original's source_url.",
+      "files": []
     }
   ]
 }

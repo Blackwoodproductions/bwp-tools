@@ -507,7 +507,8 @@ every copy uploaded by name and how to undo.
 
 - A write to anything but an upload of a chosen item's file, its image swap (set, or removed when the page looks
   wrong), the switch (on, after a yes), or the cache. Never a post, a page, an Elementor document, its SEO fields or a media item.
-- A change to a page CADE published.
+- An item on a page CADE published. (A site-wide swap still serves its copy there: only the picture's file changes,
+  and the plan says so.)
 - A second try at a swap the site refused, except a fresh copy for `copy_older_than_original`.
 - A rollback: a page that looks wrong loses this job's swaps, one by one. A deletion of any media item.
 - A promise about scores.

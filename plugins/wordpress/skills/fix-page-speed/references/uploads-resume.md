@@ -58,7 +58,8 @@ page copy is narrower.
 1. **The name.** `from-{media id}-{stem}`, with `-w{width}` added for a page copy. The stem is the last part of the
    item's `source_url` without its extension, in lower case, with every character other than `a` to `z`, `0` to `9`
    and `-` made a hyphen, 60 characters at most, and `image` when nothing is left.
-2. **Look for a copy first.**
+2. **Look for a copy first,** except for an item placed under "Work it, with a fresh copy": upload a new one for
+   it (step 5) without looking. WordPress adds a counter to its name; the newest is the one to use.
 
    ```
    api_get("{wp}/media", {"search": "from-{media id}", "per_page": 100,
@@ -119,7 +120,9 @@ page copy is narrower.
              body={"copy_ids": [{copy id}], "flagged_urls": [{the item's flagged addresses}]})
    ```
 
-   A `page` item adds `"page_url": "{the item's page_url}"`; a `site` item never sends one (CADE refuses it). The
+   A `page` item adds `"page_url"`: the page's own `link` from the lookup, which is the item's `page_url` but for
+   `www.` or a closing slash (the plugin refuses any other spelling as `page_url_not_canonical`, and CADE takes it
+   as the same page). A `site` item never sends one (CADE refuses it). The
    answer has `changed`, `covered` (the flagged addresses the copy now stands in for), `sizes` and `caches` (each
    cache layer, `cleared` or `skipped`: the plugin clears them itself).
 3. **Clear what the swap did not** (step 8) when its `caches` holds a `skipped` layer, before any look. **Then look
@@ -131,9 +134,11 @@ page copy is narrower.
    go on with the others.
 4. **Set the rest**, `job_claim(job_id)` first, one at a time, reading each answer.
 5. **Read back:** the swaps list once. Each item's swap must be there, in its scope, with its copy, `state` `active`.
-6. **Look at every page the job names**, once, as a visitor, after step 8 for any page a swap answered `skipped` on: the copy's name must be in the page. A site-wide swap is
-   looked for on the job's pages, plus one other page where the image appears when the person knows one. An item is
-   `done` only when the public page shows the copy (or the person, where you cannot fetch, saw it).
+6. **Look at every page the job names**, once, as a visitor, after step 8 for any page a swap answered `skipped` on: the item's own copy must be in the page (its exact file name: `page-images.md`, "Seeing the page as a visitor").
+   A site-wide swap is looked for on a page of the job that has no page item for the same image, or on one other
+   page where the image appears when the person knows one. An item is `done` only when a public page shows its copy
+   (or the person, where you cannot fetch, saw it). A site item whose copy no page you can name shows, because a page
+   copy wins everywhere you can look, is `done` on the list's `active` state, and the report says it was not seen.
 7. **Ask the person to look at each page**, phone and desktop, sliders, galleries and hover effects included, and on
    a sharp desktop screen check the image is not soft. List every page's link, one a line. Wait for the answer
    before you submit. A page that looks wrong: after a yes, remove **this job's** swaps on that page, each as step 3 does
@@ -142,8 +147,10 @@ page copy is narrower.
    was seen. A site-wide swap the person blames is removed the same way, and that changes every page: say so first.
 8. **Caches.** A swap's answer says which cache layers it cleared. When one answered `skipped`, or the public page
    still shows the original: send the page's cache clear (`job_write(job_id, "POST", "seo-toolkit/cache",
-   confirm_route="seo-toolkit/cache", body={"scope": "post", "id": {post id}})`, no `item_id`; the post id is the
-   one the plan's lookup found for the item's page, since a site-wide swap's own `post_id` in the list is null), read the page again with `?v=1`, and say what was not reached: "Visitors see the change once
+   confirm_route="seo-toolkit/cache", body={"scope": "post", "id": {post id}})`, no `item_id`). The post id: a page swap's `post_id` in the list; for a site item, look the item's page up again
+   now (SKILL.md, "Content CADE published"), since a site-wide swap's own `post_id` is null and a session that took
+   the job up at `fixes` never ran the plan's lookup. **A page with no post** (a blog index, an archive): send no
+   clear and never guess an id. Then read the page again with `?v=1`, and say what was not reached: "Visitors see the change once
    those caches expire or are purged."
 9. **Print the ledger.**
 
@@ -163,7 +170,7 @@ whole address with its scheme, never the path or the title alone.
 | `WORDPRESS_UNREACHABLE` on an upload, saying "nothing was sent. Try again" | The site failed CADE's question about the file, before any upload. Wait 30 seconds and send the identical request, twice at most; then `failed`: "the site did not answer" |
 | `PLUGIN_ROUTE_MISSING` on an upload | The site's plugin is older than 0.22.0. **Stop the stage**, `job_release(job_id)`, and SKILL.md, "The undo check" |
 | `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file. **A second copy refused with this code: stop the stage** and `job_release(job_id)`: the body is at fault, not the file. Print the ledger, say what was sent, and say the job waits at `fixes` |
-| No answer to a swap | Read the swaps list once: the swap is there with the copy (it landed) or not (`failed`, "no answer, and the swap is not set") |
+| No answer to a swap, or `WORDPRESS_UNREACHABLE` on one | Read the swaps list once: the swap is there with the copy (it landed) or not (`failed`, "no answer, and the swap is not set") |
 | `copy_older_than_original` | Upload a fresh copy (Uploads, step 5), once, then set the swap again |
 | `copy_shape_differs` | `failed`: "the copy's width does not keep the image's shape", with the `widths_that_keep_shape` it lists. Never another width: the approved one is the only one CADE takes |
 | `copy_missing`, `copy_not_webp`, `copy_not_ours`, `copy_wider`, `copy_not_same_size`, `copy_not_narrower` | `failed`, with the code. The copy is not one this swap can take |

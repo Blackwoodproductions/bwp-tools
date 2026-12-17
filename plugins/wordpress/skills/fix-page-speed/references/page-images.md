@@ -42,6 +42,13 @@ The packet's `image-delivery-insight` finding lists, per device, the `images` Go
 saving first and 20 at most: each `url`, `total_bytes`, `wasted_bytes`, `reasons` and `box` (`width` and `height` in
 CSS pixels as the page showed it, or null).
 
+**A flagged file that is an earlier job's copy** (`from-{media id}-….webp`): `resolve` answers the copy's own media
+item, which is never an item's image. It belongs to the media item its name gives: check that the list holds a swap
+of that `media_id` whose `copy_ids` has the resolved id, then treat the image as that original's. It already has its
+site swap, so it can only get a `page` item (a narrower copy for this page), with `media_id` and `source_url` the
+original's and `flagged_urls` the swap's own `flagged` addresses from the list that the page item can cover. No such
+swap in the list: "needs a person", "a leftover copy from an earlier job".
+
 **A test with no `images`** (made before CADE kept them; a test is reused for 24 hours): no image item in this job.
 Say so in the chat, and that a job started once a new test is allowed (`can_start_now`) can fix them. Its other
 findings still get their entries.
@@ -62,7 +69,8 @@ For each page this plan works that has the finding:
    | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
    | Its saving is under 10 KB (below) | Left out |
    | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
-   | It already has a swap in the scope you would plan, with `state` `active` or `off` (the list, read first) | No item: it was fixed before. Say so in the chat |
+   | It already has a swap in the scope you would plan, with `state` `active` (the list, read first) | No item: it was fixed before. Say so in the chat |
+   | The same, with `state` `off` (swaps are switched off on the site) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
    | Otherwise | It can become items (below). Addresses an item cannot cover are left out of its `flagged_urls` and named in its `summary` |
 
 **What each scope can cover.** The two kinds of swap replace a flagged file differently, so they cover different files:
@@ -165,7 +173,8 @@ first test and fails the second). The plugin refuses any other (`copy_shape_diff
 
 - **`id`:** at most 32 characters: `m{media id}-site`, or `m{media id}-p{post id}` for a page item (the page's post
   id, or a short form of its path when you do not know it).
-- **`page_url`:** the page's address exactly as the packet gives it. CADE refuses any other.
+- **`page_url`:** the page's address exactly as the packet gives it. CADE refuses any other in the plan. The swap
+  itself sends the page's own `link` from the lookup (`uploads-resume.md`, step 2).
 - **`source_url`:** the original's file at full size, so the site copy comes out at the original's size. Read the
   media item once, `api_get("{wp}/media/{media id}", {"_fields": "id,source_url,media_details"})`: when
   `media_details.original_image` is set (WordPress shrank a large upload and kept the original), it is that file name
@@ -227,6 +236,10 @@ it will do, and wait for a typed yes.**
 Outside a job, these are the only writes this skill sends to a site. Writing with `api_write` is for cade-mcp
 admins; if the connector says the person may read but not write, say an admin can do it.
 
+**A site-wide swap reaches pages CADE published too.** It serves the copy on every page that shows the image, an
+article or FAQ page included; only the picture's file changes there, never the page. When a CADE page of the job
+flags the image, say so in the site item's `summary` ("also on {page}, which CADE published").
+
 ## Seeing the page as a visitor
 
 Where this session can fetch an address (a shell with `curl`), read the public page and look for the copy's file name:
@@ -236,6 +249,9 @@ curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' -w '%{stderr}%{http_code} %{r
      '{page address}' | grep -o 'from-{media id}-[^"'"'"' ,)]*' | sort -u
 ```
 
+- **Each item is checked against its own copy's file name,** not the shared `from-{media id}-` beginning: a site
+  copy's name has no `-w{width}`, a page copy's ends in it (before any size WordPress added). On a page that has
+  both, the page copy wins: seeing it says nothing about the site item.
 - **At `plan` there is no copy yet:** look for the flagged files' own names instead. Replace the `grep` pattern with
   each flagged file's name (`grep -o -F -e 'berlin1-1-1024x768.jpg' -e '…'`).
 - **Never let `curl` follow a redirect (no `-L`).** The status line gives the code and, for a redirect, where it
