@@ -1,11 +1,11 @@
 ---
 name: funnel-plan
-description: Work a CADE funnel plan job (task type funnel_plan) through cade-mcp - both stages are the agent's, survey (the crawled pages that matter, labelled, and per confirmed keyword its sub-intent, candidate pages and what its search results show, read with keyword_serp only where the topical map leaves the choice open) and plan (one row per keyword by the decision test - build a new page, adjust a site page, a section of another row's page, or articles - with a reason a customer can read, and for a new page its title, address, kind, template, layout and picture prompts); a person always approves the plan in the dashboard, then CADE writes it and makes the first pictures. Use when a claimed job's task type is funnel_plan, and for "start a funnel plan on {domain}", "work funnel plan job {id}", "fix the plan findings on job {id}", "pick up job {id} after the note on the plan". Claiming, submitting and watching are manual:work-jobs; the keyword tools' costs are manual:keywords.
+description: Work a CADE funnel plan job (task type funnel_plan) through cade-mcp - both stages are the agent's, survey (the crawled pages that matter, labelled, and per confirmed keyword its sub-intent, candidate pages and what its search results show, read with keyword_serp only where the topical map leaves the choice open) and plan (one row per keyword by the decision test - build a new page, adjust a site page, a section of another row's page, articles, or a suggested swap - with a reason a customer can read, and for a new page its title, address, kind, template, layout and picture prompts); a person always approves the plan in the dashboard, then CADE writes it and makes the first pictures. Use when a claimed job's task type is funnel_plan, and for "start a funnel plan on {domain}", "work funnel plan job {id}", "fix the plan findings on job {id}", "pick up job {id} after the note on the plan". Claiming, submitting and watching are manual:work-jobs; the keyword tools' costs are manual:keywords.
 ---
 
 # manual: funnel-plan
 
-A funnel plan job (`funnel_plan`) decides, once a domain's topical map is in force, what happens to each confirmed keyword: a new funnel page CADE builds, a page the site already has to adjust, a section of another keyword's page, or no funnel page (left to articles). CADE runs no stage of it. On a manual and an automatic domain alike, the job waits for an agent at `survey` right after the start, and you write both stages. CADE builds each packet from what it stores at that moment and checks each submission. Once a person approves the plan, CADE writes it as the domain's funnel plan and makes the first pictures of each new page.
+A funnel plan job (`funnel_plan`) decides, once a domain's topical map is in force, what happens to each confirmed keyword: a new funnel page CADE builds, a page the site already has to adjust, a section of another keyword's page, no funnel page (left to articles), or a suggestion that the customer swap the keyword. CADE runs no stage of it. On a manual and an automatic domain alike, the job waits for an agent at `survey` right after the start, and you write both stages. CADE builds each packet from what it stores at that moment and checks each submission. Once a person approves the plan, CADE writes it as the domain's funnel plan and makes the first pictures of each new page.
 
 | Dashboard | Stage | You submit | Then |
 |---|---|---|---|
@@ -89,6 +89,13 @@ For each keyword, work down `context.rules`' test and stop at the first line tha
 5. The keyword is a service in a place, and the service already has a page: a `section` of that page's row, unless the place has facts of its own and its searches differ from the service's: then `build` a location page.
 6. None of the above: `build`.
 
+**Swap.** `swap` is the one decision that builds and writes nothing: the plan suggests the customer swaps the keyword, and no article is written for it either. Choose it, ahead of lines 2 to 6, in two cases only:
+
+- No business site can rank for the keyword: directories or review sites hold the results, so neither a page nor an article could win. Read `results_show` and the results you read in the survey. This differs from `articles`, where guides hold the results and an article can still rank.
+- The site profile does not list the service the keyword names, so the site has nothing to build on. Check `context.site` and `offers`. A page the customer named (line 1) still wins.
+
+When a page or an article could still do the work, choose that decision, not `swap`.
+
 Keep what the map decided unless the reason says why not. A row that departs from what the map decided says why in words a customer can read: the page, the search results or what Search Console shows. It never names the map or any field. `map_page` with `map_decision` `page` is a site page the map took for the keyword: usually line 3. `section_of` is the keyword whose page this one joins: usually line 4. `map_decision` `page` with no `map_page` is a page the map would write: lines 2, 5 and 6 decide. A page in `found_well_pages` already answers the keyword: adjust it, and CADE leaves it as it is.
 
 ### What each row gives
@@ -101,11 +108,14 @@ Each row is `{id, keyword, decision, reason}` plus the fields of its decision:
 | `adjust` | `page` | the build fields, `joins` |
 | `section` | `joins` | the build fields, `page` |
 | `articles` | nothing more | any of them |
+| `swap` | nothing more | any of them |
+
+A `swap` row gives a `keyword` and a `reason`, and never a page field, a `title` or `joins`. No section joins it, and nothing is built for it.
 
 - `id`: lower-case letters, digits and hyphens, unique in the plan, such as `boiler-repair-riverton`. A section names its row by it.
 - `keyword`: the confirmed keyword as listed; left out only on the services page row and the areas page row.
 - `page`: the address of a crawled page, as the survey lists it. Never a page CADE wrote (`written_for_you`), never a page no keyword ever matches (`can_match` false in `inventory` or `site_pages`: a FAQ, archive, list, staff, product or `?Action=` page; or a page under `/cade-faq/`), and never another row's page: a second keyword for that page is a section of that row.
-- `joins`: the `id` of a `build` or `adjust` row, never the row itself.
+- `joins`: the `id` of a `build` or `adjust` row, never the row itself, and never a `swap` row.
 - `title`: the new page's title, at most 255 characters.
 - `address`: a lower-case path of letters, digits and single hyphens with a slash at each end, such as `/boiler-repair/`, that no crawled page and no other row uses.
 - `page_kind`: a kind `offers` lists. `template`: one of its `templates`; for a service page, `suggested_templates` holds three for the keyword. `layout`: one of its layout `key`s.
@@ -124,6 +134,8 @@ Each row is `{id, keyword, decision, reason}` plus the fields of its decision:
 - a named page that suits badly: "You chose your About page for this search. It is about the company rather than drain cleaning, so the changes will add a section on the service."
 - section: "Most of the top results for this search are the same as for emergency plumber riverton, so it becomes a section of that page."
 - articles: "Guides and directories fill the results for this search, so articles answer it better than a service page."
+- swap, no business can rank: "Directories and review sites hold nearly every result for this search, so no plumber's own page could rank. We suggest swapping it for a search your own site can win."
+- swap, service not listed: "Your business profile does not list drain lining, so there is nothing to build this page from. Add the service to your profile or swap this keyword for one you offer."
 - build: "No page of your site covers drain unblocking yet, and the results show local plumbers, so it gets a service page of its own."
 
 ### Picture prompts
@@ -145,7 +157,7 @@ The checks refuse:
 - a field the decision needs missing, or a field of another decision given;
 - a crawled named page that is neither adjusted by its keyword's row nor joined through the row that adjusts it, unless it is not a page to adjust (CADE wrote it, or no keyword ever matches it) or a person changed the row;
 - a page to adjust that is not crawled, that CADE wrote, that no keyword ever matches (`can_match` false, or under `/cade-faq/`), or that is already another row's page;
-- `joins` that names no row, the row itself, or a `section` or `articles` row;
+- `joins` that names no row, the row itself, or a `section`, `articles` or `swap` row;
 - more builds than `funnel_pages_left`, or any build when `can_build` is false;
 - a service page built with no services page in the plan;
 - an `address` that is not a lower-case path with a slash at each end, is used twice, or is already a page of the site;
@@ -161,11 +173,11 @@ When `plan` passes, `job_submit` answers `in_review` and the lease ends. A perso
 
 What a person can do there:
 - approve the whole plan, refused while a row is marked to send back, or while a plan sent back waits for a revision of yours that passes its checks;
-- change a row at once: its decision to adjust (another page), section or articles, with their reason, or a new page's template, layout or picture prompt. A change that would break the plan is refused there;
+- change a row at once: its decision to adjust (another page), section, articles or swap, with their reason, or a new page's template, layout or picture prompt. A change that would break the plan is refused there;
 - mark rows to send back, each with a note; a new page for a keyword is asked for that way. Sending the plan back puts the notes together into one note, one line per marked row: its title or keyword, then the person's words.
 
 When the plan is approved:
-- **Written.** CADE writes the plan once: a funnel page for each `build` row, an adjusted page for each `adjust` row (live at once when the page is already found well), and the pictures of each new page, the services page's first, then the areas page's, then in plan order. The job reads `published`. Read the plan with `api_get("/domains/{domain}/funnel-plan")`.
+- **Written.** CADE writes the plan once: a funnel page for each `build` row, an adjusted page for each `adjust` row (live at once when the page is already found well; a `swap` row writes no page), and the pictures of each new page, the services page's first, then the areas page's, then in plan order. The job reads `published`. Read the plan with `api_get("/domains/{domain}/funnel-plan")`.
 - **Not written.** CADE writes nothing when, since the review, the domain got a funnel plan (`plan_exists`) or lost its topical map (`map_gone`), a page the plan adjusts left the crawl (`picked_page_gone`, naming the addresses), or the package lost room (`package_full`). The job reads `needs_person` with one finding whose `check` is `cade`. A person skips the job for the first two, and sends the plan back with a note for the other two.
 
 ## After a send back
