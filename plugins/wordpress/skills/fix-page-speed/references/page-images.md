@@ -135,17 +135,22 @@ screen's density):
 
 **Backgrounds in the page's styles.** WPBakery and Elementor print a row's background into the page itself, as
 `url(…)` in a `style` attribute or a `<style>` block, often as a relative address with a query (`?id=9383`). The
-plugin swaps it there, with the same-size copy only. So an image gets a site item and **no page item** when every mention of its flagged files in the fetched page
-sits inside a `url(…)`: for each file name, the two counts below are equal and above 0,
-and its `summary` says "a background set in the page's styles". Where the page could not be fetched, nothing
-changes: plan as for any image.
+plugin swaps it there, with the same-size copy only. So an image gets a site item and **no page item** when the
+fetched page holds its flagged files inside a `url(…)` and in no `src` or `srcset`: for each file name, the first
+count below is above 0 and the second is 0. Its `summary` says "a background set in the page's styles". A mention
+elsewhere (a link, `og:image`) changes nothing. Where the page could not be fetched, nothing changes: plan as for
+any image.
 
 ```sh
-grep -o -F -e 'berlin1-1.jpg' "$f" | wc -l
 grep -o -E 'url\([^)]*berlin1-1\.jpg' "$f" | wc -l
+grep -o -i -E 'src(set)?=["'"'"'][^"'"'"']*berlin1-1\.jpg' "$f" | wc -l
 ```
 
-In the second, put a backslash before each `.` of the name. It counts one for each `url(…)` holding the name.
+- **The file name** is the last part of the address's path, without any query (`hero.jpg` for
+  `…/hero.jpg?id=9383`), here and wherever a flagged file's name is looked for in a page. Put a backslash before
+  each `.` of it in these two commands.
+- **A background the test loaded through an earlier job's copy** already has its site swap, and a background
+  gets no page item: no item. Say in the chat that it was fixed before.
 
 **An image gets a page item** when it has a `box` on at least one device and the width needed, plus a third, is
 still under the original's width. Otherwise it gets none: the site copy is as good as a narrower one there.

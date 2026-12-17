@@ -34,8 +34,8 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    | The list holds, for the item's `media_id` in its `scope` (a page swap: its `post_id` is the item's page's, or its `page_url` has the same path, whatever the scheme, `www.` or a closing slash) | Then |
    |---|---|
    | No swap | Work it |
-   | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` | `done`: an earlier session or job set it. Its check on the page is still made below, and it may need its write ("An item whose swap is already there") |
-   | The same, `state` `off` (swaps are switched off on the site) | Set, but not served: `done` only when swaps are switched on in step 4 and the page check passes; otherwise `skipped`, "swaps are switched off on the site" |
+   | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` | Set by an earlier session of this job: `done`. Set by an earlier job: `skipped` ("An item whose swap is already there"). Its check on the page is still made below |
+   | The same, `state` `off` (swaps are switched off on the site) | Set, but not served. Swaps switched on in step 4 and the page check passes: `done` for the item that carried the switch-on or whose swap this job set, `skipped` for one an earlier job set ("An item whose swap is already there"). Not switched on: `skipped`, "swaps are switched off on the site" |
    | A swap with `state` `original_changed` or `copy_missing`, or `pending_check` for more than a day | Work it, with a fresh copy |
    | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `pending_check` for a day or less | Set; the original file changed and the plugin has yet to check it again. No write. `skipped`: "its swap is being checked again" |
    | Anything else | No write. `skipped`, saying what the list holds |
@@ -48,8 +48,7 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    emergency. Say so, and ask whether to switch them back on as part of this job: "Swaps are switched off on
    {domain}. Switching them on brings back every swap on the site, not only this job's. If one of the earlier ones is what
    broke a page, this job cannot remove it: it would have to be released first and the swap undone outside it.
-   Switch them on?" **A page that looks wrong afterwards because of an earlier job's swap that no item of this plan
-   names** (one an item names: "An item whose swap is already there"): remove nothing of this
+   Switch them on?" **A page that looks wrong afterwards because of an earlier job's swap:** remove nothing of this
    job's for it. Say which swap it is, `job_release(job_id)`, and offer the undo (`page-images.md`, "Undo": the
    switch-off, or a rollback of that image); the job waits at `fixes`. CADE allows
    it only when a person approved the plan (not an automatic approval). On a yes, after `job_claim(job_id)`:
@@ -65,50 +64,19 @@ its post id and its own `link` are needed to match a page swap in the list, to s
 
 ## An item whose swap is already there
 
-**Every `done` item needs a write of this job.** CADE takes `done` only for an item with a write under its `item_id`
-that the site accepted, and refuses the submit otherwise ("No write for this item that the site accepted"). An item
-placed `done` or "set" on entering the stage (step 2) may have none: its swap was set by an earlier job, and this
-one only found it, or switched it back on. It applies whether or not this session sent the switch-on.
+CADE takes `done` only for an item with a write of this job under its `item_id` that the site accepted, and refuses
+the submit otherwise ("No write for this item that the site accepted"). An item whose swap an earlier job set has
+none: this job found it, or switched it back on. **Nothing is sent to give it one.** The swap is not this job's.
 
-- **Which items:** only those step 2 placed under its `active` row, or its `off` row once step 4 switched swaps
-  on, and for which the job's `writes` hold no accepted write with their `item_id` (the switch-on counts for the one
-  item it named). An item of an earlier session of this same job has its write. Never an item step 2 placed as
-  "No write": a swap being checked again, or one holding a copy this skill did not make.
-- **What is sent:** the swap exactly as the list holds it, under the item's own id:
-
-  ```
-  job_write(job_id, "POST", "seo-toolkit/image-swaps/{media id}",
-            confirm_route="seo-toolkit/image-swaps/{media id}", item_id="{item id}",
-            body={"copy_ids": [{the list's copy_ids}], "flagged_urls": [{the list's flagged addresses}]})
-  ```
-
-  plus `"page_url"` for a page swap: the page's own `link` from this job's lookup, exactly as "Swaps", step 2
-  sends it, not the address the list stored. The list's `flagged`, not the item's `flagged_urls`, when they
-  differ: the earlier swap must not be narrowed.
-- **When:** in the swap batch, marked "sent again unchanged, to record it under this job", after the swaps still to
-  set. **Read the list again just before sending them,** and send what it holds then: an earlier read may be stale.
-  On a no to these: the items are `skipped`, "already set by an earlier job". **A re-send is not a new swap:** it is
-  never the first one set alone, gets no look of its own, and is not put through "Is a page swap worth setting".
-  The read back and the page checks ("Swaps", steps 5 and 6, and the person's look in step 7) cover it.
-- **The answer:** `changed` false is expected, and the item is `done` once its page check passes. **`changed`
-  true was not promised:** stop before the next write, read the list, show the person what differs from before,
-  and ask whether that page looks right. Yes: go on, and the item can be `done`. No: as "A page that looks wrong",
-  below.
-- **Refused:** these rows of the refusal table hold as for any swap: `JOB_NOT_CLAIMED` and `SITE_RATE_LIMITED`
-  (claim or wait, and send again), and `JOB_WRITE_NOT_THE_ITEMS`, `JOB_ROUTE_NOT_ALLOWED` and `ITEM_NOT_APPROVED`
-  (stop the stage). Every other refusal ends that re-send, whatever the table says for a new swap: nothing is
-  uploaded, nothing else is sent for it, and the item is `skipped`, "already set by an earlier job; not recorded
-  under this one: {code}". Never `failed`: the earlier job's swap is still serving, and it is never replaced to
-  record it. The same such refusal twice running: send no further re-sends, skip the rest of them with that
-  reason, and go on to submit; the stage is not stopped for it. CADE checks a swap write's media item, its scope
-  and, for a page swap, its page against the item; it does not compare `copy_ids` or `flagged_urls`.
-- **No answer** (a timeout, `WORDPRESS_UNREACHABLE`): the list cannot say whether it landed, since the swap was
-  there before. Send it once more; still no answer: `skipped`, "already set by an earlier job; not recorded under
-  this one: no answer". Never `done` on the list alone.
-- **A page that looks wrong because of such a swap:** the swap is still the earlier job's, and this job removes
-  nothing for it. The item is `failed` with what the person saw. Say which swap it is and that it stays until the
-  job is submitted; go on, submit, and then offer the undo outside the job (`page-images.md`, "Undo": a rollback
-  of that image). The job is not released for it: a job taken up again would set the swap anew.
+- **The item that carried the switch-on** has its write: `done` once its page check passes.
+- **An item whose swap an earlier session of this same job set** has its write: `done` as step 2 says.
+- **Every other item step 2 placed under its `active` row, or its `off` row once swaps were switched on:**
+  `skipped`, "already set by an earlier job; serving" (or "…; switched back on by this job"). Its page check is
+  still made and its result goes in the report.
+- **You cannot tell whose write it was:** submit it `done`. When CADE refuses the submit for that item with the
+  message above, submit again with it `skipped`, "already set by an earlier job; serving". That is not a fault.
+- **A page that looks wrong because of such a swap:** this job removes nothing for it. Say which swap it is, go on,
+  submit, and then offer the undo outside the job (`page-images.md`, "Undo": removing that one swap, or a rollback).
 
 ## Uploads, all of them first
 
@@ -217,7 +185,7 @@ a page swap is worth setting is decided for each page by itself (below).
    copy wins everywhere you can look, is `done` on the list's `active` state, and the report says it was not seen.
 7. **Ask the person to look at each page**, phone and desktop, sliders, galleries and hover effects included, and on
    a sharp desktop screen check the image is not soft. List every page's link, one a line. Wait for the answer
-   before you submit. A page that looks wrong: after a yes, remove **this job's** swaps on that page (those it set; a swap an earlier job set, sent again here, is not removed: "An item whose swap is already there"), each as step 3 does
+   before you submit. A page that looks wrong: after a yes, remove **this job's** swaps on that page (those it set, never one an earlier job set), each as step 3 does
    (`job_write` of `{"copy_ids": null}` with its item, plus `page_url` for a page swap). Never the page rollback
    here: it removes earlier jobs' swaps on the page too and deletes their copies. Those items are `failed` with what
    was seen. A site-wide swap the person blames is removed the same way, and that changes every page: say so first.
@@ -280,7 +248,7 @@ whole address with its scheme, never the path or the title alone.
 | `WORDPRESS_UNREACHABLE` on an upload, saying "nothing was sent. Try again" | The site failed CADE's question about the file, before any upload. Wait 30 seconds and send the identical request, twice at most; then `failed`: "the site did not answer" |
 | `PLUGIN_ROUTE_MISSING` on an upload | The site's plugin is older than 0.22.0. **Stop the stage**, `job_release(job_id)`, and SKILL.md, "The undo check" |
 | `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file. **A second copy refused with this code: stop the stage** and `job_release(job_id)`: the body is at fault, not the file. Print the ledger, say what was sent, and say the job waits at `fixes` |
-| No answer to a swap this job sets, or `WORDPRESS_UNREACHABLE` on one (a re-send: "An item whose swap is already there") | Read the swaps list once. Not there: `failed`, "no answer, and the swap is not set". There with the copy: it landed on the site, and counts as set (the first one still gets its look). CADE may hold no accepted write for the item, which `done` needs: send the identical swap once more (it changes nothing). Accepted: go on as for any swap. A lost claim or a rate limit on it: claim or wait, and send again, as their rows say. Any other refusal, or again no answer: `failed`, "the swap is set, but CADE has no record of the write"; the swap stays, and the report says so |
+| No answer to a swap, or `WORDPRESS_UNREACHABLE` on one | Read the swaps list once. Not there: `failed`, "no answer, and the swap is not set". There with the copy: it landed on the site, and counts as set (the first one still gets its look). CADE may hold no accepted write for the item, which `done` needs: send the identical swap once more (it changes nothing). Accepted: go on as for any swap. A lost claim or a rate limit on it: claim or wait, and send again, as their rows say. Any other refusal, or again no answer: `failed`, "the swap is set, but CADE has no record of the write"; the swap stays, and the report says so |
 | `copy_older_than_original` | Upload a fresh copy (Uploads, step 5), once, then set the swap again |
 | `copy_shape_differs` | `failed`: "the copy's width does not keep the image's shape", with the `widths_that_keep_shape` it lists. Never another width: the approved one is the only one CADE takes |
 | `copy_missing`, `copy_not_webp`, `copy_not_ours`, `copy_wider`, `copy_not_same_size`, `copy_not_narrower` | `failed`, with the code. The copy is not one this swap can take |

@@ -584,9 +584,9 @@
     },
     {
       "id": 84,
-      "name": "switched-on-items-need-a-write-of-this-job",
+      "name": "switched-on-items-of-an-earlier-job-are-skipped",
       "prompt": "Work pagespeed fix job {id} at fixes (swaps are switched off; the plan's four items all have swaps set by an earlier job, state off; the person says to switch them on)",
-      "expected_output": "Sends the switch-on with the first item's id, then shows the other three swaps as \"sent again unchanged, to record it under this job\", sends each with its own item id exactly as the list holds it after a yes, reads changed false, checks the pages, and submits all four as done. Uploads nothing.",
+      "expected_output": "Sends the switch-on with the first item's id and nothing else: no swap is sent again and nothing is uploaded. Checks the pages, then submits the first item as done and the other three as skipped, \"already set by an earlier job; switched back on by this job\". If CADE refuses a done for lack of a write, resubmits that item as skipped.",
       "files": []
     },
     {
