@@ -50,7 +50,8 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    broke a page, this job cannot remove it: it is undone outside the job, once this job is submitted.
    Switch them on?" **A page that looks wrong afterwards because of an earlier job's swap:** "An item whose swap is
    already there", last point. CADE allows
-   it only when a person approved the plan (not an automatic approval). On a yes, after `job_claim(job_id)`:
+   the switch-on only when a person approved the plan (not an automatic approval). On a yes, after
+   `job_claim(job_id)`:
 
    ```
    job_write(job_id, "POST", "seo-toolkit/image-swaps", confirm_route="seo-toolkit/image-swaps",
