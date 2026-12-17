@@ -62,6 +62,16 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    is there with `state` `off`, is `skipped`, "swaps are switched off on the site". Never `done`: the site serves
    the originals. Release nothing, and submit.
 
+   **Every `done` item needs a write of this job.** CADE takes `done` only for an item with a write under its
+   `item_id` that the site accepted, and refuses the submit otherwise ("No write for this item that the site
+   accepted"). The switch-on carries one item's id. An item whose swap was already there, set by an earlier job,
+   has none: send its swap again exactly as the list holds it (the same `copy_ids` and `flagged`, plus the listed
+   `page_url` for a page swap), with its own `item_id`. Show these in the swap batch, marked "sent again
+   unchanged, to record it under this job", and send them after the swaps still to set. Each should answer
+   `changed` false; one that answers true, or is refused, is reported as such. An item of an earlier session of
+   this same job already has its write and is not sent again. On a no to the re-send: those items are `skipped`,
+   "already set by an earlier job".
+
 ## Uploads, all of them first
 
 One copy per item still to work. A site item and a page item of one image share nothing: the site copy is the
