@@ -12,7 +12,7 @@ what needs a person.
 **It changes a site only inside a PageSpeed fixes job**, and there only one thing: images Google flagged, each served
 as a lighter WebP copy by the site's plugin (an image swap), on any theme or page builder. Nothing in a post, page or
 builder document changes. See "Fix inside a job". Asked to fix page speed, go there. **Outside a job it only undoes
-swaps** ("Undo"). Everywhere else this skill makes no change to any site. Do not hand the work to `manage` and
+swaps** ("Undo") and, in the undo check, updates a plugin too old for swaps after the person types the domain. Everywhere else this skill makes no change to any site. Do not hand the work to `manage` and
 improvise.
 
 Load `references/queries.md` before the first query and `references/findings.md` before you sort a finding. The job
@@ -34,6 +34,9 @@ has three references of its own, named in "Fix inside a job"; undoing uses `refe
   when this session has accepted writes in `fixes` that are not yet submitted, print the ledger first and say their
   outcomes will not be recorded. `reason` is the person's words. Afterwards read `job_get(job_id)` once and report
   it; a new job goes through "Start" and its start question again.
+- **`plugin_status(domain)`** and **`plugin_update(domain, confirm_domain, connection_id)`**, from cade-mcp: only in
+  the undo check, when the site's plugin predates image swaps. The update is for cade-mcp admins and goes out only
+  after the person types the domain; pass what they typed as `confirm_domain`.
 - **`cutover_record(domain)`**, from cade-mcp: read only, and only when a start is refused for a migration.
 - **`pagespeed_page(domain, page_id, strategy)`**, from cade-mcp, admins only: measures one page once, `strategy`
   `"mobile"` or `"desktop"`. It spends a Google call and stores nothing. Only when an admin asks, after a job.
@@ -235,7 +238,8 @@ If CADE refuses, the connector shows a status and a message only:
 | 404 | CADE does not know the domain | Say so |
 | 0 | CADE did not answer, worded as "the outcome is unknown" or "unreachable" | Run Q1 again to see whether a run started. **Do not send it again** without that. Ignore the message's hint about a cutover record; it belongs to another feature |
 
-Outside a job this, and undoing ("Undo"), are the only things this skill sends.
+Outside a job this, undoing ("Undo"), and the plugin update the undo check offers (after the person types the
+domain) are the only things this skill sends.
 
 ## Fix inside a job
 
@@ -428,7 +432,7 @@ Before starting or taking up a job: can its fixes be undone from here, without a
 | It answers | Then |
 |---|---|
 | 200 | Passed. Keep the list: the plan reads it too. When its `enabled` is false, say swaps are switched off on the site |
-| `409 PLUGIN_ROUTE_MISSING` | The site's plugin has no swaps. Read `plugin_status(domain)`. **Installed:** it is too old: "The site's plugin predates image swaps. Update it now?" On a yes, `plugin_update(domain, confirm_domain, connection_id)`, then read the list again (a 409 "predates remote updates" means an upload in wp-admin). **Not installed:** fails: "the CADE SEO plugin has to be installed in wp-admin first". Never judge by the version number: a pilot build may carry the old one |
+| `409 PLUGIN_ROUTE_MISSING` | The site's plugin has no swaps. Read `plugin_status(domain)`. **Installed:** it is too old: "The site's plugin predates image swaps. Update it now? Type the domain to confirm." On the typed domain, `plugin_update(domain, confirm_domain, connection_id)`, then read the list again (a 409 "predates remote updates" means an upload in wp-admin). **Not installed:** fails: "the CADE SEO plugin has to be installed in wp-admin first". Never judge by the version number: a pilot build may carry the old one |
 | `501` with `wordpress_too_old` | Fails: "swaps need WordPress 6.2 or later" |
 | `ACCESS_LEVEL_TOO_LOW` | Fails: "raise this connection's access level in CADE" |
 | Anything else | Fails, with what came back |
@@ -465,7 +469,7 @@ on, and mention it in the report. Inside a job you send only:
 - an upload whose `source_url` is a chosen item's own file;
 - the image swap of a chosen item's image, in its scope;
 - switching the site's swaps back on, when they were off and the person said yes;
-- removing a swap this job set, or rolling back a page's swaps, when the person saw the page wrong;
+- removing a swap this job set, when the person saw the page wrong (never the page rollback);
 - a cache clear for a page the job changed.
 
 One piece of the site's text is copied: the image's alt text, to its new file, as plain text. It is shown in the

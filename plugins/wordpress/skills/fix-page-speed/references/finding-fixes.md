@@ -63,7 +63,12 @@ Take the pages this plan works, in the packet's order. For each:
    published this page; it is not changed from here", instruction "Nothing from here: CADE's content is changed in
    CADE". Its other findings get their entries as "Every other finding" says.
 2. **Does it have `image-delivery-insight`** among its findings, on either device? If not, no item for it.
-3. **Apply `page-images.md`:** collect and resolve the flagged files, sort each image, and give it its `site` and
+3. **Can the page take a `page` swap?** The plugin sets one only on a post or page it finds by the address. Look the
+   page up (SKILL.md, "Content CADE published": `{wp}/posts` then `{wp}/pages` by slug, `page_on_front` for the
+   homepage) and keep its post id for the cache step. When neither lookup finds it (a blog index, an archive, a
+   plugin's page), or the packet's address has a query string: **`site` items only** for its images, no `page` item,
+   and say so in the chat. A narrower copy uploaded for such a page would be refused at the swap and left unused.
+4. **Apply `page-images.md`:** collect and resolve the flagged files, sort each image, and give it its `site` and
    `page` items, main images first.
 
 Any theme or page builder works: the job never reads or edits a page's content or builder data.
@@ -97,10 +102,8 @@ published (step 1), which stays. Entries for other findings stay. A finding on e
 | A flagged image that is not a JPEG, PNG or WebP | A {type} file | Replace it with a JPEG or WebP in the media library |
 | A flagged crop no copy can stand in for | A crop WordPress made that a copy cannot stand in for | Nothing from here |
 | An image found only in a CSS file (any builder's or theme's stylesheet) | An image in a stylesheet | Replace it in the theme's or the builder's settings |
-| The site's WordPress is older than 6.2 (one entry for the site's images) | The site's WordPress is older than 6.2 | Update WordPress, then start another job |
 | A test with no flagged files (one entry for the site's images) | The test was made before CADE kept the flagged files | Start another job once a new test is allowed |
 | Items past 40 | For the next job | Start another job after this one |
-| The undo check failed on a job already taken up at `plan` (one entry for the site's images) | What the check answered | Its instruction. The job ends with no item; never leave it waiting |
 
 **Every other finding** on a page goes to a person too. Its `reason` is what the finding is, in plain words (its
 title, with the ending below where one applies); its `instruction` is the "where the work is done" text from

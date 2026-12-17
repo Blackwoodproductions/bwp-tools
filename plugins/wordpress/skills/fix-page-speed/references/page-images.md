@@ -31,10 +31,10 @@ Each listed swap has `scope` (`site` or `page`), `media_id`, `page_url`, `post_i
 | A read answers | Then |
 |---|---|
 | `409 PLUGIN_ROUTE_MISSING` | The site's plugin predates swaps. SKILL.md, "The undo check" |
-| `501` with `wordpress_too_old` | Swaps need WordPress 6.2 or later. The undo check has failed (SKILL.md, "The undo check"): no job is started. **A job already taken up at `plan`** is ended, not left waiting: no image item, one "needs a person" entry for the site's images, reason "the site's WordPress is older than 6.2", instruction "Update WordPress, then start another job" |
+| `501` with `wordpress_too_old` | Swaps need WordPress 6.2 or later. The undo check has failed: no job is started, and a job taken up by name gets no plan and waits (SKILL.md, "The undo check" and "Start") |
 | `502 WORDPRESS_CONNECTION_REJECTED` | SKILL.md, "If the site refuses the connection" |
 | `SITE_RATE_LIMITED` | CADE allows 30 calls a minute to a site. Wait the seconds it names, then send the same call |
-| Marked `truncated` | Do not work from the part you got. Ask again with fewer addresses (`resolve`) or with `page` (the list) |
+| Marked `truncated` | Do not work from the part you got. `resolve`: ask again with fewer addresses. The list: read it with `page` for each page you work (that gives the site-wide swaps and that page's); still `truncated`: stop and say the site holds more swaps than can be read from here. **A whole-site rollback is never sent from a truncated list:** roll back page by page, or the `media_ids` a `page` read shows, reading again after each |
 
 ## From flagged files to images
 
@@ -232,11 +232,16 @@ admins; if the connector says the person may read but not write, say an admin ca
 Where this session can fetch an address (a shell with `curl`), read the public page and look for the copy's file name:
 
 ```sh
-curl -sL --max-redirs 3 -m 30 --proto =http,https --proto-redir =http,https -A 'Mozilla/5.0' \
-     -w '%{stderr}%{http_code} %{url_effective}\n' '{page address}' | grep -o 'from-{media id}-[^"'"'"' ,)]*' | sort -u
+curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' -w '%{stderr}%{http_code} %{redirect_url}\n' \
+     '{page address}' | grep -o 'from-{media id}-[^"'"'"' ,)]*' | sort -u
 ```
 
-- **Read the status line before the names** (the code and the final address, printed apart from the names). Only a `200` whose final address is on the site's own host, and a body
+- **At `plan` there is no copy yet:** look for the flagged files' own names instead. Replace the `grep` pattern with
+  each flagged file's name (`grep -o -F -e 'berlin1-1-1024x768.jpg' -e '…'`).
+- **Never let `curl` follow a redirect (no `-L`).** The status line gives the code and, for a redirect, where it
+  points. Fetch that address by hand only when its host is the job's domain, the connection's site address or a
+  subdomain of either, three hops at most; a site must not be able to send this machine anywhere else.
+- **Read the status line before the names** (printed apart from the names). Only a `200` from the site's own host, and a body
   that is the page's HTML, counts as a look. Anything else (a 403, a challenge page, a redirect off the site, an
   empty body) is "could not fetch": it says nothing about the image, at `plan` or at `fixes`. Ask the person.
 

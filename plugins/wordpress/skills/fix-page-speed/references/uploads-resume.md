@@ -27,7 +27,8 @@ and its `page_url`.
    | The list holds, for the item's `media_id` in its `scope` (a page swap: its `page_url` is the item's page) | Then |
    |---|---|
    | No swap | Work it |
-   | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` or `off` | `done`: an earlier session set it. Its check on the page is still made below |
+   | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` | `done`: an earlier session set it. Its check on the page is still made below |
+   | The same, `state` `off` (swaps are switched off on the site) | Set, but not served: `done` only when swaps are switched on in step 4 and the page check passes; otherwise `skipped`, "swaps are switched off on the site" |
    | A swap with `state` `original_changed` or `copy_missing`, or `pending_check` for more than a day | Work it, with a fresh copy |
    | Anything else | No write. `skipped`, saying what the list holds |
 
@@ -45,8 +46,9 @@ and its `page_url`.
              item_id="{the first chosen item}", body={"enabled": true})
    ```
 
-   On a no, or a refusal: no swap is set (it would not be served). Every "Work it" item is `skipped`, "swaps are
-   switched off on the site". Release nothing, and submit.
+   On a no, or a refusal: no swap is set (it would not be served). Every "Work it" item, and every item whose swap
+   is there with `state` `off`, is `skipped`, "swaps are switched off on the site". Never `done`: the site serves
+   the originals. Release nothing, and submit.
 
 ## Uploads, all of them first
 
@@ -63,9 +65,11 @@ page copy is narrower.
                           "_fields": "id,mime_type,source_url,date_gmt,media_details"})
    ```
 
-   A file is the copy when its `mime_type` is `image/webp` and its file name, without WordPress's own endings
-   (`-scaled`, a size, a counter such as `-1`), is the name from step 1: `from-{media id}-{stem}` for a site copy,
-   `from-{media id}-{stem}-w{widths[0]}` for a page copy. Go by the name, not by `media_details.width`: WordPress
+   A file is the copy when its `mime_type` is `image/webp` and its file name is the name from step 1
+   (`from-{media id}-{stem}` for a site copy, `from-{media id}-{stem}-w{widths[0]}` for a page copy), either exactly
+   or followed only by WordPress's own endings: `-scaled`, a counter (`-1`), a size (`-1024x768`). Compare from the
+   front and never strip the name first: a stem may itself end in `-1`. A site copy's name never goes on with
+   `-w{digits}`: that is a page copy. Go by the name, not by `media_details.width`: WordPress
    shrinks a copy wider than 2560 px and reports the shrunk width. Several match: take the newest `date_gmt`. Use
    it; the plugin decides whether it is fresh. Refused as `copy_older_than_original` at
    the swap: upload a new one, once.
@@ -139,7 +143,7 @@ page copy is narrower.
 8. **Caches.** A swap's answer says which cache layers it cleared. When one answered `skipped`, or the public page
    still shows the original: send the page's cache clear (`job_write(job_id, "POST", "seo-toolkit/cache",
    confirm_route="seo-toolkit/cache", body={"scope": "post", "id": {post id}})`, no `item_id`; the post id is the
-   swap's in the list), read the page again with `?v=1`, and say what was not reached: "Visitors see the change once
+   one the plan's lookup found for the item's page, since a site-wide swap's own `post_id` in the list is null), read the page again with `?v=1`, and say what was not reached: "Visitors see the change once
    those caches expire or are purged."
 9. **Print the ledger.**
 
