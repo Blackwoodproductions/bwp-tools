@@ -83,16 +83,16 @@ Send `rows`: one row for each confirmed keyword, and a services page row or an a
 For each keyword, work down `context.rules`' test and stop at the first line that applies:
 
 1. The customer named a page (`named_page`) that the crawl holds: `adjust` that page, even when it suits the keyword badly, and say so in the reason. When `named_page_note` says it is not a page to adjust (CADE wrote it, or no keyword ever matches it), or the crawl does not hold it, go on down the test.
-2. The search results show guides or directories, not provider pages (`results_show` `guides` in `approved.survey`): `articles`.
+2. The search results show guides or directories, not provider pages (`results_show` `guides` in `approved.survey`): `articles`, unless the first swap cause below applies.
 3. A page of the site labelled `service` or `home` already answers the keyword: `adjust` that page. It answers when it is one of the keyword's candidates or a page Search Console shows for it, its label is `home`, `service`, `service_hub` or `location`, its address is not a placeholder (`?Action=`) or a FAQ address, and you judge it is about that service.
 4. The keyword shares most of its search results with another keyword, or differs from it only in wording: a `section` of that keyword's row.
 5. The keyword is a service in a place, and the service already has a page: a `section` of that page's row, unless the place has facts of its own and its searches differ from the service's: then `build` a location page.
 6. None of the above: `build`.
 
-**Swap.** `swap` is the one decision that builds and writes nothing: the plan suggests the customer swaps the keyword, and no article is written for it either. Choose it, ahead of lines 2 to 6, in two cases only:
+**Swap.** `swap` is the one decision that builds and writes nothing: the plan suggests the customer swaps the keyword, and no article is written for it either. It has two causes, and each sits in the test:
 
-- No business site can rank for the keyword: directories or review sites hold the results, so neither a page nor an article could win. Read `results_show` and the results you read in the survey. This differs from `articles`, where guides hold the results and an article can still rank.
-- The site profile does not list the service the keyword names, so the site has nothing to build on. Check `context.site` and `offers`. A page the customer named (line 1) still wins.
+- At line 2, when the results you read in the survey (`keyword_serp`; `results_show` is `guides`) show nearly all directories, marketplaces or review sites listing businesses, with no provider's own page and no guide or article among them, and `found_well_pages` is empty: no business site can rank for it, so `swap`, not `articles`. One guide or article among the top results is enough for `articles`, because an article can win there. `guides` alone never means `swap`, and `not_read` never does.
+- Between lines 3 and 4, when `services_offered` in `context.site.facts` does not list the service the keyword names: the site has nothing to build on, so `swap`. A page that answers the keyword (line 3) or that the customer named (line 1) is never swapped away because the profile is out of date.
 
 When a page or an article could still do the work, choose that decision, not `swap`.
 
