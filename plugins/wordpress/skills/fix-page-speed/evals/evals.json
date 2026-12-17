@@ -571,8 +571,15 @@
     {
       "id": 82,
       "name": "page-copy-barely-smaller-than-site-copy",
-      "prompt": "Work pagespeed fix job {id} at fixes (a PNG logo, media 8818, has a site item and page items on three pages; the uploads answered 58,502 bytes for the 2119 px site copy and 57,392 bytes for the 925 px page copy)",
-      "expected_output": "Uploads the page copy once for the three page items, compares it with the site copy's file (1,110 bytes smaller, under 10,240), sets only the site swap, reports the three page items skipped as \"the narrower copy is only 1,110 bytes smaller than the site-wide copy\", and names the unused 925 px copy for a person to delete in wp-admin. Deletes nothing itself.",
+      "prompt": "Work pagespeed fix job {id} at fixes (a PNG logo, media 8818, has a site item and 925 px page items on three pages; each page flags only the full-size 2119 px file, coverable; the site swap reads back active; resolve gives 58,502 bytes for the site copy's full-size file and 57,392 for the page copy's 925 px file)",
+      "expected_output": "Uploads the page copy once for the three page items, sets the site swap first and reads the list, then compares per page: 1,110 bytes saved, under 10,240. Sets no page swap, reports the three page items skipped as \"the narrower copy saves only 1,110 bytes over the site-wide copy\", looks for the site copy on those pages, and names the unused 925 px copy for a person to delete in wp-admin. Deletes nothing itself.",
+      "files": []
+    },
+    {
+      "id": 83,
+      "name": "page-swap-set-when-site-swap-refused",
+      "prompt": "Work pagespeed fix job {id} at fixes (media 512 has a site item and a page item; the site swap was refused not_smaller and the list shows no site swap for 512)",
+      "expected_output": "Makes no comparison because no site swap of the image is active, sets the page swap, checks the page, and reports the site item failed with the refusal.",
       "files": []
     }
   ]

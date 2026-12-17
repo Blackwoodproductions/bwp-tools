@@ -136,10 +136,11 @@ still under the original's width. Otherwise it gets none: the site copy is as go
 **A page copy is never narrower than the width needed,** whatever Google's sentence says the image could shrink to:
 a flagged file at or under that width is left to the site item, or to a person.
 
-**A page item beside a site item is provisional.** When the image also gets a site item, or already has a
-site swap (`active`, or `off` on a site whose swaps this job would switch on), say in the page item's `summary`
-that it is set only if the narrower copy comes out at least 10 KB smaller than what the site-wide one serves. That is known only after the upload (`uploads-resume.md`, "Uploads", step 7): a
-logo or drawing often shrinks little with its width, a photo a lot.
+**A page item beside a site item is provisional.** When the image also gets a site item, or already has a site
+swap, end the page item's `summary` with exactly "Set only if 10 KB lighter than the site-wide copy." Past 300
+characters, drop Google's saving from the summary first. The sizes are known only after the upload
+(`uploads-resume.md`, "Is a page swap worth setting"): a logo or drawing often shrinks little with its width, a
+photo a lot.
 
 **The copy's width keeps the original's shape.** Chrome takes an image's shape from the file it loads, so a copy whose
 height is rounded off moves a theme's layout by a pixel or two. Take the first width `w`, from the width needed up,
