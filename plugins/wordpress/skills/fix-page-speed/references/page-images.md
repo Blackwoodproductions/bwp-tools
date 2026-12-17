@@ -69,8 +69,9 @@ For each page this plan works that has the finding:
    | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
    | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
    | Its saving is under 10 KB (below) | Left out |
-   | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
    | It already has a swap in the scope you would plan, with `state` `active` (the list, read first) | No item: it was fixed before. Say so in the chat |
+   | It already has a swap in that scope with `state` `pending_check` for a day or less (the original file changed and the plugin has yet to check it again) | No item: "its swap is being checked again". A later job plans it if the swap stops |
+   | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
    | Otherwise | It can become items (below). Addresses an item cannot cover are left out of its `flagged_urls` and named in its `summary` |
 
 **What each scope can cover.** The two kinds of swap replace a flagged file differently, so they cover different files:
@@ -290,7 +291,10 @@ then read for the names and for each `img`'s `srcset` and `sizes`. Delete the fi
   copy's file name in the browser's view of the page's images when they can.
 
 **The copy's name in the page is not enough: check which file each screen would load.** For each `img` of the
-image, take its `srcset` and its `sizes` (the last length in `sizes`, such as `127px`), and for densities 1, 2 and 3:
+image, take its `srcset` and its `sizes`, and work through each length the image can be shown at, for densities 1, 2 and
+3. The last length in `sizes` (such as `127px`) is one. When `sizes` has a condition before it (WordPress writes
+`(max-width: 1024px) 100vw, 1024px`), a phone is shown the image at the other length: take `100vw` as 360 and as
+412. Every length must pass:
 
 1. The width wanted is that length × the density. The browser takes the narrowest candidate at least that wide, or
    the widest when none is. (Chrome may take the one just narrower. Go by the rule here, which Safari and Firefox

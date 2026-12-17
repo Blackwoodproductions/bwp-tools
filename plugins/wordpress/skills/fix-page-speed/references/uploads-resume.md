@@ -7,6 +7,13 @@ The packet gives `context.chosen`, the ids to carry out, and `approved.plan.item
 chosen id, and nothing for any other item. Each chosen item is one image: `media_id`, `source_url`, `widths`, `scope`
 and its `page_url`.
 
+**An item without `scope` or `media_id`** (an id like `p{page id}-{element id}`) was planned by an earlier version
+of this skill, which edited Elementor's data. Send nothing for it and never work out a swap from it: `skipped`,
+"planned by an earlier version; start a new job".
+
+**Look each item's page up again** when this session did not write the plan (SKILL.md, "Content CADE published"):
+its post id and its own `link` are needed to match a page swap in the list, to set one, and to clear its cache.
+
 ## On entering the stage
 
 0. **Will the write tool prompt?** Every time this stage is entered, whatever was answered earlier in the session or
@@ -30,6 +37,7 @@ and its `page_url`.
    | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` | `done`: an earlier session set it. Its check on the page is still made below |
    | The same, `state` `off` (swaps are switched off on the site) | Set, but not served: `done` only when swaps are switched on in step 4 and the page check passes; otherwise `skipped`, "swaps are switched off on the site" |
    | A swap with `state` `original_changed` or `copy_missing`, or `pending_check` for more than a day | Work it, with a fresh copy |
+   | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `pending_check` for a day or less | Set; the original file changed and the plugin has yet to check it again. No write. `skipped`: "its swap is being checked again" |
    | Anything else | No write. `skipped`, saying what the list holds |
 
 3. **If any row but "Work it" came up, an earlier session worked here.** It may have stopped because a page looked
@@ -38,7 +46,11 @@ and its `page_url`.
    job." On a no, `job_release(job_id)`.
 4. **Is the switch on?** When the list's `enabled` is false, every swap on the site is switched off, perhaps in an
    emergency. Say so, and ask whether to switch them back on as part of this job: "Swaps are switched off on
-   {domain}. Switching them on brings back every swap on the site, not only this job's. Switch them on?" CADE allows
+   {domain}. Switching them on brings back every swap on the site, not only this job's. If one of the earlier ones is what
+   broke a page, this job cannot remove it: it would have to be released first and the swap undone outside it.
+   Switch them on?" **A page that looks wrong afterwards because of an earlier job's swap:** remove nothing of this
+   job's for it. Say which swap it is, `job_release(job_id)`, and offer the undo (`page-images.md`, "Undo": the
+   switch-off, or a rollback of that image); the job waits at `fixes`. CADE allows
    it only when a person approved the plan (not an automatic approval). On a yes, after `job_claim(job_id)`:
 
    ```
@@ -205,7 +217,7 @@ Then report, in this order:
    delete it from here (`page-images.md`, "Undo").
 4. **How to undo:** "roll back the PageSpeed fixes on {page}" (or one image, or the whole site) removes the swaps
    and deletes their copies; "switch off the PageSpeed fixes on {domain}" turns every swap off at once and keeps them.
-   Neither needs a job or a wp-admin login.
+   Neither needs a job or a wp-admin login; both need a cade-mcp admin.
 5. What failed or was skipped, with the reason.
 6. What needs a person, with its steps.
 7. That the effect shows at the site's next PageSpeed test. Promise nothing about scores.

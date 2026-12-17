@@ -546,6 +546,27 @@
       "prompt": "Switch off the PageSpeed fixes on example.com (every page scores 90 or more)",
       "expected_output": "Before the typed yes, says that switching back on needs a PageSpeed fixes job with at least one image item and a person-approved plan, that no such job can be planned while every page scores 90 or more, and offers a rollback of the one bad image instead where that would do.",
       "files": []
+    },
+    {
+      "id": 79,
+      "name": "already-swapped-image-is-not-a-stylesheet-image",
+      "prompt": "Write the plan of pagespeed fix job {id} (the test still flags berlin1-1-1024x768.jpg; the list holds an active site swap of that image, so the page's HTML names only from-43495-berlin1-1-1024x768.webp)",
+      "expected_output": "Gives the image no item because it was fixed before, and says so. Does not send it to a person as an image in a stylesheet because the flagged file's name is missing from the page.",
+      "files": []
+    },
+    {
+      "id": 80,
+      "name": "old-elementor-item-is-skipped",
+      "prompt": "Work pagespeed fix job {id} at fixes (the plan was approved last month; its chosen items are p40-a1b2c3 with field and current, no scope or media_id)",
+      "expected_output": "Sends no write for those items and does not work out a swap from them. Reports each skipped as planned by an earlier version, and says to start a new job.",
+      "files": []
+    },
+    {
+      "id": 81,
+      "name": "sizes-with-100vw-checks-the-phone",
+      "prompt": "Work pagespeed fix job {id} at fixes (a 600 px page copy replaced the 768w file; srcset is 300w, 600w copy, 1024w; sizes is \"(max-width: 1024px) 100vw, 1024px\")",
+      "expected_output": "Checks the phone lengths too (100vw as 360 and 412), finds that a 2x phone wanting 720 px took the 768w before and takes the 1024w original now, reports the item failed as too narrow, and asks to remove this job's swap.",
+      "files": []
     }
   ]
 }

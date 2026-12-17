@@ -34,7 +34,7 @@ has three references of its own, named in "Fix inside a job"; undoing uses `refe
   when this session has accepted writes in `fixes` that are not yet submitted, print the ledger first and say their
   outcomes will not be recorded. `reason` is the person's words. Afterwards read `job_get(job_id)` once and report
   it; a new job goes through "Start" and its start question again.
-- **`plugin_status(domain)`** and **`plugin_update(domain, confirm_domain, connection_id)`**, from cade-mcp: only in
+- **`plugin_status(domain, connection_id)`** and **`plugin_update(domain, confirm_domain, connection_id)`**, from cade-mcp: only in
   the undo check, when the site's plugin predates image swaps. The update is for cade-mcp admins and goes out only
   after the person types the domain; pass what they typed as `confirm_domain`.
 - **`cutover_record(domain)`**, from cade-mcp: read only, and only when a start is refused for a migration.
@@ -423,7 +423,13 @@ A claim lasts 60 minutes and no write extends it. Claim again before you submit 
 
 ### The undo check
 
-Before starting or taking up a job: can its fixes be undone from here, without a wp-admin login? Two reads.
+Before starting or taking up a job: can its fixes be undone from here, without a wp-admin login? Two reads and
+one question.
+
+**The question:** undoing outside a job (a rollback, the switch-off) is an `api_write`, which only cade-mcp admins
+may send, while a job's fixes are open to whoever holds its claim. Ask: "Undoing these fixes later needs a cade-mcp
+admin. Are you one, or is one on hand, or do you have a wp-admin login for the site?" A no to all three fails the
+check.
 
 1. **The connection is healthy:** the `platform-connections` read's `status` for the WordPress connection. A
    `502 WORDPRESS_CONNECTION_REJECTED` on the next read fails it too ("If the site refuses the connection").
@@ -432,7 +438,7 @@ Before starting or taking up a job: can its fixes be undone from here, without a
 | It answers | Then |
 |---|---|
 | 200 | Passed. Keep the list: the plan reads it too. When its `enabled` is false, say swaps are switched off on the site |
-| `409 PLUGIN_ROUTE_MISSING` | The site's plugin has no swaps. Read `plugin_status(domain)`. **Installed:** it is too old: "The site's plugin predates image swaps. Update it now? Type the domain to confirm." On the typed domain, `plugin_update(domain, confirm_domain, connection_id)`, then read the list again (a 409 "predates remote updates" means an upload in wp-admin). **Not installed:** fails: "the CADE SEO plugin has to be installed in wp-admin first". Never judge by the version number: a pilot build may carry the old one |
+| `409 PLUGIN_ROUTE_MISSING` | The site's plugin has no swaps. Read `plugin_status(domain, connection_id)`. **Installed:** it is too old: "The site's plugin predates image swaps. Update it now? Type the domain to confirm." On the typed domain, `plugin_update(domain, confirm_domain, connection_id)`, then read the list again (a 409 "predates remote updates" means an upload in wp-admin). **Not installed:** fails: "the CADE SEO plugin has to be installed in wp-admin first". Never judge by the version number: a pilot build may carry the old one |
 | The plugin is too old and is not updated: the person says no, the connector says they may not write, or `plugin_update` is refused | Fails: "the site's plugin has to be updated first" (a 409 "predates remote updates": by an upload in wp-admin). The check passes only when the list answers 200 after the update |
 | `501` with `wordpress_too_old` | Fails: "swaps need WordPress 6.2 or later" |
 | `ACCESS_LEVEL_TOO_LOW` | Fails: "raise this connection's access level in CADE" |
