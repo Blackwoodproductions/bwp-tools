@@ -22,6 +22,7 @@ A topical map job (`topical_map`) plans the pages and internal links a domain's 
 | `outcome` | `reason` | Means |
 |---|---|---|
 | `created` | | The job waits for an agent at `gather`. The keyword list is now locked: nothing is added to it or removed from it until the build ends |
+| `skipped` | `not_enabled` | With `revise` only: map reviews are not switched on for the domain, so its map is not revised |
 | `skipped` | `not_on_platform` | The domain is not on the platform package, so it has no keyword list |
 | `skipped` | `profile_not_confirmed` | The site profile is not confirmed yet |
 | `skipped` | `search_console_not_ready` | Search Console is not connected, and no one went on without it |
@@ -150,7 +151,7 @@ When `map` passes, `job_submit` answers `in_review` and the lease ends. A person
 
 ## Revising the map
 
-A revision builds the next version of the map in force while articles go on being written from it. Start one with `jobs_start("topical_map", domains, confirm_count, revise=true)`, after the operator's yes. A map review starts one by itself when a person chose its `revise_map` item (`manual:map-review`). A revision needs a map in force that is not being revised already. It skips the keyword list and find checks: the map in force keeps the list locked, and the revision leaves it locked whatever happens.
+A revision builds the next version of the map in force while articles go on being written from it. Start one with `jobs_start("topical_map", domains, confirm_count, revise=true)`, after the operator's yes. A map review starts one by itself when a person chose its `revise_map` item (`manual:map-review`). A revision needs map reviews switched on for the domain (else `not_enabled`) and a map in force that is not being revised already. It skips the keyword list and find checks: the map in force keeps the list locked, and the revision leaves it locked whatever happens.
 
 While the revision is open, the map in force reads `revising` and stays in force: article jobs keep reserving and writing its pages, and `topical_map` reads it as before. A cancel, a skip or the stuck-job sweep sets it back to `active`.
 
@@ -159,7 +160,7 @@ The stages are those of a first map, and every rule above holds. The packets add
 | Stage | Adds |
 |---|---|
 | `gather` | `map_in_force` (its `version` and `foundation`) and `previous_searches`, the searches it was built from, the most demand first, as many as fit (`previous_searches_note` when more exist: read the rest with `topical_map`) |
-| `clusters`, `map` | `kept_pages`: each page the new map must keep, with its `main_search`, `state` and `address` (where a reader reaches it, or null; `kept_pages_note` when some addresses were left out: read them with `site_pages`) |
+| `clusters`, `map` | `kept_pages`: each page the new map must keep, with its `main_search`, `state` and `address` (where a reader reaches it, or null; `kept_pages_note` when some addresses were left out: `map_results` lists each live page's address with its main search) |
 
 Gather again from the sources above, and keep each previous search that still fits the business. Add the searches the reviews found with no page.
 
@@ -170,8 +171,8 @@ A kept page is a page written for you that is past `planned` (`scheduled`, `writ
 - **Each kept page keeps its page.** Put its `main_search` in a cluster that stays a `page`, never a section, never dropped, and in no cluster with another kept page's main search. At `map`, place that cluster as a page. CADE matches each kept page to the new page whose cluster holds its main search (case and extra spaces aside), and the new page takes its state, its owner, its crawled page, its article, its live date, its buyer stage and the job holding it. Its address and its article stay as they are. A kept page placed any other way makes CADE refuse the whole version (`PagesNotKept`).
 - **Pages written for the customer stay.** Every one past `planned` is a kept page; none is dropped, merged into a section or written again.
 - **The site's own pages are found again.** Give each the same `existing_page` it had, the same address: CADE finds the page again by its crawled page or its address, so its row and its links carry over. A new page that two old pages would find, or an old page that would find two, is not found again.
-- **Links between kept pages carry.** A planned link the old version had between two pages the new version keeps or finds again at the same address keeps its state, its place attempts and its last-seen date. Every other link starts as on a first map. A kept article's links come from its published body.
-- **Write order.** A kept page keeps its place in the write order a review gave it.
+- **Links between kept pages carry.** A planned link the old version had between two pages the new version keeps or finds again at the same address keeps its state, its place attempts and its last-seen date. One that is `live` or `placed` carries even when the new map would not plan it again. Every other link starts as on a first map. A kept article's links come from its published body.
+- **Write order.** A kept page keeps its place in the write order a review gave it, and a page still to write gives its place to the new page to write whose cluster holds its main search.
 
 When `map` is approved, CADE writes the new version in one transaction: the map in force becomes `superseded`, the new one `active`, one version higher. The funnel plan, its pages and the open recommendations move to the new version. An open `add_link` recommendation whose link does not carry is closed (`done_by` `revision`). Done recommendations and reviews stay with the old version, which stays readable.
 

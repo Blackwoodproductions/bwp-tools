@@ -46,7 +46,7 @@ Every packet's `context` holds `site` (the site's facts and writing rules), `rul
 - `pages`: each live page of the map, by `page` (its address), with `role`, `state`, `written_for_you` and `main_search`. With Search Console data also `now` and `before` (`[clicks, impressions, position]`), `main_search_position` (its position for its main search) and `top_searches` (`[search, impressions, position]`, 3 at most). `too_new` and `changed_last_review` appear only when true.
 - `searches_not_in_map`: searches the site was shown for that the map does not hold, the business's own name left out: `search`, `clicks`, `impressions`.
 - `shared_searches`: searches two or more live pages were shown for: `search` and `pages` (`[address, impressions, position]`).
-- `last_review`: the last review's `job_id`, `finished_at` and its `changes`, the chosen ones first, 60 at most; null before the first review.
+- `last_review`: the last review's `job_id`, `finished_at` and the `changes` a person chose in it, the first 60 (a link change with its `planned_link_id`); null before the first review.
 - `rank_positions`, optional: `checked_at` (UTC) and `keywords`, each `keyword` with `positions`, the best organic position by search engine; an engine that is missing did not show the site. It is absent when the reports service is not set up or did not answer, when the site has no finished check, or when the packet has no room. Use it when it is there; nothing in a review depends on it.
 - `map_full`: true when no planned page is left to write.
 - `planned_pages`: the pages still to write: `main_search`, `role`, `demand`.
@@ -90,7 +90,7 @@ The checks refuse:
 
 ## Changes
 
-Submit `items`. Each item has an `id` (`c1`, `c2`, … unique in the output), its `kind`, and a `reason` of at most 200 characters, written from the findings. Leave `approval` out: CADE sets it.
+Submit `items`, 200 at most. Each item has an `id` (`c1`, `c2`, … unique in the output), its `kind`, and a `reason` of at most 200 characters, written from the findings. Leave `approval` out: CADE sets it.
 
 **Who may be edited.** `title`, `description` and `section` change only an article of `editable_articles` or, when the list was cut, a page its note describes: one CADE wrote from the map, live on WordPress, that went live 28 days ago or more and that the last review did not change. A `link` goes on the article `owed_links` names as its `source`, which may be newer. Anything else a page needs, a site's own page, a funnel page, or a change of another kind, is a `recommend` item. No page is edited in two reviews running.
 
@@ -100,24 +100,26 @@ Work in this order: owed links, then the pages the findings moved to `optimise`,
 
 `{kind: "link", planned_link_id, words, left, right}`, one item per owed link.
 
-- `planned_link_id` is an `id` of `owed_links`. When the note says more are owed, `topical_map` holds the rest: a planned link `planned` or `missing`, from a page written for you, live on WordPress and not changed in the last review, to a live page.
+- `planned_link_id` is an `id` of `owed_links`. When the note says more are owed, `topical_map` holds the rest: a planned link `planned` or `missing`, from a page written for you, live on WordPress and not changed in the last review, to a live page. `topical_map` names a link's two pages by planned page id: find each page's address in `map_results`, whose rows carry `planned_page_id`.
 - Read the source article with `site_pages` and `site_page`. `words` are words of one of its paragraphs exactly as they stand: whole words, never inside a heading, an existing link or a longer word. Pick words that say what the target page is about, close to `anchor_hint` or the target's main search.
+- Pick the words and their sides from plain running text: no apostrophe, quote mark, dash, ellipsis or `&` in them, and no bold, italic or link inside. `site_page` serves the article as Markdown, and the stored article may write those marks otherwise.
 - Never reword a sentence to make words fit. When no words fit, leave the link out: it stays owed for the next review.
-- `left` and `right` are the text just before and just after the words, copied from the same paragraph as they stand, so the words are found at one place only. A few words on each side is enough, 300 characters at most.
+- `left` and `right` are the 2 to 5 words just before and just after the words, copied from the same paragraph as they stand, so the words are found at one place only.
+- When the check answers that an item's words are not in the article as it stands, do not try other words: leave that link out of `items` and propose it as a `recommend` item (`add_link`, `page` the source, `other_page` the target).
 - CADE links the words to the planned link's target, a page of the site. A link is internal only: never an outside address.
 
 ### Titles and descriptions
 
-- `{kind: "title", page, title}`: 30 to 60 characters. Promise what the page answers, its main search near the front, in the site's voice. CADE changes the title only: the address stays. A title fits a page at positions 4 to 20, or one with impressions and few clicks.
+- `{kind: "title", page, title}`: 30 to 60 characters. Promise what the page answers, its main search near the front, in the site's voice. CADE changes the post's title, and the SEO plugin's own title for the post follows when the plugin keeps one; the address stays. A title fits a page at positions 4 to 20, or one with impressions and few clicks.
 - `{kind: "description", page, description}`: 70 to 160 characters, the page's answer in one or two sentences. Only on a site whose SEO plugin takes a description, such as Yoast SEO or All in One SEO; `wordpress:seo-fields` tells which plugin a site runs. On a site with none, the check says to make it a `recommend` item: an `update_page` with the description you would write as its evidence.
 
 ### Sections
 
 `{kind: "section", page, after, heading, paragraphs}` adds a heading and its paragraphs to a live article.
 
-- `after` is a top-level heading of the article, copied as the article reads it; not its table of contents. The section goes after that heading's content, before the next heading of its level. The article's table of contents is not updated.
+- `after` is a top-level heading of the article, copied as the article reads it; not its table of contents, and never a heading another item adds. Prefer a heading in the body of the article to a closing one such as Resources, FAQ or Conclusion. The section goes after that heading's content, before the next heading of its level. The article's table of contents is not updated.
 - A section fits only an article written in blocks (the WordPress block editor) whose headings are top-level heading blocks. In any other article the check says to make it a `recommend` item.
-- `heading`: the question or topic of a search the page is shown for (`top_searches`) and does not answer yet, as a searcher would put it.
+- `heading`: the question or topic of a search the page is shown for (`top_searches`) and does not answer yet, as a searcher would put it. It must be new to the article: a heading the article already has, anywhere, is refused.
 - `paragraphs`: 1 to 4 short plain paragraphs, each at most 1,200 characters, in the site's voice, with facts the site profile and the site's pages support. No link, no address, no markdown, no topic the site avoids, nothing invented.
 - One section per heading it follows.
 
@@ -149,10 +151,10 @@ Read `map_recommendations(domain)` first. An open recommendation of the same kin
 One per review. Small changes (a few pages up the order, a section, a title) never need one.
 
 The checks refuse:
-- an id used twice, `approval` sent, and two items for one link, one page's title, one page's description, or one heading a section follows;
+- an id used twice, `approval` sent, two items for one link, one page's title, one page's description, or one heading a section follows, and a section whose `after` is the heading another item adds;
 - a `title`, `description` or `section` on a page that is neither in `editable_articles` nor, when the list was cut, a page its note describes, a link from an article the last review changed, a link that is not owed, and a `write_next` for a page that is not still to write;
-- a title outside 30 to 60 characters, a description outside 70 to 160, and a section holding a link, an address or a topic the site avoids;
-- an edit the live article cannot take: words that are not in it as it stands, or stand only in a heading, a link or a longer word; `left` and `right` that do not find one place; an `after` heading the article does not have; an article not written in blocks; a description on a site with no SEO plugin that takes one;
+- a title outside 30 to 60 characters, a description outside 70 to 160, a title or description holding `<` or `>`, and a section holding a link, an address or a topic the site avoids;
+- an edit the live article cannot take: words that are not in it as it stands, or stand only in a heading, a link or a longer word; `left` and `right` that do not find one place; an `after` heading the article does not have; a section `heading` the article has already; an article not written in blocks; a description on a site with no SEO plugin that takes one;
 - `map_full` with no `revise_map` item;
 - `chat_approval` naming an id the items do not hold.
 
