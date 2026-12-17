@@ -133,8 +133,10 @@ a page swap is worth setting is decided for each page by itself (below).
    a typed yes: for each, its scope ("site-wide, every page that shows
    the image" or "this page only: {link}"), the image (media id, address), the copy (id, name, width) and the flagged
    addresses it covers. A no: those items are `skipped`, "not approved at the write".
-2. **`job_claim(job_id)`**, then set **the first one**: a site swap when the batch has any (the first page's main
-   image when it has one), otherwise the first page swap that is worth setting:
+2. **`job_claim(job_id)`**, then set **the first one**: a site swap when the batch has any, otherwise the first
+   page swap that is worth setting; in either case the first page's main image when it has one. **The first swap
+   that is actually set, whatever its scope, is set alone and gets step 3's look** before any other: when the first
+   one is refused or gets no answer, the next one takes its place.
 
    ```
    job_write(job_id, "POST", "seo-toolkit/image-swaps/{media id}",
@@ -196,7 +198,8 @@ Asked for each page item by itself, after the site swaps and the list read, befo
   page swap. For each flagged address the page item covers, take two sizes, each from `resolve` on the file's
   address (`file.bytes`):
   - **What the page loads now:** for an address with `coverable` true, the site copy's file of the same width: the
-    entry of that width in the site swap's `offers` in the list. For an address with `coverable` false (an old
+    entry of that width in the site swap's `offers` in the list (each entry is one file of the site copy, with its
+    `url` and `width`; `resolve` on that `url` gives its bytes). For an address with `coverable` false (an old
     size the site swap leaves alone), or with no offer of its width, the flagged file itself.
   - **What the page swap would serve:** the page copy's widest file narrower than the flagged file (the copy
     itself, or one of its sizes in `media_details.sizes`).

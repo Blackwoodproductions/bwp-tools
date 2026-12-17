@@ -20,7 +20,8 @@ All under `{wp}`, read with `api_get`, written only with `job_write` (or, for un
 | `POST seo-toolkit/image-swaps/rollback` | removes the swaps of `media_ids` and/or `page_url` and deletes the copies they recorded that nothing else on the site uses |
 
 Each listed swap has `scope` (`site` or `page`), `media_id`, `page_url`, `post_id`, `copy_ids`, `flagged`, `offers`,
-`state` and `last_applied` (the last day serving used it, or null). `state` is `active`, `off` (the switch is off),
+`state` and `last_applied` (the last day serving used it, or null). `offers` lists the files of the swap's copy,
+each `{"url", "width"}`: the copy itself and every size WordPress made of it. `state` is `active`, `off` (the switch is off),
 `pending_check`, `original_changed` (the original was replaced since: the swap no longer serves) or `copy_missing`.
 
 `resolve` answers, per address: `url`, `media_id` (null when none), and either `reason` (`not_on_site`,
