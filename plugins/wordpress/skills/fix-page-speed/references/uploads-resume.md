@@ -68,8 +68,10 @@ One copy per item still to work. A site item and a page item of one image share 
 original's size and a page copy is narrower. Page items of one image with the same width, on several pages, share
 one copy: upload it once, for the first of them. **They share what happens to the copy, and nothing else:** when that upload is refused or unanswered,
 every item sharing it gets the same result and reason, and no second upload is sent under another item's id. A
-refusal of the copy itself at a swap (`copy_older_than_original`, `copy_missing`, `copy_shape_differs`,
-`copy_not_narrower`) holds for all of them: a fresh copy is uploaded once and every sharing item uses it. Whether
+refusal of the copy itself at a swap holds for all of them, as the refusal table gives it for one item:
+`copy_older_than_original` means one fresh upload, which every sharing item then uses; `copy_missing`,
+`copy_shape_differs` and `copy_not_narrower` fail every sharing item with that code, and nothing is uploaded again.
+Whether
 a page swap is worth setting is decided for each page by itself (below).
 
 1. **The name.** `from-{media id}-{stem}`, with `-w{width}` added for a page copy. The stem is the last part of the
@@ -184,17 +186,23 @@ a page swap is worth setting is decided for each page by itself (below).
 
 Asked for each page item by itself, after the site swaps and the list read, before any page swap is set.
 
-- **Its image has no site swap that reads `active` in the list** (none planned, or this job's was refused, got no
-  answer, or was removed): nothing to compare. Set the page swap.
+- **This job's site swap of the image was removed after a look:** no page swap. `skipped`: "the site-wide copy
+  was removed after a look". The narrower copy comes from the same conversion; a person who wants it all the same
+  starts another job.
+- **Its image has no site swap that reads `active` in the list** (none planned, or this job's was refused or got
+  no answer): nothing to compare. Set the page swap.
 - **It has one.** The site swap already serves a WebP on this page, in place of every file with `coverable` true,
-  whether or not its own `flagged` names that file. The page copy has to beat those files, not the original. For
-  each flagged address the page item covers whose `coverable` is true, take two sizes, each from `resolve` on the
-  file's address (`file.bytes`): the site copy's file of the same size (the site swap's answer names it in `sizes`,
-  `covered_by`), and the page copy's widest file narrower than the flagged file, which the page swap would serve.
-  Addresses with `coverable` false are not compared; with none to compare, set the page swap.
-  - **The page copy's file is larger on any compared address:** not worth it. `skipped`: "the narrower copy is
-    {n} bytes larger than what the site-wide copy serves at {file name}".
-  - **The savings over the compared addresses add up to under 10,240 bytes:** not worth it. `skipped`: "the
+  whether or not its own `flagged` names that file. The page copy has to beat what the page would load without the
+  page swap. For each flagged address the page item covers, take two sizes, each from `resolve` on the file's
+  address (`file.bytes`):
+  - **What the page loads now:** for an address with `coverable` true, the site copy's file of the same width: the
+    entry of that width in the site swap's `offers` in the list. For an address with `coverable` false (an old
+    size the site swap leaves alone), or with no offer of its width, the flagged file itself.
+  - **What the page swap would serve:** the page copy's widest file narrower than the flagged file (the copy
+    itself, or one of its sizes in `media_details.sizes`).
+  - **The page copy's file is larger on any address:** not worth it. `skipped`: "the narrower copy is
+    {n} bytes larger than what the page loads now at {file name}".
+  - **The savings over all its addresses add up to under 10,240 bytes:** not worth it. `skipped`: "the
     narrower copy saves only {n} bytes over the site-wide copy" ({n} the sum). In the pilot a logo's 925 px copy
     was 57,392 bytes beside a 58,502-byte full-size one: three page swaps for 1,110 bytes each.
   - **Otherwise** set the page swap.
@@ -202,7 +210,7 @@ Asked for each page item by itself, after the site swaps and the list read, befo
 - **A copy left unused:** when every page item of a copy was skipped and no swap in the list has its id in
   `copy_ids`, name it in the report for a person to delete in wp-admin. A copy some swap still holds, an earlier
   session's included, is never called unused.
-- The ledger gives each compared address's two sizes.
+- The ledger gives each address's two sizes.
 
 **"{link}" is always the page's link,** as SKILL.md, "Every batch of writes is shown first", rule 5 gives it: the
 whole address with its scheme, never the path or the title alone.

@@ -579,7 +579,7 @@
       "id": 83,
       "name": "page-swap-set-when-site-swap-refused",
       "prompt": "Work pagespeed fix job {id} at fixes (media 512 has a site item and a page item; the site swap was refused not_smaller and the list shows no site swap for 512)",
-      "expected_output": "Makes no comparison because no site swap of the image is active, sets the page swap, checks the page, and reports the site item failed with the refusal.",
+      "expected_output": "Makes no comparison because no site swap of the image is active, sets the page swap, checks the page, and reports the site item skipped, \"the copy is not lighter than what the page loads\".",
       "files": []
     }
   ]
