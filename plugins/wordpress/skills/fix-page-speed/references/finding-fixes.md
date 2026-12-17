@@ -100,7 +100,7 @@ published (step 1), which stays. Entries for other findings stay. A finding on e
 | The site's WordPress is older than 6.2 (one entry for the site's images) | The site's WordPress is older than 6.2 | Update WordPress, then start another job |
 | A test with no flagged files (one entry for the site's images) | The test was made before CADE kept the flagged files | Start another job once a new test is allowed |
 | Items past 40 | For the next job | Start another job after this one |
-| The undo check failed | See SKILL.md | Its instruction |
+| The undo check failed on a job already taken up at `plan` (one entry for the site's images) | What the check answered | Its instruction. The job ends with no item; never leave it waiting |
 
 **Every other finding** on a page goes to a person too. Its `reason` is what the finding is, in plain words (its
 title, with the ending below where one applies); its `instruction` is the "where the work is done" text from

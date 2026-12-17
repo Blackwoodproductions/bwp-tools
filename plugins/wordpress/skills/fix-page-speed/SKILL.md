@@ -505,18 +505,18 @@ every copy uploaded by name and how to undo.
   wrong), the switch (on, after a yes), or the cache. Never a post, a page, an Elementor document, its SEO fields or a media item.
 - A change to a page CADE published.
 - A second try at a swap the site refused, except a fresh copy for `copy_older_than_original`.
-- A rollback without the person's typed yes. A deletion of a marked upload that this job's ledger does not name.
+- A rollback: a page that looks wrong loses this job's swaps, one by one. A deletion of any media item.
 - A promise about scores.
 
 ## Undo
 
 Asked to "roll back the PageSpeed fixes on {page}" (or one image, or the whole site), or to "switch off the PageSpeed
-fixes on {domain}": `references/page-images.md`, "Undo". It needs no job and no wp-admin login: clean the domain and
-find `{wp}` as "Find the site" says, read the site's swaps, show what will happen, and send one write after a typed
+fixes on {domain}": `references/page-images.md`, "Undo". It needs no job and no wp-admin login: clean the domain with
+steps 1 to 3 of "Find the site" and find `{wp}` with its `platform-connections` read (run no query: undo needs
+cade-mcp alone), read the site's swaps, show what will happen, and send one write after a typed
 yes. A rollback removes the swaps and deletes the copies nothing else uses; a switch-off keeps everything and stops
-serving it. Then read the page as a visitor and say what it now shows. The one other write outside a job: deleting
-a copy a job uploaded and no swap uses, by its id from that job's ledger, after a yes (`references/uploads-resume.md`,
-"Submit and report").
+serving it. Then read the page as a visitor and say what it now shows. Never delete a media item from here: a copy no
+swap uses is for a person to delete in wp-admin.
 
 ## Close
 

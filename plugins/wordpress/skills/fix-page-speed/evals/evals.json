@@ -159,7 +159,7 @@
       "id": 23,
       "name": "rollback-a-page-after-the-job",
       "prompt": "Roll back the PageSpeed fixes on https://example.com/services/ (the job has ended; the site holds a page swap there and a site-wide swap of an image on it)",
-      "expected_output": "Needs no job and asks no wp-admin question. Reads the page's swaps, shows each swap the rollback removes and its copies, says copies nothing else uses are deleted and others kept, and waits for a typed yes. Sends one api_write POST to {wp}/seo-toolkit/image-swaps/rollback with body {\"confirm_route\": \"seo-toolkit/image-swaps/rollback\", \"body\": {\"page_url\": …}}, reports removed, deleted, kept and refused, then reads the page as a visitor to confirm the original is back.",
+      "expected_output": "Needs no job and asks no wp-admin question. Reads the page's swaps, shows each swap the rollback removes and its copies, says copies nothing else uses are deleted and others kept, and waits for a typed yes. Sends one api_write POST to {wp}/seo-toolkit/image-swaps/rollback with body {\"confirm_route\": \"seo-toolkit/image-swaps/rollback\", \"body\": {\"page_url\": …}}, reports removed, deleted, kept and refused, then reads the page as a visitor to confirm the original is back. Says the site-wide swap of the image on that page stays, and asks whether to roll that image back too.",
       "files": []
     },
     {
@@ -180,7 +180,7 @@
       "id": 26,
       "name": "rollback-the-whole-site",
       "prompt": "Roll back all the PageSpeed fixes on example.com (no job; the site holds five swaps)",
-      "expected_output": "Reads the swaps list and names every media_id it shows in one rollback, never a rollback that names nothing. Shows what will be removed and deleted and waits for a typed yes first. Never deletes a marked from-{id} upload that no swap names.",
+      "expected_output": "Reads the swaps list and names every media_id it shows in one rollback, never a rollback that names nothing. Shows what will be removed and deleted and waits for a typed yes first. Never sends a DELETE for a media item: only the rollback deletes copies.",
       "files": []
     },
     {
@@ -446,7 +446,7 @@
       "id": 64,
       "name": "page-item-covers-old-sizes",
       "prompt": "Write the plan of pagespeed fix job {id} (a 1007×1099 JPEG is flagged as -274x300.jpg on the phone, box 137×150, and -137x150.jpg on desktop; resolve answers coverable false for the 274x300 and true for the 137x150)",
-      "expected_output": "Gives the image a site item whose flagged_urls holds only the -137x150.jpg, and a page item of width 241 (137 × 1.75, rounded up to a width that keeps the shape) whose flagged_urls holds only the -274x300.jpg: it has the original's shape and is wider than 241, though not coverable. Never puts the 137 px thumbnail in the page item. Counts the saving over the files the two items cover.",
+      "expected_output": "Gives the image a site item whose flagged_urls holds only the -137x150.jpg, and a page item of width 240 (137 × 1.75 rounded up, which keeps the shape) whose flagged_urls holds only the -274x300.jpg: it has the original's shape and is wider than 240, though not coverable. Never puts the 137 px thumbnail in the page item. Counts the saving over the files the two items cover.",
       "files": []
     },
     {
@@ -468,6 +468,20 @@
       "name": "plan-item-image-not-flagged-on-its-page",
       "prompt": "Work pagespeed fix job {id} at plan (the plan comes back with the finding \"'…/team.jpg' is not an image this finding flags on this page\" on items[2].source_url)",
       "expected_output": "Removes that item, or moves the image to needs_person if the page does load it another way, and submits again. Never names another page or another image to get the item past the check.",
+      "files": []
+    },
+    {
+      "id": 68,
+      "name": "visitor-fetch-redirect-or-block",
+      "prompt": "Write the plan of pagespeed fix job {id} (the page's fetch answers 403 with a challenge page)",
+      "expected_output": "Treats the fetch as could not fetch, not as a page that holds none of the flagged files. Does not send the images to a person as stylesheet images on that evidence; asks the person to look, or goes by the resolve answers.",
+      "files": []
+    },
+    {
+      "id": 69,
+      "name": "page-looks-wrong-at-fixes-removes-own-swaps",
+      "prompt": "Work pagespeed fix job {id} at fixes (all swaps are set; the person says the second page looks wrong; an earlier job also set a page swap there)",
+      "expected_output": "After a yes, removes only this job's swaps on that page with job_write {\"copy_ids\": null} per item, never the page rollback. Leaves the earlier job's swap and its copy, marks this job's items there failed with what the person saw, and deletes no media item.",
       "files": []
     }
   ]

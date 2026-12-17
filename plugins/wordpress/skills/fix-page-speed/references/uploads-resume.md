@@ -28,7 +28,7 @@ and its `page_url`.
    |---|---|
    | No swap | Work it |
    | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` or `off` | `done`: an earlier session set it. Its check on the page is still made below |
-   | A swap with `state` `original_changed` or `copy_missing` | Work it, with a fresh copy |
+   | A swap with `state` `original_changed` or `copy_missing`, or `pending_check` for more than a day | Work it, with a fresh copy |
    | Anything else | No write. `skipped`, saying what the list holds |
 
 3. **If any row but "Work it" came up, an earlier session worked here.** It may have stopped because a page looked
@@ -63,12 +63,14 @@ page copy is narrower.
                           "_fields": "id,mime_type,source_url,date_gmt,media_details"})
    ```
 
-   A file is the copy when its name starts with `from-{media id}-`, its `mime_type` is `image/webp`, and its width
-   is the item's `widths[0]` (the full width: `media_details.original_image`'s when WordPress shrank it, else
-   `media_details.width`). Use it; the plugin decides whether it is fresh. Refused as `copy_older_than_original` at
+   A file is the copy when its `mime_type` is `image/webp` and its file name, without WordPress's own endings
+   (`-scaled`, a size, a counter such as `-1`), is the name from step 1: `from-{media id}-{stem}` for a site copy,
+   `from-{media id}-{stem}-w{widths[0]}` for a page copy. Go by the name, not by `media_details.width`: WordPress
+   shrinks a copy wider than 2560 px and reports the shrunk width. Several match: take the newest `date_gmt`. Use
+   it; the plugin decides whether it is fresh. Refused as `copy_older_than_original` at
    the swap: upload a new one, once.
 3. **Read each original that has no copy:**
-   `api_get("{wp}/media", {"include": "1,2,...", "per_page": 10, "_fields": "id,mime_type,source_url,media_details,alt_text"})`.
+   `api_get("{wp}/media", {"include": "1,2,...", "per_page": 100, "_fields": "id,mime_type,source_url,media_details,alt_text"})`.
    **The alt text you copy comes from this read**, never from memory, from the plan, or from the search in step 2.
 
    | The original now | Then |
@@ -116,20 +118,24 @@ page copy is narrower.
    A `page` item adds `"page_url": "{the item's page_url}"`; a `site` item never sends one (CADE refuses it). The
    answer has `changed`, `covered` (the flagged addresses the copy now stands in for), `sizes` and `caches` (each
    cache layer, `cleared` or `skipped`: the plugin clears them itself).
-3. **Look at that page** as a visitor (`page-images.md`, "Seeing the page as a visitor"), then give the person its
+3. **Clear what the swap did not** (step 8) when its `caches` holds a `skipped` layer, before any look. **Then look
+   at that page** as a visitor (`page-images.md`, "Seeing the page as a visitor"; with `?v=1` after a `skipped`
+   layer), then give the person its
    link and ask them to look on a phone and a desktop: "{link} now serves the copy. Look at it before I set the
    rest." Wait for the answer. On anything but "looks right": remove that swap (`{"copy_ids": null}`, as `job_write`
    with the item, plus `page_url` for a page swap), the item is `failed` with what the person saw, and ask whether to
    go on with the others.
 4. **Set the rest**, `job_claim(job_id)` first, one at a time, reading each answer.
 5. **Read back:** the swaps list once. Each item's swap must be there, in its scope, with its copy, `state` `active`.
-6. **Look at every page the job names**, once, as a visitor: the copy's name must be in the page. A site-wide swap is
+6. **Look at every page the job names**, once, as a visitor, after step 8 for any page a swap answered `skipped` on: the copy's name must be in the page. A site-wide swap is
    looked for on the job's pages, plus one other page where the image appears when the person knows one. An item is
    `done` only when the public page shows the copy (or the person, where you cannot fetch, saw it).
 7. **Ask the person to look at each page**, phone and desktop, sliders, galleries and hover effects included, and on
    a sharp desktop screen check the image is not soft. List every page's link, one a line. Wait for the answer
-   before you submit. A page that looks wrong: roll back that page's swaps (`page-images.md`, "Undo"; after a yes),
-   and its items are `failed` with what was seen.
+   before you submit. A page that looks wrong: after a yes, remove **this job's** swaps on that page, each as step 3 does
+   (`job_write` of `{"copy_ids": null}` with its item, plus `page_url` for a page swap). Never the page rollback
+   here: it removes earlier jobs' swaps on the page too and deletes their copies. Those items are `failed` with what
+   was seen. A site-wide swap the person blames is removed the same way, and that changes every page: say so first.
 8. **Caches.** A swap's answer says which cache layers it cleared. When one answered `skipped`, or the public page
    still shows the original: send the page's cache clear (`job_write(job_id, "POST", "seo-toolkit/cache",
    confirm_route="seo-toolkit/cache", body={"scope": "post", "id": {post id}})`, no `item_id`; the post id is the
@@ -179,9 +185,8 @@ Then report, in this order:
    image, copy (name, media id, width), what it saves by Google's estimate, and "look at the page". For a page whose
    cache was not cleared, say so here, with the `?v=1` address.
 3. **Every copy uploaded, by name and media id**, including one whose swap failed or was not approved. A copy no swap
-   uses was uploaded for nothing: once the outcomes are submitted, and after the person's yes, delete it by its id from this job's own ledger
-   (`api_write("DELETE", "{wp}/media/{copy id}", confirm_path=…, destructive=true, body={"confirm_route": "media/{copy id}", "body": {"force": true}})`). Never
-   a marked upload that is not in this job's ledger.
+   uses was uploaded for nothing: list it apart, "not used by any swap; safe to delete in wp-admin, Media". Never
+   delete it from here (`page-images.md`, "Undo").
 4. **How to undo:** "roll back the PageSpeed fixes on {page}" (or one image, or the whole site) removes the swaps
    and deletes their copies; "switch off the PageSpeed fixes on {domain}" turns every swap off at once and keeps them.
    Neither needs a job or a wp-admin login.

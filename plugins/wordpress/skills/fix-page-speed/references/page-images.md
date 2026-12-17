@@ -31,7 +31,7 @@ Each listed swap has `scope` (`site` or `page`), `media_id`, `page_url`, `post_i
 | A read answers | Then |
 |---|---|
 | `409 PLUGIN_ROUTE_MISSING` | The site's plugin predates swaps. SKILL.md, "The undo check" |
-| `501` with `wordpress_too_old` | Swaps need WordPress 6.2 or later. No image item: one "needs a person" entry for the site's images, reason "the site's WordPress is older than 6.2", instruction "Update WordPress, then start another job" |
+| `501` with `wordpress_too_old` | Swaps need WordPress 6.2 or later. The undo check has failed (SKILL.md, "The undo check"): no job is started. **A job already taken up at `plan`** is ended, not left waiting: no image item, one "needs a person" entry for the site's images, reason "the site's WordPress is older than 6.2", instruction "Update WordPress, then start another job" |
 | `502 WORDPRESS_CONNECTION_REJECTED` | SKILL.md, "If the site refuses the connection" |
 | `SITE_RATE_LIMITED` | CADE allows 30 calls a minute to a site. Wait the seconds it names, then send the same call |
 | Marked `truncated` | Do not work from the part you got. Ask again with fewer addresses (`resolve`) or with `page` (the list) |
@@ -124,8 +124,9 @@ still under the original's width. Otherwise it gets none: the site copy is as go
 
 **The copy's width keeps the original's shape.** Chrome takes an image's shape from the file it loads, so a copy whose
 height is rounded off moves a theme's layout by a pixel or two. Take the first width `w`, from the width needed up,
-for which `round(w × H ÷ W) × W ÷ w` is within 0.5 of `H` (W and H the original's width and height). The plugin
-refuses any other (`copy_shape_differs`).
+that passes both tests, with `h = round(w × H ÷ W)` (W and H the original's width and height): `h × W ÷ w` is less
+than 0.5 from `H`, and `w × H ÷ h` is less than 0.5 from `W`. Example: 1920×600 needing 700 gives 704 (701 passes the
+first test and fails the second). The plugin refuses any other (`copy_shape_differs`).
 
 - `widths`: `[w]`. The upload sends `max_width: w`.
 - `flagged_urls`: the flagged addresses of this page the page swap covers ("What each scope can cover"): the
@@ -183,9 +184,17 @@ refuses any other (`copy_shape_differs`).
 Undoing needs no job, and any staff member allowed to write to the site's configuration may do it. **Always show what
 it will do, and wait for a typed yes.**
 
-- **"Roll back the PageSpeed fixes on {page}"**, or one image, or the whole site: read the list (`page` for one page),
-  show each swap it removes (scope, image, page) and its `copy_ids`, and say that copies nothing else on the site
-  uses are deleted, and copies still used are kept. On a yes:
+- **"Roll back the PageSpeed fixes on {page}"**, or one image, or the whole site: read the whole list, once, and
+  pick the page's swaps by path (the plugin matches a page by its path, whatever the scheme or a trailing slash).
+  Show each swap it removes (scope, image, page) and its `copy_ids`, and say that copies nothing else on the site
+  uses are deleted, and copies still used are kept.
+  - **A page rollback removes that page's `page` swaps only.** A site-wide swap of an image on the page stays: when
+    the list holds one, say so and ask whether to roll that image back too (`media_ids`, which removes it on every
+    page).
+  - **No swap for the page in the list:** send nothing. Say so, and name any site-wide swaps the list holds.
+  - Send the `page_url` the list gives for the swap, not the one the person typed.
+
+  On a yes:
 
   ```
   api_write("POST", "{wp}/seo-toolkit/image-swaps/rollback", confirm_path="{wp}/seo-toolkit/image-swaps/rollback",
@@ -198,9 +207,10 @@ it will do, and wait for a typed yes.**
   a rollback that names nothing. It answers `removed`, `deleted`, `kept` (each with its `reason`: `in_use` by another
   swap, `used_on_site` with `where`, or `delete_failed`) and `refused` (a copy whose marker no longer names its
   image). Report all four. Then open the page as a visitor (below) and confirm the original is back.
-- **Never delete a marked upload yourself that no swap names.** Jobs before this version wrote `from-{id}` copies
-  straight into pages' builder data; deleting one would break that page with no undo. The rollback keeps them, and
-  so do you.
+- **Never delete a media item yourself.** Only the plugin's rollback deletes copies, and only those of the swaps it
+  removes. CADE refuses a forced delete and the media library has no trash, so a `DELETE` cannot work from here;
+  and jobs before this version wrote `from-{id}` copies straight into pages' builder data, where deleting one would
+  break the page with no undo. A copy no swap uses is named in the report for a person to delete in wp-admin.
 - **"Switch off the PageSpeed fixes on {domain}"** (an emergency): one write, after a yes:
 
   ```
@@ -222,8 +232,13 @@ admins; if the connector says the person may read but not write, say an admin ca
 Where this session can fetch an address (a shell with `curl`), read the public page and look for the copy's file name:
 
 ```sh
-curl -s -m 30 --proto =http,https -A 'Mozilla/5.0' '{page address}' | grep -o 'from-{media id}-[^"'"'"' ,)]*' | sort -u
+curl -sL --max-redirs 3 -m 30 --proto =http,https --proto-redir =http,https -A 'Mozilla/5.0' \
+     -w '%{stderr}%{http_code} %{url_effective}\n' '{page address}' | grep -o 'from-{media id}-[^"'"'"' ,)]*' | sort -u
 ```
+
+- **Read the status line before the names** (the code and the final address, printed apart from the names). Only a `200` whose final address is on the site's own host, and a body
+  that is the page's HTML, counts as a look. Anything else (a 403, a challenge page, a redirect off the site, an
+  empty body) is "could not fetch": it says nothing about the image, at `plan` or at `fixes`. Ask the person.
 
 - `{page address}` is the page's link from the packet, and must begin `https://` or `http://`. Keep letters, digits
   and `. _ ~ : / % + - ? & = #` as they are and percent-encode every other character. It stays inside single quotes.
