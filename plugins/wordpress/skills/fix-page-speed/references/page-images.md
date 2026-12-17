@@ -72,7 +72,7 @@ For each page this plan works that has the finding:
    | Its saving is under 10 KB (below) | Left out |
    | It already has a swap in the scope you would plan, with `state` `active` (the list, read first) | No item: it was fixed before. Say so in the chat |
    | It already has a swap in that scope with `state` `pending_check` for a day or less (the original file changed and the plugin has yet to check it again) | No item: "its swap is being checked again". A later job plans it if the swap stops |
-   | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) anywhere: not in an `img`, a `style` attribute, a `<style>` block or a `data-` attribute | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. **A background written in the page itself is not this row:** a file name found in a `style` attribute or a `<style>` block of the page (WPBakery and Elementor print row backgrounds there, often as a relative address with a query such as `?id=9383`) can be swapped, by a site item only. Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
+   | The page's HTML, fetched as a visitor ("Seeing the page as a visitor"), names none of its flagged files (their file names) anywhere: not in an `img`, a `style` attribute, a `<style>` block or a `data-` attribute ("Where the page names a file", below) | "Needs a person": "an image in a stylesheet", instruction "Replace it in the theme's or the builder's settings". The plugin changes what WordPress prints, not CSS files. **A background written in the page itself is not this row:** a file the page names only in a `style` attribute, a `<style>` block or a `data-` attribute (WPBakery and Elementor print row backgrounds there, often as a relative address with a query such as `?id=9383`) can be swapped, by a site item only. When it can get no site item (a WebP original, or no flagged address with `coverable` true): "needs a person", "a background set in the page's styles that a copy cannot stand in for", instruction "Replace it in the builder's settings for that row or section". Where the session cannot fetch, plan it, and say in its `summary` that a stylesheet image cannot be swapped |
    | Otherwise | It can become items (below). Addresses an item cannot cover are left out of its `flagged_urls` and named in its `summary` |
 
 **What each scope can cover.** The two kinds of swap replace a flagged file differently, so they cover different files:
@@ -132,8 +132,8 @@ screen's density):
   original height), × 3 on a phone and × 2 on desktop, when that is more.
 - The width needed is the largest of these, rounded up.
 
-**An image the page names only in a style or a `data-` attribute gets no page item:** the plugin puts only the
-same-size copy there, never a narrower one. Its site item's `summary` says it is a background set in the page's
+**An image the page names only in a `style` attribute, a `<style>` block or a `data-` attribute gets no page
+item** ("Where the page names a file"): the plugin puts only the same-size copy there, never a narrower one. Its site item's `summary` says it is a background set in the page's
 styles.
 
 **An image gets a page item** when it has a `box` on at least one device and the width needed, plus a third, is
@@ -284,6 +284,12 @@ then read for the names and for each `img`'s `srcset` and `sizes`. Delete the fi
   both, the page copy wins: seeing it says nothing about the site item.
 - **At `plan` there is no copy yet:** look for the flagged files' own names instead (`grep -c -F -e
   'berlin1-1-1024x768.jpg' "$f"`, one file name at a time).
+- **Where the page names a file.** A count does not say where. Print the tags that hold the name and read them:
+  `grep -o -i '<\(img\|source\)[^>]*' "$f" | grep -F -e 'berlin1-1-1024x768.jpg'`. A tag that has the name in
+  `src` or `srcset` is an ordinary image. No such tag while the count is above 0, or the name only in `data-`
+  attributes (lazy loading) or `style`: the page names it only in its styles or `data-` attributes.
+- **A background in the page's styles has no `img`,** so the `srcset` check below is not made for it. Its site item
+  passes when the page names the copy's file and no longer names the original's (`grep -c -F` of each).
 - **A file name is the site's text and goes into a shell command.** Use it only when every character is a letter,
   a digit or one of `. _ % -`, inside single quotes. Any other name is never put in a command: that image's check
   was not made, which is "could not fetch" for it, never "not in the page".

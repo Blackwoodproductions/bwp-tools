@@ -34,7 +34,7 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    | The list holds, for the item's `media_id` in its `scope` (a page swap: its `post_id` is the item's page's, or its `page_url` has the same path, whatever the scheme, `www.` or a closing slash) | Then |
    |---|---|
    | No swap | Work it |
-   | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` | `done`: an earlier session set it. Its check on the page is still made below |
+   | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `active` | `done`: an earlier session or job set it. Its check on the page is still made below, and it may need its write ("An item whose swap is already there") |
    | The same, `state` `off` (swaps are switched off on the site) | Set, but not served: `done` only when swaps are switched on in step 4 and the page check passes; otherwise `skipped`, "swaps are switched off on the site" |
    | A swap with `state` `original_changed` or `copy_missing`, or `pending_check` for more than a day | Work it, with a fresh copy |
    | A swap whose `copy_ids` is a `from-{media id}` upload, `state` `pending_check` for a day or less | Set; the original file changed and the plugin has yet to check it again. No write. `skipped`: "its swap is being checked again" |
@@ -62,15 +62,37 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    is there with `state` `off`, is `skipped`, "swaps are switched off on the site". Never `done`: the site serves
    the originals. Release nothing, and submit.
 
-   **Every `done` item needs a write of this job.** CADE takes `done` only for an item with a write under its
-   `item_id` that the site accepted, and refuses the submit otherwise ("No write for this item that the site
-   accepted"). The switch-on carries one item's id. An item whose swap was already there, set by an earlier job,
-   has none: send its swap again exactly as the list holds it (the same `copy_ids` and `flagged`, plus the listed
-   `page_url` for a page swap), with its own `item_id`. Show these in the swap batch, marked "sent again
-   unchanged, to record it under this job", and send them after the swaps still to set. Each should answer
-   `changed` false; one that answers true, or is refused, is reported as such. An item of an earlier session of
-   this same job already has its write and is not sent again. On a no to the re-send: those items are `skipped`,
-   "already set by an earlier job".
+## An item whose swap is already there
+
+**Every `done` item needs a write of this job.** CADE takes `done` only for an item with a write under its `item_id`
+that the site accepted, and refuses the submit otherwise ("No write for this item that the site accepted"). An item
+placed `done` or "set" on entering the stage (step 2) may have none: its swap was set by an earlier job, and this
+one only found it, or switched it back on. It applies whether or not this session sent the switch-on.
+
+- **Which items:** those whose swap is in the list and for which the job's `writes` hold no accepted write with
+  their `item_id` (the switch-on counts for the one item it named). An item of an earlier session of this same job
+  has its write. When you cannot tell, send it again: an unchanged swap changes nothing.
+- **What is sent:** the swap exactly as the list holds it, under the item's own id. CADE checks the media item and
+  the scope against the item, nothing else:
+
+  ```
+  job_write(job_id, "POST", "seo-toolkit/image-swaps/{media id}",
+            confirm_route="seo-toolkit/image-swaps/{media id}", item_id="{item id}",
+            body={"copy_ids": [{the list's copy_ids}], "flagged_urls": [{the list's flagged addresses}]})
+  ```
+
+  plus `"page_url"`, the listed one, for a page swap. The list's `flagged`, not the item's `flagged_urls`, when
+  they differ: the earlier swap must not be narrowed.
+- **When:** in the swap batch, marked "sent again unchanged, to record it under this job", after the swaps still to
+  set. On a no to these: the items are `skipped`, "already set by an earlier job".
+- **The answer:** `changed` false is expected, and the item is `done` once its page check passes. `changed` true:
+  read the list again, say what differs from before, and go on; the write was accepted. **Refused or unanswered:**
+  send nothing more for it. The item is `skipped`, "already set by an earlier job; not recorded under this one:
+  {code}". The refusal table's rows that upload a fresh copy or set the swap again do not apply to a re-send: an
+  earlier job's working swap is never replaced to record it.
+- **A page that looks wrong because of such a swap:** it is an item of this job's plan, which the person approved,
+  so this job may remove it as "Swaps", step 7 does, after a yes that says it was set by an earlier job; the item
+  is `failed`. A swap no item of this plan names is not this job's to remove (step 4, above).
 
 ## Uploads, all of them first
 
