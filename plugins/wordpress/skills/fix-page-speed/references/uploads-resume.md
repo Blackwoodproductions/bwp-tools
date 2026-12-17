@@ -66,7 +66,9 @@ its post id and its own `link` are needed to match a page swap in the list, to s
 
 One copy per item still to work. A site item and a page item of one image share nothing: the site copy is the
 original's size and a page copy is narrower. Page items of one image with the same width, on several pages, share
-one copy: upload it once, for the first of them.
+one copy: upload it once, for the first of them. **They share its outcome too:** when that upload is refused or
+unanswered, every item sharing it gets the same result and reason, and no second upload is sent under another
+item's id.
 
 1. **The name.** `from-{media id}-{stem}`, with `-w{width}` added for a page copy. The stem is the last part of the
    item's `source_url` without its extension, in lower case, with every character other than `a` to `z`, `0` to `9`
@@ -120,25 +122,36 @@ one copy: upload it once, for the first of them.
 6. **Keep each copy's id and its bytes** from the answer (`media_details.filesize`; when the answer has none,
    `resolve` on the copy's address gives `file.bytes`).
 7. **Is each page copy worth a swap?** Only for a page item whose image will also have a site swap serving: this
-   job's site item with its copy made, or an `active` site swap in the list. On that page the site swap alone would
-   already serve a WebP, so the page copy has to beat that file, not the original.
-   - **The file to beat** is the site copy's file that stands in for the widest flagged address the page item
-     covers: the site copy itself when that address is the full-size file, otherwise its file of the same size
-     (`resolve` on that file's address, from the swap's `offers` or the copy's `media_details.sizes`, gives
-     `file.bytes`).
-   - **The page copy is under 10,240 bytes smaller than it, or not smaller:** no page swap. The item is `skipped`,
-     "the narrower copy is only {n} bytes smaller than the site-wide copy". Every page item sharing that copy is
-     skipped with it. The copy is now used by nothing: name it in the report for a person to delete in wp-admin.
-     In the pilot a logo's 925 px copy came out at 57,392 bytes beside a 58,502-byte full-size one: three swaps
-     for 1,110 bytes.
-   - **The site item failed or was skipped,** so no site swap will serve: the page copy is compared with nothing
-     and its swap is set.
+   job's site item with its copy made, or a site swap in the list that is `active` (or `off`, when step 4 of "On
+   entering the stage" switched swaps on). On that page the site swap alone would already serve a WebP, so the page
+   copy has to beat that file, not the original.
+   - **Address by address.** For each flagged address the page item covers that the site swap covers too (it is in
+     the site item's `flagged_urls`, or the listed swap's `flagged`), compare two files, each by `resolve` on its
+     address (`file.bytes`): the site copy's file of that address's size, and the page copy's widest file narrower
+     than that address's file, which is what the page swap would serve in its place. Addresses the site swap does
+     not cover (an old size that is not `coverable`) are not compared.
+   - **The site swap covers none of the page item's addresses:** nothing to compare. The page swap is set.
+   - **On every compared address the page copy's file is at least 10,240 bytes smaller:** the page swap is set.
+   - **Otherwise the page item is held:** on some address the page copy saves under 10,240 bytes, or is larger
+     than what the site swap serves. In the pilot a logo's 925 px copy came out at 57,392 bytes beside a
+     58,502-byte full-size one: three swaps for 1,110 bytes. Every page item sharing that copy is held with it.
+   - **A held item is decided by its site swap** ("Swaps", step 5): `skipped`, "the narrower copy is only {n}
+     bytes smaller than the site-wide copy", once the site swap reads back `active`. When the site swap was not
+     approved or was refused, the held page swap is set after all, in the same batch's yes. When the site swap was
+     removed after a look, the held item is `skipped`, "the site-wide copy was removed after a look", and no page
+     swap is set from the same conversion.
+   - **Is a skipped item's copy unused?** Only when no swap in the list read back has its id in `copy_ids`: then
+     name it in the report for a person to delete in wp-admin. A page swap an earlier session set with the same
+     copy (its item placed `done` on entering the stage) stays as it is: say so, and never call that copy unused.
+   - **The site item failed or was skipped before the swaps,** so no site swap will serve: nothing is compared and
+     the page swap is set.
    - Say the result for each page copy in the ledger, with both sizes.
 8. **Print the ledger.**
 
 ## Swaps: one first, then the rest
 
-1. **Show every swap as one batch** and wait for a typed yes: for each, its scope ("site-wide, every page that shows
+1. **Show every swap as one batch**, a site swap before the page swaps of the same image, and each held page item
+   ("Uploads", step 7) marked "set only if its site-wide swap is not", and wait for a typed yes: for each, its scope ("site-wide, every page that shows
    the image" or "this page only: {link}"), the image (media id, address), the copy (id, name, width) and the flagged
    addresses it covers. A no: those items are `skipped`, "not approved at the write".
 2. **`job_claim(job_id)`**, then set **the first one**, the first page's main image when it has one:
@@ -163,6 +176,7 @@ one copy: upload it once, for the first of them.
    go on with the others.
 4. **Set the rest**, `job_claim(job_id)` first, one at a time, reading each answer.
 5. **Read back:** the swaps list once. Each item's swap must be there, in its scope, with its copy, `state` `active`.
+   Held page items are decided here ("Uploads", step 7); one set after all is set now, then the list is read again.
    A page swap is the item's when its `post_id` is the page's, or its `page_url` has the same path (whatever the
    scheme, `www.` or a closing slash): the plugin stores the page's own address, not the packet's spelling.
 6. **Look at every page the job names**, once, as a visitor, after step 8 for any page a swap answered `skipped` on: the item's own copy must be in the page (its exact file name: `page-images.md`, "Seeing the page as a visitor").
