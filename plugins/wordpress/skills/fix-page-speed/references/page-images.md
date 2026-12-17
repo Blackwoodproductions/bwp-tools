@@ -67,7 +67,7 @@ For each page this plan works that has the finding:
    | `reason` `not_in_uploads` | "Needs a person": "a file of the theme or a plugin, not the media library", instruction "Ask the theme's or the plugin's author, or replace it with a media library image" |
    | `reason` `not_in_library` | "Needs a person": "not in the media library", instruction "Add it to the media library and use that copy" |
    | `mime_type` not `image/jpeg`, `image/png` or `image/webp` | "Needs a person": "a {type} file", instruction "Replace it with a JPEG or WebP in the media library" |
-   | A background in the page's own styles ("Backgrounds in the page's styles", below) that can get no site item: a WebP original, or no flagged address with `coverable` true | "Needs a person": "a background set in the page's styles that a copy cannot stand in for", instruction "Replace it in the builder's settings for that row or section" |
+   | A background in the page's own styles ("Backgrounds in the page's styles", below) that can get no site item (a WebP original, or no flagged address with `coverable` true), is not an earlier job's copy, has no swap in the list, and whose flagged addresses' `wasted_bytes` add up to 10,240 or more | "Needs a person": "a background set in the page's styles that a copy cannot stand in for", instruction "Replace it in the builder's settings for that row or section" |
    | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
    | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. A page item's `widths` and `proposed` give the copy its swap already holds (the widest entry of its `offers`), never a width worked out afresh: the person approves what will be served. A site item's are the original's, as always. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
    | Its saving is under 10 KB (below) | Left out |
@@ -135,10 +135,17 @@ screen's density):
 
 **Backgrounds in the page's styles.** WPBakery and Elementor print a row's background into the page itself, as
 `url(…)` in a `style` attribute or a `<style>` block, often as a relative address with a query (`?id=9383`). The
-plugin swaps it there, with the same-size copy only. So an image whose every mention in the fetched page follows
-`url(` (`grep -o -E '.{0,30}berlin1-1.jpg' "$f"` shows what precedes each) gets a site item and **no page item**,
+plugin swaps it there, with the same-size copy only. So an image gets a site item and **no page item** when every mention of its flagged files in the fetched page
+sits inside a `url(…)`: for each file name, the two counts below are equal and above 0,
 and its `summary` says "a background set in the page's styles". Where the page could not be fetched, nothing
 changes: plan as for any image.
+
+```sh
+grep -o -F -e 'berlin1-1.jpg' "$f" | wc -l
+grep -o -E 'url\([^)]*berlin1-1\.jpg' "$f" | wc -l
+```
+
+In the second, put a backslash before each `.` of the name. It counts one for each `url(…)` holding the name.
 
 **An image gets a page item** when it has a `box` on at least one device and the width needed, plus a third, is
 still under the original's width. Otherwise it gets none: the site copy is as good as a narrower one there.
