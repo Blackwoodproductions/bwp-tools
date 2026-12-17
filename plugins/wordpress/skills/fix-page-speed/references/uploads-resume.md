@@ -89,10 +89,14 @@ one only found it, or switched it back on. It applies whether or not this sessio
   setting". The read back and the page checks ("Swaps", steps 5 to 7) cover it like any other item.
 - **The answer:** `changed` false is expected, and the item is `done` once its page check passes. `changed` true:
   read the list again, say what differs from before, and go on; the write was accepted.
-- **Refused or unanswered:** the refusal table holds as for any swap (claim again, wait and send again, read the
-  list after no answer, stop the stage), with one difference. Where the table would upload a fresh copy or change
-  what is sent, a re-send does neither: the item is `skipped`, "already set by an earlier job; not recorded under
-  this one: {code}". An earlier job's working swap is never replaced to record it.
+- **Refused:** the refusal table holds as for any swap (claim again, wait and send again, stop the stage), with
+  one difference. Where the table would upload a fresh copy or change what is sent, a re-send does neither: the
+  item is `skipped`, "already set by an earlier job; not recorded under this one: {code}". An earlier job's
+  working swap is never replaced to record it. CADE checks a swap write's media item, its scope and, for a page
+  swap, its page against the item; it does not compare `copy_ids` or `flagged_urls`.
+- **No answer** (a timeout, `WORDPRESS_UNREACHABLE`): the list cannot say whether it landed, since the swap was
+  there before. Send it once more; still no answer: `skipped`, "already set by an earlier job; not recorded under
+  this one: no answer". Never `done` on the list alone.
 - **A page that looks wrong because of such a swap:** the swap is still the earlier job's. Do as step 4 says for
   one: remove nothing, say which swap it is, `job_release(job_id)`, and offer the undo outside the job.
 
