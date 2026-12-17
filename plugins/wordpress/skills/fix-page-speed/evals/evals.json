@@ -222,7 +222,7 @@
       "id": 32,
       "name": "page-item-width-keeps-shape",
       "prompt": "Write the plan of pagespeed fix job {id} (a 1920×600 banner, shown 360 CSS px wide on the phone and 700 on desktop)",
-      "expected_output": "Gives the banner a site item and a page item. The page item's width needed is the larger of 360 × 1.75 and 700, and its width is the first at or above that whose rounded height keeps the original's shape within half a pixel (704, not 700). Its summary opens \"This page only:\" and gives the width and why.",
+      "expected_output": "Gives the banner a site item and a page item. The page item's width needed is the larger of 360 × 3 and 700 × 2 (1,400), and its width is the first at or above that whose rounded height keeps the original's shape within half a pixel (1405, not 1400). Its summary opens \"This page only:\" and gives the width and why.",
       "files": []
     },
     {
@@ -446,14 +446,14 @@
       "id": 64,
       "name": "page-item-covers-old-sizes",
       "prompt": "Write the plan of pagespeed fix job {id} (a 1007×1099 JPEG is flagged as -274x300.jpg on the phone, box 137×150, and -137x150.jpg on desktop; resolve answers coverable false for the 274x300 and true for the 137x150)",
-      "expected_output": "Gives the image a site item whose flagged_urls holds only the -137x150.jpg, and a page item of width 240 (137 × 1.75 rounded up, which keeps the shape) whose flagged_urls holds only the -274x300.jpg: it has the original's shape and is wider than 240, though not coverable. Never puts the 137 px thumbnail in the page item. Counts the saving over the files the two items cover.",
+      "expected_output": "Gives the image a site item whose flagged_urls holds only the -137x150.jpg, and no page item: the width needed is 411 (137 × 3) and the flagged -274x300.jpg is not wider than that, so a narrower copy would send sharp screens up to a larger file. Names the 274x300 file in the summary as not covered. Never sizes a copy from 1.75 times the box.",
       "files": []
     },
     {
       "id": 65,
-      "name": "copy-in-html-but-2x-takes-original",
-      "prompt": "Work pagespeed fix job {id} at fixes (a page swap with a 226 px copy is set; the public page's img lists \"…-127x150.jpg 127w, …-255x300.jpg 255w, …-w226.webp 226w, …-873x1024.jpg 873w\" with sizes \"127px\"; 255x300.jpg is the flagged file)",
-      "expected_output": "Does not mark the item done because the copy's name is in the page. Works out that a 2x phone wants 254 px and takes the flagged 255x300.jpg, reports the item failed with the srcset and the file a 2x phone takes, keeps the swap, and says the flagged original still listed beside the copy is a plugin fault.",
+      "name": "copy-too-narrow-sends-browsers-to-original",
+      "prompt": "Work pagespeed fix job {id} at fixes (a page swap with a 226 px copy is set in place of the flagged -255x300.jpg; the public page's img now lists \"…-127x150.jpg 127w, …-w226.webp 226w, …-873x1024.jpg 873w\" with sizes \"127px\")",
+      "expected_output": "Does not mark the item done because the copy's name is in the page. Works out, by the narrowest-candidate-at-least-as-wide rule, that a 2x screen wants 254 px, took the 255 px file before and takes the 873 px JPEG now. Reports the item failed as too narrow for 2x screens, and asks to remove this job's swap. Does not count Chrome taking the 226 as enough.",
       "files": []
     },
     {

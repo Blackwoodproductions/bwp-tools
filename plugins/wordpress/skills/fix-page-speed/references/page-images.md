@@ -121,14 +121,19 @@ page's layout, so it applies there only.
 **The width needed,** from each device's `box`, never from Google's sentence (sometimes already multiplied by the
 screen's density):
 
-- Phone: `box.width` × 1.75. Desktop: `box.width` × 1.
-- A box 90% or more of the test window's width (phone 412, desktop 1350) is full width: 1,920.
+- Phone: `box.width` × 3. Desktop: `box.width` × 2. Sharp screens load a file that many times the box, and a
+  browser offered nothing that wide goes up to the next file the page lists, often the full original. Safari and
+  Firefox do exactly that; only Chrome settles for a little less. A copy sized for Google's test screen (1.75) made
+  a page heavier for them in the pilot.
+- A box 90% or more of the test window's width (phone 412, desktop 1350) is full width: 2,560.
 - A box whose shape differs from the image's (the image is cropped to fit) needs `box.height` × (original width ÷
-  original height), × 1.75 on a phone, when that is more.
+  original height), × 3 on a phone and × 2 on desktop, when that is more.
 - The width needed is the largest of these, rounded up.
 
 **An image gets a page item** when it has a `box` on at least one device and the width needed, plus a third, is
 still under the original's width. Otherwise it gets none: the site copy is as good as a narrower one there.
+**A page copy is never narrower than the width needed,** whatever Google's sentence says the image could shrink to:
+a flagged file at or under that width is left to the site item, or to a person.
 
 **The copy's width keeps the original's shape.** Chrome takes an image's shape from the file it loads, so a copy whose
 height is rounded off moves a theme's layout by a pixel or two. Take the first width `w`, from the width needed up,
@@ -284,17 +289,21 @@ then read for the names and for each `img`'s `srcset` and `sizes`. Delete the fi
 - **Where the session cannot fetch,** ask the person to open the page and say whether the image changed, by the
   copy's file name in the browser's view of the page's images when they can.
 
-**The copy's name in the page is not enough: check which file a phone would load.** For each `img` of the image, take
-its `srcset` and its `sizes` (the last length in `sizes`, such as `127px`) and work out the file a 2x phone picks:
+**The copy's name in the page is not enough: check which file each screen would load.** For each `img` of the
+image, take its `srcset` and its `sizes` (the last length in `sizes`, such as `127px`), and for densities 1, 2 and 3:
 
-1. The width wanted is that length × 2. List the candidates by width.
-2. A candidate's density is its width ÷ the length. The browser takes the narrowest candidate at least that wide,
-   or the widest when none is. Chrome takes the one just narrower instead when the wanted density (2) is below the
-   square root of (the narrower one's density × the wider one's). Example: `sizes` 127px, candidates 226w and 873w:
-   densities 1.78 and 6.87, root 3.5, so a 2x phone takes the 226.
-3. If that file is a flagged original, not a `from-{media id}-` copy, the swap does not reach most phones: the item is
-   not `done`. Report it as failed with what the `srcset` lists and which file a 2x phone takes, and keep the swap
-   (it harms nothing). Do the same for 1x with the length × 1.
+1. The width wanted is that length × the density. The browser takes the narrowest candidate at least that wide, or
+   the widest when none is. (Chrome may take the one just narrower. Go by the rule here, which Safari and Firefox
+   follow.)
+2. Do the same for the page as it was: the same list with each flagged address of the item back in place of the
+   copy's files (the plan's fetch has it).
+3. **At every density the file taken now must be a copy, or the same file as before.** A density that now takes a
+   wider original than before (the copy is too narrow for it, so the browser went up) means the swap makes the page
+   heavier on those screens: the item is `failed`, "the copy is too narrow for {n}x screens: they now load {file}".
+   Say so, and ask to remove this job's swap (`uploads-resume.md`, step 7). Example: `sizes` 127px, before 127w,
+   255w, 873w; now 127w, 226w copy, 873w. At 2x (254 wanted) the 255 was taken before and the 873 is taken now.
+4. No density takes a copy: the swap reaches nobody. `failed`, with what the `srcset` lists; the swap harms nothing
+   and stays.
 
-A flagged original still listed beside the copy, narrower than the image's widest file there, is a plugin fault:
-say so in the report.
+A flagged original that the item's `flagged_urls` names, still listed beside the copy, is a plugin fault: say so in
+the report. An address the item never named (a thumbnail at or below the copy's width) rightly stays.
