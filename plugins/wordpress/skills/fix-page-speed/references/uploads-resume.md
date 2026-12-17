@@ -81,24 +81,28 @@ one only found it, or switched it back on. It applies whether or not this sessio
             body={"copy_ids": [{the list's copy_ids}], "flagged_urls": [{the list's flagged addresses}]})
   ```
 
-  plus `"page_url"`, the listed one (the page's own link, as "Swaps", step 2 sends it), for a page swap. The
-  list's `flagged`, not the item's `flagged_urls`, when they differ: the earlier swap must not be narrowed.
+  plus `"page_url"` for a page swap: the page's own `link` from this job's lookup, exactly as "Swaps", step 2
+  sends it, not the address the list stored. The list's `flagged`, not the item's `flagged_urls`, when they
+  differ: the earlier swap must not be narrowed.
 - **When:** in the swap batch, marked "sent again unchanged, to record it under this job", after the swaps still to
   set. On a no to these: the items are `skipped`, "already set by an earlier job". **A re-send is not a new swap:**
   it is never the first one set alone, gets no look of its own, and is not put through "Is a page swap worth
   setting". The read back and the page checks ("Swaps", steps 5 to 7) cover it like any other item.
 - **The answer:** `changed` false is expected, and the item is `done` once its page check passes. `changed` true:
   read the list again, say what differs from before, and go on; the write was accepted.
-- **Refused:** the refusal table holds as for any swap (claim again, wait and send again, stop the stage), with
-  one difference. Where the table would upload a fresh copy or change what is sent, a re-send does neither: the
-  item is `skipped`, "already set by an earlier job; not recorded under this one: {code}". An earlier job's
-  working swap is never replaced to record it. CADE checks a swap write's media item, its scope and, for a page
-  swap, its page against the item; it does not compare `copy_ids` or `flagged_urls`.
+- **Refused:** the refusal table's rows that claim again, wait and send again, or stop the stage hold as for any
+  swap. Every other refusal ends the re-send, whatever the table says for a new swap: nothing is uploaded, nothing
+  else is sent, and the item is `skipped`, "already set by an earlier job; not recorded under this one: {code}".
+  Never `failed`: the earlier job's swap is still serving, and it is never replaced to record it. CADE checks a
+  swap write's media item, its scope and, for a page swap, its page against the item; it does not compare
+  `copy_ids` or `flagged_urls`.
 - **No answer** (a timeout, `WORDPRESS_UNREACHABLE`): the list cannot say whether it landed, since the swap was
   there before. Send it once more; still no answer: `skipped`, "already set by an earlier job; not recorded under
   this one: no answer". Never `done` on the list alone.
-- **A page that looks wrong because of such a swap:** the swap is still the earlier job's. Do as step 4 says for
-  one: remove nothing, say which swap it is, `job_release(job_id)`, and offer the undo outside the job.
+- **A page that looks wrong because of such a swap:** the swap is still the earlier job's, and this job removes
+  nothing for it. The item is `failed` with what the person saw. Say which swap it is and that it stays until the
+  job is submitted; go on, submit, and then offer the undo outside the job (`page-images.md`, "Undo": a rollback
+  of that image). The job is not released for it: a job taken up again would set the swap anew.
 
 ## Uploads, all of them first
 
@@ -270,7 +274,7 @@ whole address with its scheme, never the path or the title alone.
 | `WORDPRESS_UNREACHABLE` on an upload, saying "nothing was sent. Try again" | The site failed CADE's question about the file, before any upload. Wait 30 seconds and send the identical request, twice at most; then `failed`: "the site did not answer" |
 | `PLUGIN_ROUTE_MISSING` on an upload | The site's plugin is older than 0.22.0. **Stop the stage**, `job_release(job_id)`, and SKILL.md, "The undo check" |
 | `JOB_UPLOAD_FIELD_NOT_ALLOWED` | `failed`: "CADE refused the upload's fields". Send nothing again for that file. **A second copy refused with this code: stop the stage** and `job_release(job_id)`: the body is at fault, not the file. Print the ledger, say what was sent, and say the job waits at `fixes` |
-| No answer to a swap, or `WORDPRESS_UNREACHABLE` on one | Read the swaps list once. Not there: `failed`, "no answer, and the swap is not set". There with the copy: it landed on the site, but CADE may hold no accepted write for the item, which `done` needs. Send the identical swap once more (it changes nothing) and go by that answer; still none: `failed`, "the swap is set, but CADE has no record of the write", and say the swap stays |
+| No answer to a swap, or `WORDPRESS_UNREACHABLE` on one | Read the swaps list once. Not there: `failed`, "no answer, and the swap is not set". There with the copy: it landed on the site, and counts as set (the first one still gets its look). CADE may hold no accepted write for the item, which `done` needs: send the identical swap once more (it changes nothing). Accepted: go on as for any swap. Refused, or again no answer: `failed`, "the swap is set, but CADE has no record of the write"; the swap stays, and the report says so |
 | `copy_older_than_original` | Upload a fresh copy (Uploads, step 5), once, then set the swap again |
 | `copy_shape_differs` | `failed`: "the copy's width does not keep the image's shape", with the `widths_that_keep_shape` it lists. Never another width: the approved one is the only one CADE takes |
 | `copy_missing`, `copy_not_webp`, `copy_not_ours`, `copy_wider`, `copy_not_same_size`, `copy_not_narrower` | `failed`, with the code. The copy is not one this swap can take |
