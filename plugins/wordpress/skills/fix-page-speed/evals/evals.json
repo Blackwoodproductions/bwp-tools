@@ -96,7 +96,7 @@
       "id": 14,
       "name": "empty-plan",
       "prompt": "Work pagespeed fix job {id} (every flagged image saves under 10 KB)",
-      "expected_output": "Leaves each image out for its saving, submits items [] with chat_approval {chosen: []}, which ends the job, and gives the needs_person list. Does not submit without chat_approval.",
+      "expected_output": "Leaves each image out for its saving, gives the needs_person list, and asks whether to close the job with no fixes or release it. After a yes, submits items [] with chat_approval {chosen: []}, which ends the job. Does not submit unasked, and never without chat_approval.",
       "files": []
     },
     {

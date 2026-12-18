@@ -464,7 +464,8 @@ job_submit(job_id, "plan", {"items": [...], "needs_person": [...], "chat_approva
 ```
 
 **Never submit a plan without `chat_approval`.** On a domain that approves plans automatically, a plan sent without
-it would have every item approved with nobody choosing. **With nothing to propose, ask before you submit.** Submitting `"items": []` ends the job for good, and its start
+it would have every item approved with nobody choosing. **With nothing to propose, ask before you submit** (except where pages were named and none was tested: release
+without asking and never submit, as `references/finding-fixes.md` says). Submitting `"items": []` ends the job for good, and its start
 is spent. Give the "needs a person" list and why nothing can be an item, then ask: "Close this job with no fixes?
 Yes ends it. Release leaves it waiting at `plan` for someone to look again, and until it is closed or skipped no
 new PageSpeed fixes job can start on {domain}." On a yes, submit `"items": []` with

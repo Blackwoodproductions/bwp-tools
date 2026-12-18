@@ -162,10 +162,15 @@ a flagged file at or under that width is left to the site item, or to a person.
 that hold the item's flagged files and work "which file each screen would load" ("Seeing the page as a visitor")
 twice: for the `srcset` as it is, and with each flagged file the item would cover replaced by a `{w}w` entry. The
 image gets **no page item** when either fault of that check would follow: any length at any density would take a
-wider original than it takes today (the copy would make the page heavier on those screens), or no length at any
+wider file than it takes today, an original or a site copy's (the copy would make the page heavier on those
+screens), or no length at any
 density would take the `{w}w` entry (the copy would reach nobody). Either way the item would fail after its upload.
-Where a site swap already serves the image, the page lists the earlier copy's files, not the originals: find the
-`img` by the file names in that swap's `offers`, and replace the copy's file of the flagged width. WordPress's usual
+Where a site swap already serves the image, the page lists the earlier copy's files in place of the originals it
+covers: look for each flagged address as the `offers` entry of its width when there is one, and as the flagged
+file's own name otherwise, and replace that entry.
+**The check needs an `img` with a `srcset`.** An `img` that holds the file in `src` alone, with no `srcset`, passes:
+every screen loads what the swap puts there. When no `img` with a `srcset` holds the file (a `picture`'s `source`,
+a script's `data-srcset`, a tag you cannot read), the check was not made: plan as for a page that was not fetched. WordPress's usual
 `sizes` for a content image (`(max-width: 800px) 100vw, 800px`) lets it be as wide as the screen, so a copy sized
 for a 200 px box loses there: a 360 px phone at 2x wants 720 px, takes the 768 px file today, and would go up to
 the 1024 px one. Say in the chat which images got no page item for this and why, and put the real fix in "needs a
