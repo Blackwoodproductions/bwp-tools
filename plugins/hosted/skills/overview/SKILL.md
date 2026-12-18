@@ -7,7 +7,7 @@ description: Show every site on CADE's hosted renderer with its last rewrite che
 
 1. Call `hosted_sites()`. If it fails with "Pomerium identity", tell the operator to reconnect the cade-mcp connector (Settings → Connectors) and stop. An empty list means no site is on the hosted renderer yet: say so and point at `hosted:site`.
 2. Render one table, failing rows first: `domain | mode | public base | pages address | check | next action`. `pages address` is `pages_base`, or `none`.
-   - `check`: `status` with the age of `last_checked_at` (`unhealthy 2 h ago`), then `last_check.code · last_check.answered_by` when set (`not_deployed · vercel`). A failing `last_check.checks.pages_edge` is named too (`pages_edge swapped_rule`).
+   - `check`: `status` with the age of `last_checked_at` (`unhealthy 2 h ago`), then `last_check.code · last_check.answered_by` when set (`not_deployed · vercel`). `last_check` holds only the first failure (`code`, `message`), and the pages edge is probed only after the articles edge passes: a message naming the pages address (`{host}/{pages word}`) is a pages-edge failure. Say which address failed from it, and send the per-edge read to `hosted:check {domain}`.
 3. **Next action**, first matching rule wins:
 
 | Condition | Next action |
