@@ -1,6 +1,6 @@
 ---
 name: work-jobs
-description: Work CADE manual-mode jobs through cade-mcp - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over, read a job's state, watch a job while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, find keywords, topical map, funnel plan, funnel page, FAQ, summary, feedtext, Assistant audit, Site health fixes, GMB audit), naming each one's skill. PageSpeed fixes are worked only by name in an attended session (`wordpress:fix-page-speed`). Use for "list my manual jobs", "what's waiting", "work the next job", "drain the queue", "claim job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start find keywords on {domain}", "start an assistant audit on {domain}", "work site health fix job {id}", "start a GMB audit on {domain}", "set up unattended runs", and any prompt that says "This is an unattended run".
+description: Work CADE manual-mode jobs through cade-mcp - start jobs on domains, list the queue, claim a named job or the next one, follow its packet stage by stage, submit, fix findings, release, skip or take over, read a job's state, watch a job while it waits for a person, and work unattended runs. Covers every job type (article, site profile, keyword discovery, find keywords, topical map, funnel plan, funnel page, page changes, FAQ, summary, feedtext, Assistant audit, Site health fixes, GMB audit), naming each one's skill. PageSpeed fixes are worked only by name in an attended session (`wordpress:fix-page-speed`). Use for "list my manual jobs", "what's waiting", "work the next job", "claim job {id}", "release or skip job {id}", "start a FAQ job on {domain}", "start keyword discovery on {domains}", "start find keywords on {domain}", "start an assistant audit on {domain}", "work site health fix job {id}", "start a GMB audit on {domain}", "set up unattended runs", and any prompt that says "This is an unattended run".
 ---
 
 # manual: work-jobs
@@ -18,6 +18,7 @@ A manual-mode job is a CADE task whose agent stages your agent writes instead of
 | `topical_map` | `gather`, `foundation`, `clusters`, `map` | `manual:topical-map` | A person approves the map, and CADE writes it as the domain's topical map. CADE runs no stage of it |
 | `funnel_plan` | `survey`, `plan` | `manual:funnel-plan` | A person always approves the plan, and CADE writes it and makes the first pictures of each new page. CADE runs no stage of it |
 | `funnel_page` | `draft` | `manual:funnel-pages` | A person always reviews the draft; CADE then runs `save` (no model), which saves the page to the site as a draft. A person publishes it, or you do with `funnel_page_publish` when a person asks. Never started from `jobs_start` |
+| `page_changes` | `plan`, `fixes` | `manual:funnel-pages` | A person always chooses the changes, in the dashboard or the chat; the job ends after `fixes`, or after the plan when nothing was chosen. Each write goes to the job's own page through the domain's default WordPress connection. Never started from `jobs_start` |
 | `faq` | `answers` | `manual:faq` | CADE publishes the answer |
 | `summary` | `summary` | `manual:summary` | CADE stores it and sends it to seo-service |
 | `feedtext` | `feedtext` | `manual:feedtext` | CADE publishes the topical index |
@@ -27,7 +28,7 @@ A manual-mode job is a CADE task whose agent stages your agent writes instead of
 | `gmb_audit` (GMB audit) | `checks`, `plan`, `fixes` | `wordpress:fix-gmb-audit` (the `wordpress` plugin) | As an Assistant audit, but CADE gathers the Google profile first, `site` items are written on WordPress, a chosen profile item the packet marks `assistant_writes` is written to Google with `profile_write`, and any other profile item stays a person's to-do list (`done_by_person` or `skipped`, never `done`). Staff only for now |
 | `crawl`, `css_analysis` | none | none | CADE runs them; a CSS run that falls back to default styling waits for a person |
 
-Your gated stages auto-approve by default when they pass their checks. A domain can switch that off, and then a person reviews each one; a topical map's `gather`, `foundation` and `clusters` and a funnel plan's `survey` pass on their checks whatever the domain says. An Assistant audit's, Site health fix job's or GMB audit's plan is the exception, and so is a topical map's `map`: it auto-approves only on a domain staff opted in, and never when an account's assistant worked it. A funnel plan's `plan` and a funnel page's `draft` never auto-approve: a person always approves them.
+Your gated stages auto-approve by default when they pass their checks. A domain can switch that off, and then a person reviews each one; a topical map's `gather`, `foundation` and `clusters` and a funnel plan's `survey` pass on their checks whatever the domain says. An Assistant audit's, Site health fix job's or GMB audit's plan is the exception, and so is a topical map's `map`: it auto-approves only on a domain staff opted in, and never when an account's assistant worked it. A funnel plan's `plan`, a funnel page's `draft` and a page changes job's `plan` never auto-approve: a person always approves them.
 
 ## Start jobs
 
@@ -45,6 +46,7 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
   - `topical_map`: none; any option answers 422. The job waits for an agent at `gather` on any domain, and the start locks the keyword list until the build ends. A start is `skipped` with `not_on_platform`, `profile_not_confirmed`, `search_console_not_ready`, `map_exists`, `keyword_list_not_confirmed`, `find_open` or `open_job`, and `refused` with `domain_not_found` or `keyword_list_not_confirmed`; `manual:topical-map` says what each means;
   - `funnel_plan`: none; any option answers 422. The job waits for an agent at `survey` on any domain. A start is `skipped` with `not_on_platform`, `profile_not_confirmed`, `no_map`, `site_not_connected`, `not_crawled`, `plan_exists` or `open_job`, and `refused` with `domain_not_found`; `manual:funnel-plan` says what each means;
   - `funnel_page`: not started here. It starts from its page in the dashboard ("Create page" or "Update page"), and `jobs_start` does not carry it; `manual:funnel-pages` works it;
+  - `page_changes`: not started here. It starts from its page in the dashboard ("Update page" on a page the site already has, or "Suggest changes again" with a note), and `jobs_start` does not carry it; `manual:funnel-pages` works it;
   - `assistant_audit`: `pages`, up to 9 addresses of the domain to check beside the home page;
   - `site_health_fix`: `checks`, up to 20 Site health check ids (`4.03`) to fix; none fixes every finding;
   - `pagespeed_fix`: `pages`, up to 9 addresses of the domain; the job is then about those pages only, and with none it is about the worst pages. Start one only as `wordpress:fix-page-speed` says, one domain at a time;
@@ -100,7 +102,7 @@ Show one table in the order CADE returns, which is the order `job_claim_next` ta
 |---|---|
 | `fixing` | Fix every finding. Each one names its `check`, its `field` and the fix. Then submit the whole output again |
 | `auto_approved` | If `next_packet` is set, go back to step 2 with it. If it is `null`, CADE runs the next stage itself: watch the job (see "Waiting for the person"), or where you can't, the job is done for you |
-| `approved` | An Assistant audit's, Site health fix job's or GMB audit's plan approved in the chat: as `auto_approved`. `next_packet` is `null` when nothing was chosen and the job ended |
+| `approved` | An Assistant audit's, Site health fix job's, GMB audit's or page changes job's plan approved in the chat: as `auto_approved`. `next_packet` is `null` when nothing was chosen and the job ended |
 | `in_review` | A person reviews the stage and your lease is released. Watch the job, or where you can't, stop this job |
 | `needs_person` | The stage's round cap is reached (3 by default). Report the open findings and the job's `auto_cancel_at` from `job_get`: CADE cancels the job on that date unless a person acts first. Then watch the job, or where you can't, stop |
 
@@ -180,8 +182,8 @@ A run is unattended when its prompt says "This is an unattended run". Nobody is 
 - Never ask a question. Where this skill says to ask the operator or get a yes, the answer is no.
 - Work one job per session: one claimed job (step 1 of "One job", with its pass-over check), then that job's stages until it leaves your hands (`in_review`, `needs_person`, `auto_approved` with no `next_packet`, or a release). Never claim a second job. In a batch, each sub-agent is one session, and it sees only the prompt you give it: give each one "Work the next manual-mode job. This is an unattended run." so it keeps these rules and ends with its own `RESULT` line.
 - Never start, skip, force or take over a job. Those wait for a person.
-- In an Assistant audit, a Site health fix job or a GMB audit, never send `chat_approval`: nobody chose in a chat. A plan that lands `in_review` ends the session with its `RESULT` line.
-- Send a site write only as `job_write` for the claimed Assistant audit, Site health fix job or GMB audit. No other write.
+- In an Assistant audit, a Site health fix job, a GMB audit or a page changes job, never send `chat_approval`: nobody chose in a chat. A plan that lands `in_review` ends the session with its `RESULT` line.
+- Send a site write only as `job_write` for the claimed Assistant audit, Site health fix job, GMB audit or page changes job. No other write.
 - Never watch a job. When it leaves your hands, write the `RESULT` line and end: a later session claims it once it is back in the queue.
 - When you are stuck (step 5), call `job_release(job_id)` and write one line saying why just above the `RESULT` line. `job_release` takes no reason, so that line is the only record of it.
 - Make the last line of your final message one of these, in plain text with no formatting:
