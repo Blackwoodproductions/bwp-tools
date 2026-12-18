@@ -26,14 +26,16 @@ A topical map job (`topical_map`) plans the pages and internal links a domain's 
 | `skipped` | `not_on_platform` | The domain is not on the platform package, so it has no keyword list |
 | `skipped` | `profile_not_confirmed` | The site profile is not confirmed yet |
 | `skipped` | `search_console_not_ready` | Search Console is not connected, and no one went on without it |
-| `skipped` | `no_map_to_revise` | With `revise` only: the domain has no map in force, or its map is already being revised |
+| `skipped` | `no_map_to_revise` | With `revise` only: the domain has no map in force |
+| `skipped` | `revision_open` | With `revise` only: a revision of the map is already open; the skip names that job's id, so point the person at it instead of starting another |
 | `skipped` | `map_exists` | Without `revise` only: the domain already has a map in force |
 | `skipped` | `keyword_list_not_confirmed` | Without `revise` only: the keyword list is not confirmed, or a map build already holds it |
 | `skipped` | `find_open` | Without `revise` only: a `find_keywords` job is still open on the domain |
 | `skipped` | `open_job` | A topical map job is already open on the domain; `job_id` names it |
 | `refused` | `domain_not_found` | CADE has no such domain |
 | `refused` | `keyword_list_not_confirmed` | The list stopped being confirmed between the check and the job's making |
-| `refused` | `no_map_to_revise` | With `revise`: the map stopped being in force, or another start began revising it, between the check and the job's making |
+| `refused` | `no_map_to_revise` | With `revise`: the map stopped being in force between the check and the job's making |
+| `refused` | `revision_open` | With `revise`: another start began a revision between the check and the job's making; look up the open revision job and point the person at it |
 
 A cancel, a skip, the auto-cancel after 7 days at `needs_person`, or the stuck-job sweep ends the build and gives the list back as confirmed, unless the domain has a map in force: a written map keeps the list locked while it is in force.
 
