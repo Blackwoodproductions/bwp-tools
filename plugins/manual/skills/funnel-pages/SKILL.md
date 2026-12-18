@@ -47,7 +47,7 @@ Send `title` (up to 120 characters), `meta_description` (up to 320), `place`, `s
 
 When the draft passes, `job_submit` answers `in_review` and your claim ends. A person always reviews it. Tell them where it waits: the Jobs page in the dashboard, where the draft shows as the page will look and they approve it, edit it, or send it back with a note. Then watch the job as `manual:work-jobs` says. Never approve it for them, and never tell them the page is on the site before CADE has saved it.
 
-After they approve, CADE runs `save`. A new page becomes a draft on the site and a live page's update waits for "Publish update". If the site turns the save down, or the page was edited on the site, the job waits for the person with findings of its own (`address`, `plugin`, `login`, `firewall`, `markup`, `picture` or `site_edited`). Those are the person's to fix on the site; do not write them.
+After they approve, CADE runs `save`. A new page becomes a draft on the site and a live page's update waits for "Publish update". If the site turns the save down, or the page was edited on the site, the job waits for the person with findings of its own (`address`, `plugin`, `login`, `firewall`, `markup`, `picture`, `site_edited`, or `status` for a page held on the site as pending, scheduled or private). Those are the person's to fix on the site; do not write them.
 
 ## After a person's note
 
@@ -57,11 +57,11 @@ A note on a draft opens `draft` again for you; a watcher wakes you with `"turn":
 
 Publishing is a separate act, never part of the job. Do it only when a person asks you to, by name, for one page:
 
-`funnel_page_publish(domain, confirm_domain, funnel_page_id, action)` with `funnel_page_id` the packet's `page.id`, and `action`:
-- `publish`: makes the saved draft public at its address. A service page goes public only after its services page, and a location page only after its areas page: publish that page first;
-- `publish_update`: writes the update kept for a live page onto the site.
+Once the job is done there is no packet to read. Find the page with `api_get("/domains/{domain}/funnel-pages")`: each item has the page's `id`, `title`, `state` and `update_waiting`. Then call `funnel_page_publish(domain, confirm_domain, funnel_page_id, action)` with `funnel_page_id` that `id`, and `action`:
+- `publish`, for a page whose `state` is `drafted`: makes the saved draft public at its address. A service page goes public only after its services page, and a location page only after its areas page: publish that page first;
+- `publish_update`, for a `live` page whose `update_waiting` is `true`: writes the update kept for it onto the site.
 
-Show the person the page's title and address and get their yes first; `confirm_domain` repeats the domain. The call goes through as `via` `assistant`. CADE answers the page as it stands, or a code to tell the person: `ALREADY_PUBLISHED` (use `publish_update`), `NOTHING_WAITING` (no saved draft or update), `PARENT_NOT_LIVE` (the message names the page to publish first; publish it first, with the person's yes), `SLUG_TAKEN` (change the other page's address first), `DRAFT_MISSING` (the page is gone from the site: the person presses "Update page" for that page, which starts a new job that saves it again; publish after that), `SITE_NO_ANSWER`, `CONNECTION_BROKEN` or `FORBIDDEN` (the site or its login; reconnect it or give the login a role that can publish). Do not retry a refused publish on your own.
+Show the person the page's title and address and get their yes first; `confirm_domain` repeats the domain. The call goes through as `via` `assistant`. CADE answers the page as it stands, or a code to tell the person: `ALREADY_PUBLISHED` (use `publish_update`), `NOTHING_WAITING` (no saved draft or update), `PARENT_NOT_LIVE` (the message names the page to publish first; publish it first, with the person's yes), `SITE_EDITED` (on `publish_update`: the page was edited on the site since it was last saved; the person chooses to write over that edit or keep it, in the dashboard, before the update can go out), `SLUG_TAKEN` (change the other page's address first), `DRAFT_MISSING` (the page is gone from the site: the person presses "Update page" for that page, which starts a new job that saves it again; publish after that), `SITE_NO_ANSWER`, `CONNECTION_BROKEN` or `FORBIDDEN` (the site or its login; reconnect it or give the login a role that can publish). Do not retry a refused publish on your own.
 
 ## Never
 
