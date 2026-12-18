@@ -61,7 +61,7 @@ Publishing is a separate act, never part of the job. Do it only when a person as
 - `publish`: makes the saved draft public at its address;
 - `publish_update`: writes the update kept for a live page onto the site.
 
-Show the person the page's title and address and get their yes first; `confirm_domain` repeats the domain. The call goes through as `via` `assistant`. CADE answers the page as it stands, or a code to tell the person: `ALREADY_PUBLISHED` (use `publish_update`), `NOTHING_WAITING` (no saved draft or update), `SLUG_TAKEN` (change the other page's address first), `DRAFT_MISSING` (the page is gone from the site: save it again), `SITE_NO_ANSWER`, `CONNECTION_BROKEN` or `FORBIDDEN` (the site or its login; reconnect it or give the login a role that can publish). Do not retry a refused publish on your own.
+Show the person the page's title and address and get their yes first; `confirm_domain` repeats the domain. The call goes through as `via` `assistant`. CADE answers the page as it stands, or a code to tell the person: `ALREADY_PUBLISHED` (use `publish_update`), `NOTHING_WAITING` (no saved draft or update), `SLUG_TAKEN` (change the other page's address first), `DRAFT_MISSING` (the page is gone from the site: the person presses "Update page" for that page, which starts a new job that saves it again; publish after that), `SITE_NO_ANSWER`, `CONNECTION_BROKEN` or `FORBIDDEN` (the site or its login; reconnect it or give the login a role that can publish). Do not retry a refused publish on your own.
 
 ## Never
 
