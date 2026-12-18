@@ -168,8 +168,9 @@ density would take the `{w}w` entry (the copy would reach nobody). Either way th
 Where a site swap already serves the image, the page lists the earlier copy's files in place of the originals it
 covers: look for each flagged address as the `offers` entry of its width when there is one, and as the flagged
 file's own name otherwise, and replace that entry.
-**The check needs an `img` with a `srcset`.** An `img` that holds the file in `src` alone, with no `srcset`, passes:
-every screen loads what the swap puts there. When no `img` with a `srcset` holds the file (a `picture`'s `source`,
+**The check needs an `img` with a `srcset`.** An `img` that holds the file in `src` alone passes, when it has no `srcset`,
+no `data-srcset` or other `data-…srcset`, and is not inside a `picture`: every screen loads what the swap puts
+there. When no `img` with a `srcset` holds the file (a `picture`'s `source`,
 a script's `data-srcset`, a tag you cannot read), the check was not made: plan as for a page that was not fetched. WordPress's usual
 `sizes` for a content image (`(max-width: 800px) 100vw, 800px`) lets it be as wide as the screen, so a copy sized
 for a 200 px box loses there: a 360 px phone at 2x wants 720 px, takes the 768 px file today, and would go up to
@@ -346,7 +347,8 @@ then read for the names and for each `img`'s `srcset` and `sizes`. Delete the fi
 **The copy's name in the page is not enough: check which file each screen would load.** For each `img` of the
 image, take its `srcset` and its `sizes`, and work through each length the image can be shown at, for densities 1, 2 and
 3. A leading `auto` in `sizes` (WordPress adds it to lazy images) is read by Chrome
-only: work from the lengths after it. The last length in `sizes` (such as `127px`) is one. When `sizes` has a condition before it (WordPress writes
+only: work from the lengths after it. With nothing after it, or no `sizes` at all beside a `srcset` of
+widths, the length is `100vw`: 360 and 412. The last length in `sizes` (such as `127px`) is one. When `sizes` has a condition before it (WordPress writes
 `(max-width: 1024px) 100vw, 1024px`), a phone is shown the image at the other length: take `100vw` as 360 and as
 412. Every length must pass:
 
