@@ -7,6 +7,8 @@ Fill in three values before handing a block over:
 
 The renderer's host is always `sites.imagehosting.space`, and every block sends `{BASE}` and everything under it there.
 
+**A pages address needs a second rule.** A site with a pages address (`pages_base`, such as `https://example-clinic.test/services`) gets every block below a second time: `{BASE}` is the pages address's path (`/services`) and the destination gains `.pages/` after the key, so `/t/{KEY}/` becomes `/t/{KEY}/.pages/` (and `$1` or `:path` follows it as before). The articles rule keeps `/t/{KEY}/`. Mixing the two up is `swapped_rule`: the check says which rule to copy again. The pages rule needs no catch-all probes of its own: the pages address's own root is a 404 by design.
+
 Two rules hold for every subpath host:
 - **Order:** our rule goes **above** any catch-all (an SPA's `/* → /index.html`). Below it, the site answers with its own page: `catch_all_first`.
 - **Media:** the rule must cover everything under `{BASE}`, `{BASE}/media/*` included, not only article paths.

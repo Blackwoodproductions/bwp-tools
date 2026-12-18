@@ -6,14 +6,14 @@ description: Show every site on CADE's hosted renderer with its last rewrite che
 # hosted: overview
 
 1. Call `hosted_sites()`. If it fails with "Pomerium identity", tell the operator to reconnect the cade-mcp connector (Settings → Connectors) and stop. An empty list means no site is on the hosted renderer yet: say so and point at `hosted:site`.
-2. Render one table, failing rows first: `domain | mode | public base | check | next action`.
-   - `check`: `status` with the age of `last_checked_at` (`unhealthy 2 h ago`), then `last_check.code · last_check.answered_by` when set (`not_deployed · vercel`).
+2. Render one table, failing rows first: `domain | mode | public base | pages address | check | next action`. `pages address` is `pages_base`, or `none`.
+   - `check`: `status` with the age of `last_checked_at` (`unhealthy 2 h ago`), then `last_check.code · last_check.answered_by` when set (`not_deployed · vercel`). A failing `last_check.checks.pages_edge` is named too (`pages_edge swapped_rule`).
 3. **Next action**, first matching rule wins:
 
 | Condition | Next action |
 |---|---|
-| `status = unchecked` | Edge not checked yet. If the client hasn't deployed the setup, hand it over (`hosted:site` step 4); once they have, `hosted:check {domain}`. |
-| `status = unhealthy` | `last_check.message`, then `hosted:check {domain}` for the fix on that host. |
+| `status = unchecked` | Edge not checked yet. If the client hasn't deployed the setup, hand it over (`hosted:site` step 5); once they have, `hosted:check {domain}`. |
+| `status = unhealthy` | `last_check.message`, then `hosted:check {domain}` for the fix on that host. A `swapped_rule` on either edge: the rule named in the message is the one to copy again. |
 | `healthy` and `last_check.code` set | A warning on a passing check (e.g. `subdomain_proxied`): its fix from `hosted:check` → `references/checks.md`. |
 | `healthy`, `last_checked_at` older than 7 days | Nothing re-checks a site on its own yet: run `hosted:check {domain}`. |
 | otherwise | Live; nothing to do. |
