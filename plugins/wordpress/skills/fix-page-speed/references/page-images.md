@@ -160,15 +160,19 @@ a flagged file at or under that width is left to the site item, or to a person.
 
 **A page item must pass the screen check before it is planned.** Where the page was fetched, find the `img` tags
 that hold the item's flagged files and work "which file each screen would load" ("Seeing the page as a visitor")
-twice: for the `srcset` as it is, and with each flagged file the item would cover replaced by a `{w}w` entry. When
-any length at any density would then take a wider original than it takes today, the image gets **no page item**:
-the copy would make the page heavier on those screens, and the item would fail after its upload. WordPress's usual
+twice: for the `srcset` as it is, and with each flagged file the item would cover replaced by a `{w}w` entry. The
+image gets **no page item** when either fault of that check would follow: any length at any density would take a
+wider original than it takes today (the copy would make the page heavier on those screens), or no length at any
+density would take the `{w}w` entry (the copy would reach nobody). Either way the item would fail after its upload.
+Where a site swap already serves the image, the page lists the earlier copy's files, not the originals: find the
+`img` by the file names in that swap's `offers`, and replace the copy's file of the flagged width. WordPress's usual
 `sizes` for a content image (`(max-width: 800px) 100vw, 800px`) lets it be as wide as the screen, so a copy sized
 for a 200 px box loses there: a 360 px phone at 2x wants 720 px, takes the 768 px file today, and would go up to
 the 1024 px one. Say in the chat which images got no page item for this and why, and put the real fix in "needs a
 person" once for the page: "images shown far smaller than their files", instruction "Choose a smaller image size
 for the gallery or image widget in the builder". Where the page was not fetched, plan as before: the check after
-the swap still catches it.
+the swap still catches it. **Count the image's saving again once a page item is dropped,** over the addresses its
+site item covers alone: under 10,240 bytes, the site item is left out too.
 
 **A page item beside a site item is provisional.** When the image also gets a site item, or already has a site
 swap, end the page item's `summary` with exactly "Set only if 10 KB lighter than the site-wide copy." Past 300
