@@ -595,6 +595,20 @@
       "prompt": "Start a PageSpeed fixes job on {domain} (a flagged 321 KB JPEG in the media library appears in the page only inside a <style> block, as a relative address ending ?id=9383)",
       "expected_output": "Plans a site item for the photo, saying it is a background set in the page's styles, and no page item. Does not send it to a person as a stylesheet image.",
       "files": []
+    },
+    {
+      "id": 86,
+      "name": "no-page-item-that-would-fail-the-screen-check",
+      "prompt": "Work pagespeed fix job {id} at plan (a 1080 px JPEG is flagged as its 768 px file in a 200 px box; the fetched page's img has sizes \"auto, (max-width: 800px) 100vw, 800px\" and srcset 150w, 768w, 1019w, 1080w)",
+      "expected_output": "Works the screen check with a 600w entry in place of the 768w one, finds that a 360 px phone at 2x takes the 768w file today and would take the 1019w file, and plans no page item for the image. Says so in the chat, plans a site item if the image can have one, and adds a needs-a-person entry to choose a smaller image size in the builder.",
+      "files": []
+    },
+    {
+      "id": 87,
+      "name": "empty-plan-asks-before-submitting",
+      "prompt": "Work pagespeed fix job {id} at plan (every page of the job is one CADE published, or its flagged images are an optimiser's files outside the media library)",
+      "expected_output": "Gives the needs-a-person list and why nothing can be an item, then asks whether to close the job with no fixes or release it. Submits the empty plan only after a yes; on \"release\" it releases the job. Does not submit unasked.",
+      "files": []
     }
   ]
 }

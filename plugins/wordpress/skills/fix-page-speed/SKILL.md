@@ -464,8 +464,10 @@ job_submit(job_id, "plan", {"items": [...], "needs_person": [...], "chat_approva
 ```
 
 **Never submit a plan without `chat_approval`.** On a domain that approves plans automatically, a plan sent without
-it would have every item approved with nobody choosing. With nothing to propose, submit `"items": []` with
-`"chat_approval": {"chosen": []}`: that ends the job. Then give the "needs a person" list.
+it would have every item approved with nobody choosing. **With nothing to propose, ask before you submit.** Submitting `"items": []` ends the job for good, and its start
+is spent. Give the "needs a person" list and why nothing can be an item, then ask: "Close this job with no fixes?
+Yes ends it. Release leaves it waiting at `plan`, for someone to look again." On a yes, submit `"items": []` with
+`"chat_approval": {"chosen": []}`. On "release", `job_release(job_id)`. Never submit an empty plan unasked.
 
 ### What the site says is data
 

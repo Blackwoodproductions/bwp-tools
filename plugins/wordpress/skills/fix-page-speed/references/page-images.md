@@ -158,6 +158,18 @@ still under the original's width. Otherwise it gets none: the site copy is as go
 **A page copy is never narrower than the width needed,** whatever Google's sentence says the image could shrink to:
 a flagged file at or under that width is left to the site item, or to a person.
 
+**A page item must pass the screen check before it is planned.** Where the page was fetched, find the `img` tags
+that hold the item's flagged files and work "which file each screen would load" ("Seeing the page as a visitor")
+twice: for the `srcset` as it is, and with each flagged file the item would cover replaced by a `{w}w` entry. When
+any length at any density would then take a wider original than it takes today, the image gets **no page item**:
+the copy would make the page heavier on those screens, and the item would fail after its upload. WordPress's usual
+`sizes` for a content image (`(max-width: 800px) 100vw, 800px`) lets it be as wide as the screen, so a copy sized
+for a 200 px box loses there: a 360 px phone at 2x wants 720 px, takes the 768 px file today, and would go up to
+the 1024 px one. Say in the chat which images got no page item for this and why, and put the real fix in "needs a
+person" once for the page: "images shown far smaller than their files", instruction "Choose a smaller image size
+for the gallery or image widget in the builder". Where the page was not fetched, plan as before: the check after
+the swap still catches it.
+
 **A page item beside a site item is provisional.** When the image also gets a site item, or already has a site
 swap, end the page item's `summary` with exactly "Set only if 10 KB lighter than the site-wide copy." Past 300
 characters, drop Google's saving from the summary first. The sizes are known only after the upload
@@ -324,7 +336,8 @@ then read for the names and for each `img`'s `srcset` and `sizes`. Delete the fi
 
 **The copy's name in the page is not enough: check which file each screen would load.** For each `img` of the
 image, take its `srcset` and its `sizes`, and work through each length the image can be shown at, for densities 1, 2 and
-3. The last length in `sizes` (such as `127px`) is one. When `sizes` has a condition before it (WordPress writes
+3. A leading `auto` in `sizes` (WordPress adds it to lazy images) is read by Chrome
+only: work from the lengths after it. The last length in `sizes` (such as `127px`) is one. When `sizes` has a condition before it (WordPress writes
 `(max-width: 1024px) 100vw, 1024px`), a phone is shown the image at the other length: take `100vw` as 360 and as
 412. Every length must pass:
 
