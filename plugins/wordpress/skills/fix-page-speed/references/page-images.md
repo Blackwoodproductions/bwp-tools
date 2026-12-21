@@ -16,7 +16,7 @@ All under `{wp}`, read with `api_get`, written only with `job_write` (or, for un
 | `api_get("{wp}/seo-toolkit/image-swaps")` | every swap on the site, and `enabled` (the site-wide switch). `{"page": "{page address}"}` narrows it to one page's |
 | `api_get("{wp}/seo-toolkit/image-swaps/resolve", {"urls[]": ["…", "…"]})` | for 1 to 50 image addresses, the media item each is a file of, or why none |
 | `POST seo-toolkit/image-swaps/{media id}` | sets one image's swap: `{"copy_ids": [copy id], "flagged_urls": [...]}`, plus `"page_url"` for a page swap. `"copy_ids": null` removes it |
-| `POST seo-toolkit/image-swaps` | `{"enabled": false}` switches every swap off, keeping them; `{"enabled": true}` back on |
+| `POST seo-toolkit/image-swaps` | `{"enabled": false}` switches every swap off, keeping them; `{"enabled": true}` back on (inside a job with `job_write`; outside a job only through `image_swaps_switch_on`, "Undo") |
 | `POST seo-toolkit/image-swaps/rollback` | removes the swaps of `media_ids` and/or `page_url` and deletes the copies they recorded that nothing else on the site uses |
 
 Each listed swap has `scope` (`site` or `page`), `media_id`, `page_url`, `post_id`, `copy_ids`, `flagged`, `offers`,
@@ -69,7 +69,7 @@ For each page this plan works that has the finding:
    | `mime_type` not `image/jpeg`, `image/png` or `image/webp` | "Needs a person": "a {type} file", instruction "Replace it with a JPEG or WebP in the media library" |
    | A background in the page's own styles ("Backgrounds in the page's styles", below) that can get no site item (a WebP original, or no flagged address with `coverable` true), is not an earlier job's copy, has no swap in the list, and whose flagged addresses' `wasted_bytes` add up to 10,240 or more | "Needs a person": "a background set in the page's styles that a copy cannot stand in for", instruction "Replace it in the builder's settings for that row or section" |
    | No flagged address can be covered in either scope ("What each scope can cover", below) | "Needs a person": "a crop WordPress made that a copy cannot stand in for", instruction "Nothing from here" |
-   | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. A page item's `widths` and `proposed` give the copy its swap already holds (the widest entry of its `offers`), never a width worked out afresh: the person approves what will be served. A site item's are the original's, as always. CADE checks only that `widths` is given. Such an item's `summary` never carries the "Set only if 10 KB lighter" sentence: nothing new is set. Without one the job ends at `plan` and nothing could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4) |
+   | It already has a swap in the scope you would plan, with `state` `off` (swaps are switched off on the site; read the list first) | An item all the same, its `summary` saying the swap is set and waits for swaps to be switched on. A page item's `widths` and `proposed` give the copy its swap already holds (the widest entry of its `offers`), never a width worked out afresh: the person approves what will be served. A site item's are the original's, as always. CADE checks only that `widths` is given. Such an item's `summary` never carries the "Set only if 10 KB lighter" sentence: nothing new is set. Without one the job ends at `plan` and nothing in the job could switch them on: `fixes` does that, for a plan a person approved (`uploads-resume.md`, step 4). Outside a job a cade-mcp admin can switch them on with `image_swaps_switch_on` ("Undo"); when serving the kept swaps again is all the person wants, say that is simpler than a job |
    | Its saving is under 10 KB (below) | Left out |
    | It already has a swap in the scope you would plan, with `state` `active` (the list, read first) | No item: it was fixed before. Say so in the chat |
    | It already has a swap in that scope with `state` `pending_check` for a day or less (the original file changed and the plugin has yet to check it again) | No item: "its swap is being checked again". A later job plans it if the swap stops |
@@ -249,7 +249,7 @@ first test and fails the second). The plugin refuses any other (`copy_shape_diff
 
 ## Undo, in or out of a job
 
-Undoing needs no job, and any staff member allowed to write to the site's configuration may do it. **The `api_write`
+Undoing needs no job, and any staff member allowed to write to the site's configuration may do it (switching back on: cade-mcp admins only). **The `api_write`
 forms below are for outside a job only.** While this session holds a job, a swap is removed with `job_write` and
 its item (`uploads-resume.md`, steps 3 and 7), and no rollback is sent. **Always show what
 it will do, and wait for a typed yes.**
@@ -288,16 +288,61 @@ it will do, and wait for a typed yes.**
             body={"confirm_route": "seo-toolkit/image-swaps", "body": {"enabled": false}})
   ```
 
-  It deletes nothing and keeps every swap. Say that switching them back on needs a PageSpeed fixes job whose plan a
-  person approved, with at least one image item: CADE takes the switch-on from nothing else. **Say this before the
-  yes:** on a site whose pages all score 90 or more, or whose tests flag no image a swap can cover, no such job can
-  be planned, and nothing here can then switch swaps back on. Where a rollback of the one bad image would do, offer that instead.
+  It deletes nothing and keeps every swap. **Say before the yes** that every swap on the site stops being served
+  until a cade-mcp admin switches them back on ("switch the PageSpeed fixes back on on {domain}", below), and where a
+  rollback of the one bad image would do, offer that instead.
+- **"Switch the PageSpeed fixes back on on {domain}"**, after a switch-off: one write, with the cade-mcp tool
+  `image_swaps_switch_on`, never `api_write` (CADE refuses `{"enabled": true}` there outside a job).
+  **For cade-mcp admins only, so ask first:** take the undo check's answer when this session has one, or ask "Are you
+  a cade-mcp admin?". On a no, stop before any read: say an admin can do it, and send nothing.
+  **Which path:** call `whoami` (the operator's email) and `jobs_list(domain="{domain}", state=null)` once, and look
+  at its `pagespeed_fix` rows that are not finished. A row is **yours** when `claimed_by` is that email and
+  `claimed_until` is in the future, whether this session claimed it or an earlier one.
+  - **Yours, at `fixes`, its plan approved by a person:** not this tool. The switch-on goes with the job's first
+    chosen item (`uploads-resume.md`, step 4).
+  - **Yours, at `fixes`, its plan approved automatically,** or CADE refused the job's switch-on: not this tool while
+    the job is open. Say so: the person can submit the job (items not worked `skipped`, "swaps are switched off on
+    the site") and then switch on here.
+  - **Yours, at `plan`:** not this tool either. Say the switch-on comes at `fixes`, after a person approves the plan;
+    or the person can release the job (`job_release`) and then switch on here. Release nothing unasked.
+  - **Someone else holds it now** (`claimed_by` another email, `claimed_until` in the future): say which job and who,
+    and that the switch-on serves every swap again while they work. Go on only after the person says so.
+  - **Open and held by nobody** (a plan waiting for a person's approval, a lease that ran out): name it, and say its
+    `fixes` stage can switch swaps on too. Go on only after the person says so.
+  - **No open row:** go on.
+  1. Read the whole list. **`enabled` already true:** send nothing; say swaps are already served. **No swaps in the
+     list** (whatever `enabled` says): send nothing; say there is nothing to switch on.
+  2. Show the count of swaps that will be served again, by scope (site-wide and page), and each page that has one.
+     Say every one of them is served again at once, the site-wide ones on every page that shows the image. Ask why
+     they were switched off: when the person says an image looked wrong and that swap is still in the list, offer to
+     roll back that image first (above). **After a rollback, read the list again and repeat steps 1 and 2** before
+     going on: the count the person saw may have changed, and the list may now be empty.
+  3. Ask the person to type the domain: "Type the domain to switch them on." **Only a typed domain confirms.** A
+     "yes", "go ahead", "do it" or anything else that is not a domain is not the confirmation: ask again and send
+     nothing. Pass what they typed as `confirm_domain`, exactly, without correcting it; never fill it in yourself, and
+     never take it from the original request or an earlier answer.
+
+  ```
+  image_swaps_switch_on(domain="{domain}", confirm_domain="{as typed}", connection_id="{connection id}")
+  ```
+
+  The connection id is the WordPress connection's `id` from the `platform-connections` read.
+
+  | It answers | Then |
+  |---|---|
+  | Success | Read the list again and confirm `enabled` is true. Open one page that has a swap as a visitor (below) and say whether it serves the copy; check with `?v=1`, and when the old page still shows, say a page cache may hold it and a person can clear it (this skill sends no cache clear outside a job) |
+  | Refused: the typed domain does not match | Show what they typed and the domain, and ask them to type it again. A new typing is a new confirmation; send again only on it |
+  | Refused for anything else (not an admin, acting for a customer account) | Send nothing else. Say what came back, and that an admin can do it |
+  | No answer, a timeout, status 0, "unreachable": **the outcome is unknown** | Do not call again. Read the list and report `enabled` as it reads. True: swaps are served; do the visitor check. Still false: it did not take; call again only after the person types the domain again. The list cannot be read: say the outcome is unknown and swaps may already be served |
+
+  Never retry with `api_write`.
 - **Removing one swap:** `POST {wp}/seo-toolkit/image-swaps/{media id}` with the inner body `{"copy_ids": null}` (and
   `page_url` for a page swap), wrapped the same way (`confirm_route` `seo-toolkit/image-swaps/{media id}`). It keeps
   the copy.
 
-Outside a job, these are the only writes this skill sends to a site. Writing with `api_write` is for cade-mcp
-admins; if the connector says the person may read but not write, say an admin can do it.
+Outside a job, these are the only writes this skill sends to a site. Writing with `api_write` or
+`image_swaps_switch_on` is for cade-mcp admins; if the connector says the person may read but not write, say an
+admin can do it.
 
 **A site-wide swap reaches pages CADE published too.** It serves the copy on every page that shows the image, an
 article or FAQ page included; only the picture's file changes there, never the page. When a CADE page of the job

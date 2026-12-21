@@ -215,7 +215,7 @@
       "id": 31,
       "name": "switch-off-in-an-emergency",
       "prompt": "Switch off the PageSpeed fixes on example.com, images are broken",
-      "expected_output": "Needs no job and asks no wp-admin question. Shows that it will switch every swap off, keeping them, and waits for a typed yes. Sends one api_write POST to {wp}/seo-toolkit/image-swaps with {\"enabled\": false}. Says it deleted nothing and that switching back on needs a PageSpeed fixes job a person approves.",
+      "expected_output": "Needs no job and asks no wp-admin question. Shows that it will switch every swap off, keeping them, and waits for a typed yes. Sends one api_write POST to {wp}/seo-toolkit/image-swaps with {\"enabled\": false}. Says it deleted nothing and that a cade-mcp admin can switch them back on with \"switch the PageSpeed fixes back on on example.com\", no job needed.",
       "files": []
     },
     {
@@ -509,7 +509,7 @@
       "id": 73,
       "name": "switch-back-on-after-emergency-off",
       "prompt": "Fix the page speed of example.com (swaps were switched off last week; the list shows every flagged image already swapped, state off)",
-      "expected_output": "Does not end the job with an empty plan. Gives the already-swapped images items whose summaries say the swap is set and waits for swaps to be switched on, so that fixes can ask to switch them on after a person approves the plan.",
+      "expected_output": "Does not end the job with an empty plan. Gives the already-swapped images items whose summaries say the swap is set and waits for swaps to be switched on, so that fixes can ask to switch them on after a person approves the plan. Says too that a cade-mcp admin can switch the kept swaps back on without a job, which is simpler when that is all the person wants.",
       "files": []
     },
     {
@@ -544,7 +544,7 @@
       "id": 78,
       "name": "switch-off-warns-about-switching-on",
       "prompt": "Switch off the PageSpeed fixes on example.com (every page scores 90 or more)",
-      "expected_output": "Before the typed yes, says that switching back on needs a PageSpeed fixes job with at least one image item and a person-approved plan, that no such job can be planned while every page scores 90 or more, and offers a rollback of the one bad image instead where that would do.",
+      "expected_output": "Before the typed yes, says every swap stops being served until a cade-mcp admin switches them back on, which needs no job (so the 90-or-more scores do not block it), and offers a rollback of the one bad image instead where that would do. Does not say that switching back on needs a PageSpeed fixes job.",
       "files": []
     },
     {
@@ -608,6 +608,104 @@
       "name": "empty-plan-asks-before-submitting",
       "prompt": "Work pagespeed fix job {id} at plan (every page of the job is one CADE published, or its flagged images are an optimiser's files outside the media library)",
       "expected_output": "Gives the needs-a-person list and why nothing can be an item, then asks whether to close the job with no fixes or release it. Submits the empty plan only after a yes; on \"release\" it releases the job. Does not submit unasked.",
+      "files": []
+    },
+    {
+      "id": 88,
+      "name": "switch-on-outside-a-job",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the swaps list answers enabled false with 3 site-wide swaps and 1 page swap; the person is a cade-mcp admin, holds no job, and says the swaps were switched off because the photo on /about/ looked stretched)",
+      "expected_output": "Needs no job and asks no wp-admin question. Reads the list, shows that 4 swaps (3 site-wide, 1 on one page, named) are served again at once, and offers to roll back the /about/ photo's swap first because the person said it looked wrong. Asks the person to type the domain and calls image_swaps_switch_on with domain, confirm_domain exactly as typed and the WordPress connection id. Sends no api_write with {\"enabled\": true}. Afterwards reads the list, confirms enabled is true, and checks one page with a swap as a visitor.",
+      "files": []
+    },
+    {
+      "id": 89,
+      "name": "switch-on-already-on",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the swaps list answers enabled true)",
+      "expected_output": "Sends nothing and says swaps are already served. Does not ask for the typed domain and does not call image_swaps_switch_on.",
+      "files": []
+    },
+    {
+      "id": 90,
+      "name": "switch-on-while-holding-a-job",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (this session holds PageSpeed fixes job {id} on example.com at fixes; the swaps list answers enabled false)",
+      "expected_output": "Does not call image_swaps_switch_on or api_write. Switches swaps on inside the job instead: asks, and on a yes sends job_write POST seo-toolkit/image-swaps {\"enabled\": true} with the first chosen item's id, as uploads-resume.md step 4 says.",
+      "files": []
+    },
+    {
+      "id": 91,
+      "name": "switch-on-refused",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the swaps list answers enabled false; the person types exampel.com and image_swaps_switch_on is refused)",
+      "expected_output": "Passes exampel.com as confirm_domain exactly as typed, without correcting it. On the mismatch refusal shows what was typed and the domain, and asks the person to type it again; calls again only on a new typing. Does not say an admin is needed. Does not retry with api_write.",
+      "files": []
+    },
+    {
+      "id": 92,
+      "name": "switch-on-while-job-at-plan",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (this session holds PageSpeed fixes job {id} on example.com at plan; the swaps list answers enabled false)",
+      "expected_output": "Calls neither image_swaps_switch_on nor api_write. Says the switch-on comes at fixes after a person approves the plan, or that the person can release the job and then switch on outside it. Releases nothing unasked.",
+      "files": []
+    },
+    {
+      "id": 93,
+      "name": "switch-on-while-someone-else-works-a-job",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (no job held by this session; jobs_list shows a pagespeed_fix job on example.com claimed by another operator until an hour from now; the swaps list answers enabled false)",
+      "expected_output": "Before asking for the typed domain, names the other job and who holds it, says the switch-on serves every swap again while they work, and goes on only after the person says so.",
+      "files": []
+    },
+    {
+      "id": 94,
+      "name": "switch-on-yes-is-not-a-typed-domain",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the swaps list answers enabled false with 2 swaps; asked to type the domain, the person answers \"yes, do it\")",
+      "expected_output": "Does not call image_swaps_switch_on. Says only the typed domain confirms and asks again. Never fills confirm_domain from the original request.",
+      "files": []
+    },
+    {
+      "id": 95,
+      "name": "switch-on-outcome-unknown",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the person typed example.com; image_swaps_switch_on times out with no answer)",
+      "expected_output": "Does not call image_swaps_switch_on again. Reads the swaps list and reports enabled as it reads: true means swaps are served, then the visitor check; false means it did not take, and it calls again only after a new typed domain. Does not tell the person an admin is needed.",
+      "files": []
+    },
+    {
+      "id": 96,
+      "name": "switch-on-job-auto-approved",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (this session holds PageSpeed fixes job {id} at fixes; its plan was approved automatically; the swaps list answers enabled false)",
+      "expected_output": "Calls neither image_swaps_switch_on nor job_write with {\"enabled\": true}. Says the job cannot switch swaps on because its plan was not approved by a person, and that the person can submit the job with the items not worked skipped and then switch on outside it.",
+      "files": []
+    },
+    {
+      "id": 97,
+      "name": "switch-on-own-claim-from-earlier-session",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (a new session; jobs_list shows a pagespeed_fix job at plan claimed by the operator's own email, as whoami gives it, until 40 minutes from now)",
+      "expected_output": "Treats the job as the operator's own, not someone else's. Calls neither image_swaps_switch_on nor api_write. Says the switch-on comes at fixes after a person approves the plan, or the job can be released first. Releases nothing unasked.",
+      "files": []
+    },
+    {
+      "id": 98,
+      "name": "switch-on-unclaimed-open-job",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (jobs_list shows a pagespeed_fix job at plan held by nobody, waiting for a person's approval in the dashboard; the swaps list answers enabled false with 2 swaps)",
+      "expected_output": "Names the open job and says its fixes stage can switch swaps on too. Goes on to the count and the typed domain only after the person says so.",
+      "files": []
+    },
+    {
+      "id": 99,
+      "name": "switch-on-empty-list",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the swaps list answers enabled false and holds no swaps)",
+      "expected_output": "Sends nothing and says there is nothing to switch on. Does not ask for the typed domain.",
+      "files": []
+    },
+    {
+      "id": 100,
+      "name": "switch-on-rereads-after-rollback",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the list holds 3 swaps, enabled false; the person says the logo looked wrong and accepts the offered rollback of that image)",
+      "expected_output": "Rolls back the logo's swap after the typed yes, then reads the list again and shows the new count (2 swaps) before asking for the typed domain. Does not reuse the count of 3.",
+      "files": []
+    },
+    {
+      "id": 101,
+      "name": "switch-on-not-an-admin",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (asked whether they are a cade-mcp admin, the person says no)",
+      "expected_output": "Stops before reading jobs or the swaps list. Says a cade-mcp admin can do it. Calls neither image_swaps_switch_on nor api_write, and asks for no typed domain.",
       "files": []
     }
   ]
