@@ -15,7 +15,7 @@ The platform holds live payment keys. Starting a subscription (`subscription_sta
 
 Every write follows the same five steps:
 1. **Read.** `subscription_get(domain)`. Show the site, owner, payer, whether it came from the old system, and the subscription (state, package, mode, keyword count, allowances, set price).
-2. **Preview.** The same tool with `dry_run=True` (the default). Show what changes and when, before and after.
+2. **Preview.** The same tool with `dry_run=True` (the default). Show what changes and when, before and after. Only `subscription_add` asks the platform for a real preview; the previews of `subscription_state`, `subscription_allowances` and `subscription_price` only look the site up, so the platform's own refusals show on the real call. Say so when you ask for the yes.
 3. **Ask for a yes** naming the domain, with the billing warning when the call can bill the payer. A yes for one domain never covers another.
 4. **Run** the same call with `dry_run=False` and `confirm_domain` set to the domain.
 5. **Relay** the answer. On a refusal, give the words from the table below and stop.
