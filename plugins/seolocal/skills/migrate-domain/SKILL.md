@@ -27,8 +27,9 @@ The platform holds live payment keys. A real move's `start` step starts the subs
 
 Ask each question with the question tool when the client has one, else as a short numbered list. Put the derived or found value first and mark it as the recommended choice.
 
-1. **Read.** `subscription_get(domain)`. Show the site, owner, payer, whether it came from the old system, the subscription if any (state, package, keyword count, allowances, set price), and the found price with its source.
-   - If the site already has a running subscription and the domain is already on CADE V2, say it has moved and offer `seolocal:subscriptions` to change it. Stop.
+1. **Read.** `subscription_get(domain)`. Show the site, owner, the payer (`defaultPayer`), whether it came from the old system (`imported`), the subscription if any (state, package, keyword count, allowances, set price), and the found price (`foundPrice`) with its source.
+   - When `imported` is false, the site is not from the old system: offer `seolocal:subscriptions` and stop.
+   - When the subscription is already active, the domain may have moved: the preview in step 2 shows each step as done or skipped. When no step is left to run, say it has moved, offer `seolocal:subscriptions` to change it, and stop.
 2. **Preview.** `site_migrate(domain, confirm_domain=domain)` with no choices. Show the platform's terms, what is `missing`, the planned `steps` and the `note`.
    - On a refusal, give the tool's words and stop. For `site_cannot_build_pages` say: "This domain has no WordPress or Hosted connection; the owner moves these case by case."
 3. **Keyword count**, only when `missing` holds `keyword_count`. Ask for the number of keywords the domain should carry, 1 to 300.
@@ -57,7 +58,7 @@ Ask each question with the question tool when the client has one, else as a shor
 
 1. Ask for the reason.
 2. `site_migrate_undo(domain, confirm_domain=domain, reason=…)` as a preview. Show the site and its subscription.
-3. Say what the undo does: CADE takes back its mark and reads the legacy package again; the site link stays, and the platform subscription stays active. Ask for a yes.
+3. Say what the undo does: CADE takes back its mark and reads the legacy package again; the site link stays, and the platform subscription stays active. Say plainly that an active subscription may still bill the payer on the platform while the legacy system bills them too, and that the owner decides what happens to it. Ask for a yes.
 4. On yes, run it with `dry_run=False` and say plainly from the answer:
    - `undone`: CADE went back to the legacy package.
    - `not_reverted`: CADE kept the domain on CADE V2 (staff marked it, or it was added as CADE V2), so nothing was reverted.
