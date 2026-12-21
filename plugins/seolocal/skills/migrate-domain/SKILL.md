@@ -5,7 +5,7 @@ description: Move one imported legacy SEO Local domain onto its CADE V2 custom p
 
 # migrate-domain
 
-Moves one domain at a time from the legacy package to its platform subscription and CADE V2. Only cade-mcp admins who are also platform staff can use this; everyone else is refused. Say that before the first call. When a tool refuses with `actor_not_staff`, a 403, or "may not change platform subscriptions", relay that the person is not allowed, and stop.
+Moves one domain at a time from the legacy package to its platform subscription and CADE V2. Only cade-mcp admins who are also platform staff can use this; everyone else is refused. Say that before the first call. When a tool refuses with `actor_not_staff` or "may not change platform subscriptions", relay that the person is not allowed, and stop. A 403 without `actor_not_staff` is the connector's own missing access, not the person's: relay the tool's words, stop, and ask an admin to check the connector.
 
 Only WordPress and Hosted domains move now. PHP and unconnected domains are refused (`site_cannot_build_pages`); the owner moves those case by case.
 
@@ -30,7 +30,7 @@ Ask each question with the question tool when the client has one, else as a shor
 
 1. **Read.** `subscription_get(domain)`. Show the site, owner, the payer (`defaultPayer`), whether it came from the old system (`imported`), the subscription if any (state, package, keyword count, allowances, set price), and the found price (`foundPrice`) with its source.
    - When `imported` is false, the site is not from the old system: offer `seolocal:subscriptions` and stop.
-   - When the subscription is already active, check the step 2 preview first: if its `subscription`, `start` and `cade_package` steps are all `skipped`, the domain has moved. Say so, offer `seolocal:subscriptions` to change it, and stop before any question or billing warning.
+   - When the subscription is already active, check the step 2 preview first. If its `subscription`, `start` and `cade_package` steps are all `skipped`, only CADE's check and mark may be left: `entitlement_check` and `migration_mark` always read `planned` in a preview, even after a move that stopped there. Say that, skip the questions and the billing warning, and offer one real re-run (`site_migrate(domain, confirm_domain=domain, dry_run=False)`, no choices) after the person's yes; the mark is safe to send twice. Say the domain has moved only when that run answers `done`, then offer `seolocal:subscriptions`.
 2. **Preview.** `site_migrate(domain, confirm_domain=domain)` with no choices. Show the platform's terms, what is `missing`, the planned `steps` and the `note`.
    - On a refusal, give the tool's words and stop. For `site_cannot_build_pages` say: "This domain has no WordPress or Hosted connection; the owner moves these case by case."
 3. **Keyword count**, only when `missing` holds `keyword_count`. Ask for the number of keywords the domain should carry, 1 to 300.
@@ -40,7 +40,7 @@ Ask each question with the question tool when the client has one, else as a shor
 7. **Price**, in US dollars a month; the tool takes whole cents (`price_cents`, $199.00 is 19900).
    - Found: offer the found amount with its source, the Free package ($0), or another amount.
    - Missing (`not_found`, or `found_in_cad`): ask the person to type the monthly amount in US dollars, choose the Free package ($0), or leave this domain for now. Never fill one in, and never convert a CAD amount.
-   - Convert dollars to cents exactly; refuse an amount with more than two decimals or that is not a number. Show the cents being sent.
+   - Convert dollars to cents exactly (split on the decimal point and join the whole dollars and the cents as integers; never multiply a floating-point number); refuse an amount with more than two decimals or that is not a number. Show the cents being sent.
    - Any amount above 0 needs a reason (`price_reason`). Ask for it in the person's words, for example "matches the Stripe invoice of 2026-11".
    - A tool answer of `set_price_required` or `terms_missing` means the same: ask for the price and its reason.
 8. **The plan.** Run `site_migrate` again as a preview with the choices (`keyword_count`, `articles_per_month`, `funnel_pages`, `max_articles`, `price_cents`, `price_reason`; leave out any the person kept as derived). Show:
@@ -54,13 +54,13 @@ Ask each question with the question tool when the client has one, else as a shor
 9. **Run.** On yes, `site_migrate(..., dry_run=False)` with the same values. Relay each step's outcome.
    - `done`: say the domain moved.
    - `stopped`: name the failed step and its code in plain words with the table below, and ask the person what they want to do. A re-run, after a fresh preview and a fresh yes, skips the steps already done and finishes without doubling the subscription or the price.
-   - Stopped after the `subscription` step was done and before `start` was done: say plainly that a pending subscription now exists for {domain}, that it starts by itself on its start day and the payer may be billed from then, and that an undo does not remove it. Offer the re-run, or `subscription_state(domain, confirm_domain=domain, action="withdraw", reason=…)` with the person's reason, each after a preview and the person's yes.
+   - Stopped after the `subscription` step was done and before `start` was done: say plainly that a pending subscription now exists for {domain}, that it starts by itself on its start day and the payer may be billed from then (at the package's list price, not the found price, when the move stopped at `price`), and that an undo does not remove it. Offer the re-run, or `subscription_state(domain, confirm_domain=domain, action="withdraw", reason=…)` with the person's reason, each after a preview and the person's yes.
 10. **After.** Ask the person to check: CADE shows the new numbers for the domain, and the domain reads as moved. Name the next work, which this skill does not do: the site profile, the keyword list, the topical map and the funnel plan.
 
 ## Undo a move
 
 1. Ask for the reason.
-2. `site_migrate_undo(domain, confirm_domain=domain, reason=…)` as a preview. Show the site and its subscription.
+2. `site_migrate_undo(domain, confirm_domain=domain, reason=…)` as a preview. Show the site and its subscription. When the answer carries `checked_by_platform: false`, when you ask for the yes, say the platform has not checked the undo yet and may still refuse it.
 3. Say what the undo does: CADE takes back its mark and reads the legacy package again; the site link stays, and the platform subscription stays active, or pending if the move stopped before `start` (a pending one still starts by itself on its start day; only `withdraw` stops it). Say plainly that an active subscription may still bill the payer on the platform while the legacy system bills them too, and that the owner decides what happens to it. Ask for a yes.
 4. On yes, run it with `dry_run=False` and say plainly from the answer:
    - `undone`: CADE went back to the legacy package.
@@ -71,14 +71,14 @@ Ask each question with the question tool when the client has one, else as a shor
 ## Load the checked prices
 
 1. Ask for the path of the local CSV with the columns `host,amount,currency,source` (amount in dollars, currency `usd` or `cad`).
-2. Read it. Refuse any row whose source holds an email address, and name the row number. Convert each amount to whole cents exactly; refuse, by row number, an amount with more than two decimals or that is not a number.
+2. Read it. Refuse any row whose source holds an email address, and name the row number. Convert each amount to whole cents exactly (split on the decimal point and join the whole dollars and the cents as integers; never multiply a floating-point number); refuse, by row number, an amount with more than two decimals or that is not a number.
 3. Show the row count and the first five rows (host, amount, the cents to be sent, currency, source).
 4. `migration_prices_load(rows=[{host, amount_cents, currency, source}, …], confirm_count={row count})` as a preview, 1 to 500 rows a call; a longer file goes in batches of 500, each with its own preview and yes. Show the outcomes and list every `unknown_host` row.
 5. On a yes, run it with `dry_run=False`. The file never leaves the machine except as those rows.
 
 ## Step and refusal codes
 
-On any refusal or stopped step: show the person the platform's words and the domain as it stands now (read it again with `subscription_get`), and ask what they want to do. Never change an argument and call again by yourself. Any new attempt goes through a fresh preview and a fresh yes.
+On any refusal or stopped step: show the person the tool's words and the domain as it stands now (read it again with `subscription_get`), and ask what they want to do. Never change an argument and call again by yourself. Any new attempt goes through a fresh preview and a fresh yes.
 
 | Code | Say |
 |---|---|
