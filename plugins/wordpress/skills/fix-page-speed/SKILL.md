@@ -1,6 +1,6 @@
 ---
 name: fix-page-speed
-description: Report a CADE domain's PageSpeed results, plan what would fix them, and fix a site's heavy images inside a PageSpeed fixes job, on any theme or page builder. Reads the latest stored PageSpeed run (Google Lighthouse, mobile and desktop) and gives the site's scores, its slowest pages, every finding counted across the site, and for one page a plan sorted into what can be changed from WordPress and what needs a person on the theme, a plugin or the server. Asked to fix, on a domain where the job is switched on, it starts a PageSpeed fixes job, writes its plan, and after a yes in the chat uploads WebP copies of the images Google flagged and has the site's plugin serve them (an image swap: site-wide at the same size, or narrower on one page), showing every write first; everything else goes to a person. Attended sessions only. Outside a job it changes nothing on the site except undoing: it rolls back a page's, an image's or the whole site's swaps, or switches them all off, after a typed yes; it starts a new run only when asked. The report needs the bwp-core plugin for its database reads; the job does not. Reads for every operator; starting a run or a job is for cade-mcp admins. Use for "page speed report for {domain}", "PageSpeed for {domain}", "why is {domain} slow", "Core Web Vitals for {domain}", "which pages on {domain} are slowest", "fix the page speed of {domain}", "start a PageSpeed fixes job on {domain}", "work pagespeed fix job {id}", "start a PageSpeed run for {domain}", "roll back the PageSpeed fixes on {page}", "switch off the PageSpeed fixes on {domain}". Not the Site health audit (that is fix-site-health), not an Assistant audit job (seo-audit), not ad-hoc SQL (cade:cade-db-queries).
+description: Report a CADE domain's PageSpeed results, plan what would fix them, and fix a site's heavy images inside a PageSpeed fixes job, on any theme or page builder. Reads the latest stored PageSpeed run (Google Lighthouse, mobile and desktop) and gives the site's scores, its slowest pages, every finding counted across the site, and for one page a plan sorted into what can be changed from WordPress and what needs a person on the theme, a plugin or the server. Asked to fix, on a domain where the job is switched on, it starts a PageSpeed fixes job, writes its plan, and after a yes in the chat uploads WebP copies of the images Google flagged and has the site's plugin serve them (an image swap: site-wide at the same size, or narrower on one page), showing every write first; everything else goes to a person. Attended sessions only. Outside a job it changes nothing on the site except undoing: it rolls back a page's, an image's or the whole site's swaps, or switches them all off, after a typed yes, and switches them back on after a switch-off once the person types the domain; it starts a new run only when asked. The report needs the bwp-core plugin for its database reads; the job does not. Reads for every operator; starting a run or a job is for cade-mcp admins. Use for "page speed report for {domain}", "PageSpeed for {domain}", "why is {domain} slow", "Core Web Vitals for {domain}", "which pages on {domain} are slowest", "fix the page speed of {domain}", "switch the PageSpeed fixes back on on {domain}", "switch off the PageSpeed fixes on {domain}", "roll back the PageSpeed fixes on {page}", "start a PageSpeed fixes job on {domain}", "work pagespeed fix job {id}", "start a PageSpeed run for {domain}". Not the Site health audit (that is fix-site-health), not an Assistant audit job (seo-audit), not ad-hoc SQL (cade:cade-db-queries).
 ---
 
 # Page speed: report, plan, and fix inside a job
@@ -12,7 +12,7 @@ what needs a person.
 **It changes a site only inside a PageSpeed fixes job**, and there only one thing: images Google flagged, each served
 as a lighter WebP copy by the site's plugin (an image swap), on any theme or page builder. Nothing in a post, page or
 builder document changes. See "Fix inside a job". Asked to fix page speed, go there. **Outside a job it only undoes
-swaps** ("Undo") and, in the undo check, updates a plugin too old for swaps after the person types the domain. Everywhere else this skill makes no change to any site. Do not hand the work to `manage` and
+swaps, or switches them back on after a switch-off** ("Undo"), and, in the undo check, updates a plugin too old for swaps after the person types the domain. Everywhere else this skill makes no change to any site. Do not hand the work to `manage` and
 improvise.
 
 Load `references/queries.md` before the first query and `references/findings.md` before you sort a finding. The job
@@ -37,6 +37,9 @@ has three references of its own, named in "Fix inside a job"; undoing uses `refe
 - **`plugin_status(domain, connection_id)`** and **`plugin_update(domain, confirm_domain, connection_id)`**, from cade-mcp: only in
   the undo check, when the site's plugin predates image swaps. The update is for cade-mcp admins and goes out only
   after the person types the domain; pass what they typed as `confirm_domain`.
+- **`image_swaps_switch_on(domain, confirm_domain, connection_id)`**, from cade-mcp: only to switch swaps back on
+  outside a job, after a switch-off (`references/page-images.md`, "Undo"). For cade-mcp admins, and only after the
+  person types the domain; pass what they typed as `confirm_domain`. Never send `{"enabled": true}` with `api_write`.
 - **`cutover_record(domain)`**, from cade-mcp: read only, and only when a start is refused for a migration.
 - **`pagespeed_page(domain, page_id, strategy)`**, from cade-mcp, admins only: measures one page once, `strategy`
   `"mobile"` or `"desktop"`. It spends a Google call and stores nothing. Only when an admin asks, after a job.
@@ -238,8 +241,9 @@ If CADE refuses, the connector shows a status and a message only:
 | 404 | CADE does not know the domain | Say so |
 | 0 | CADE did not answer, worded as "the outcome is unknown" or "unreachable" | Run Q1 again to see whether a run started. **Do not send it again** without that. Ignore the message's hint about a cutover record; it belongs to another feature |
 
-Outside a job this, undoing ("Undo"), and the plugin update the undo check offers (after the person types the
-domain) are the only things this skill sends.
+Outside a job this, undoing ("Undo"), switching swaps back on (`image_swaps_switch_on`, after the person types the
+domain), and the plugin update the undo check offers (after the person types the domain) are the only things this
+skill sends.
 
 ## Fix inside a job
 
@@ -426,7 +430,7 @@ A claim lasts 60 minutes and no write extends it. Claim again before you submit 
 Before starting or taking up a job: can its fixes be undone from here, without a wp-admin login? Two reads and
 one question.
 
-**The question:** undoing outside a job (a rollback, the switch-off) is an `api_write`, which only cade-mcp admins
+**The question:** undoing outside a job (a rollback, the switch-off, switching back on) is a write that only cade-mcp admins
 may send, while a job's fixes are open to whoever holds its claim. Ask: "Undoing these fixes later needs a cade-mcp
 admin. Are you one, or is one on hand, or do you have a wp-admin login for the site?" A no to all three fails the
 check.
@@ -527,12 +531,12 @@ every copy uploaded by name and how to undo.
 
 ## Undo
 
-Asked to "roll back the PageSpeed fixes on {page}" (or one image, or the whole site), or to "switch off the PageSpeed
-fixes on {domain}": `references/page-images.md`, "Undo". It needs no job and no wp-admin login: clean the domain with
+Asked to "roll back the PageSpeed fixes on {page}" (or one image, or the whole site), to "switch off the PageSpeed
+fixes on {domain}", or to "switch the PageSpeed fixes back on on {domain}": `references/page-images.md`, "Undo". It needs no job and no wp-admin login: clean the domain with
 steps 1 to 3 of "Find the site" and find `{wp}` with its `platform-connections` read (run no query: undo needs
 cade-mcp alone), read the site's swaps, show what will happen, and send one write after a typed
-yes. A rollback removes the swaps and deletes the copies nothing else uses; a switch-off keeps everything and stops
-serving it. Then read the page as a visitor and say what it now shows. Never delete a media item from here: a copy no
+yes (for the switch-on, the typed domain). A rollback removes the swaps and deletes the copies nothing else uses; a
+switch-off keeps everything and stops serving it; the switch-on serves every kept swap again. Then read the page as a visitor and say what it now shows. Never delete a media item from here: a copy no
 swap uses is for a person to delete in wp-admin.
 
 ## Close

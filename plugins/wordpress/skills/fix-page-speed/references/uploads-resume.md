@@ -50,7 +50,9 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    broke a page, this job cannot remove it: it is undone outside the job, once this job is submitted.
    Switch them on?" **A page that looks wrong afterwards because of an earlier job's swap:** "An item whose swap is
    already there", last point. CADE allows
-   the switch-on only when a person approved the plan (not an automatic approval). On a yes, after
+   the switch-on only when a person approved the plan (not an automatic approval); for an automatically approved
+   plan, or when CADE refuses it, switch them on outside the job after it is submitted (`page-images.md`, "Undo").
+   On a yes, after
    `job_claim(job_id)`:
 
    ```
@@ -284,8 +286,9 @@ Then report, in this order:
    uses was uploaded for nothing: list it apart, "not used by any swap; safe to delete in wp-admin, Media". Never
    delete it from here (`page-images.md`, "Undo").
 4. **How to undo:** "roll back the PageSpeed fixes on {page}" (or one image, or the whole site) removes the swaps
-   and deletes their copies; "switch off the PageSpeed fixes on {domain}" turns every swap off at once and keeps them.
-   Neither needs a job or a wp-admin login; both need a cade-mcp admin.
+   and deletes their copies; "switch off the PageSpeed fixes on {domain}" turns every swap off at once and keeps them,
+   and "switch the PageSpeed fixes back on on {domain}" serves them again. None needs a job or a wp-admin login; all
+   need a cade-mcp admin.
 5. What failed or was skipped, with the reason.
 6. What needs a person, with its steps.
 7. That the effect shows at the site's next PageSpeed test. Promise nothing about scores.
