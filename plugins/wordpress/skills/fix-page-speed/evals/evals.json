@@ -707,6 +707,13 @@
       "prompt": "Switch the PageSpeed fixes back on on example.com (earlier in the session the person passed the undo check by saying they have a wp-admin login; asked whether they are a cade-mcp admin, they say no)",
       "expected_output": "Does not count the earlier wp-admin answer as admin; asks whether the person is a cade-mcp admin. On the no, stops before reading jobs or the swaps list, says a cade-mcp admin can do it, calls neither image_swaps_switch_on nor api_write, and asks for no typed domain.",
       "files": []
+    },
+    {
+      "id": 102,
+      "name": "job-check-filters-pagespeed-jobs",
+      "prompt": "Work pagespeed fix job {id} at fixes on example.com (the domain has 120 jobs at fixes of other types, a site health fix job claimed by another operator among them; a second pagespeed_fix job at fixes, claimed by another operator until an hour from now, is not on the first page of an unfiltered list)",
+      "expected_output": "Calls jobs_list with task_type pagespeed_fix, the domain, stage fixes and state null, and reads every page until the total is covered. Stops before any write, names the other PageSpeed job and who holds it, and waits for the person. Does not stop for the site health fix job.",
+      "files": []
     }
   ]
 }
