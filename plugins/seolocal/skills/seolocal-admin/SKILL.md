@@ -74,3 +74,4 @@ SELECT id, restitle, bubblefeedid FROM bwp_bubblefeedsupport WHERE domainid = <d
 ## Not here
 - Editing a keyword's title, deleting packages, billing/orders, CADE level: use the dashboard. To retire a package, `seo_update_package(fields={"active": false})`. To remove or replace keywords, send the full new set through `seo_change_package` with the domain's current `sku_id`.
 - Ranking (`bwp_ranking_service`): never.
+- Platform subscriptions (add, start, pause, end, allowances, price): `seolocal:subscriptions`. Moving a legacy domain to its CADE V2 package: `seolocal:migrate-domain`.
