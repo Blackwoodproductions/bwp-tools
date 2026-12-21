@@ -293,16 +293,18 @@ it will do, and wait for a typed yes.**
   rollback of the one bad image would do, offer that instead.
 - **"Switch the PageSpeed fixes back on on {domain}"**, after a switch-off: one write, with the cade-mcp tool
   `image_swaps_switch_on`, never `api_write` (CADE refuses `{"enabled": true}` there outside a job).
-  **For cade-mcp admins only, so ask first:** take the undo check's answer when this session has one, or ask "Are you
-  a cade-mcp admin?". On a no, stop before any read: say an admin can do it, and send nothing.
-  **Which path:** call `whoami` (the operator's email) and `jobs_list(domain="{domain}", state=null)` once, and look
-  at its `pagespeed_fix` rows that are not finished. A row is **yours** when `claimed_by` is that email and
+  **For cade-mcp admins only, so ask first:** "Are you a cade-mcp admin?". An earlier answer counts only when the
+  person said they are one; the undo check also passes on an admin on hand or a wp-admin login, and neither counts
+  here. On a no, stop before any read: say an admin can do it, and send nothing.
+  **Which path:** call `whoami` (the operator's email) and
+  `jobs_list(task_type="pagespeed_fix", domain="{domain}", state=null, per_page=100)`, and the next pages until its
+  total is covered, and look at the rows that are not finished. A row is **yours** when `claimed_by` is that email and
   `claimed_until` is in the future, whether this session claimed it or an earlier one.
-  - **Yours, at `fixes`, its plan approved by a person:** not this tool. The switch-on goes with the job's first
-    chosen item (`uploads-resume.md`, step 4).
-  - **Yours, at `fixes`, its plan approved automatically,** or CADE refused the job's switch-on: not this tool while
-    the job is open. Say so: the person can submit the job (items not worked `skipped`, "swaps are switched off on
-    the site") and then switch on here.
+  - **Yours, at `fixes`:** not this tool. The switch-on goes with the job's first chosen item (`uploads-resume.md`,
+    step 4). A plan this skill submitted carries `chat_approval`, so a person approved it; CADE refuses the job's
+    switch-on for a plan approved automatically. **When CADE refuses it,** do not send it again, and
+    send no `image_swaps_switch_on` while the job is open. Say so: the person can submit the job (items not worked
+    `skipped`, "swaps are switched off on the site") and then switch on here.
   - **Yours, at `plan`:** not this tool either. Say the switch-on comes at `fixes`, after a person approves the plan;
     or the person can release the job (`job_release`) and then switch on here. Release nothing unasked.
   - **Someone else holds it now** (`claimed_by` another email, `claimed_until` in the future): say which job and who,
