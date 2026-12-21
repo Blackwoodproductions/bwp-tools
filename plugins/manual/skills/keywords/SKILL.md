@@ -61,3 +61,52 @@ The checks refuse:
 - a topic the fit check says the business can't write about.
 
 When you're unsure of a phrase, `keyword_check` runs the avoided-topic, near-duplicate and fit checks on it.
+
+## A find keywords job
+
+A find keywords job (`find_keywords`) proposes keywords for a domain's keyword list in onboarding step 4. `jobs_start` opens one on any domain, and it waits for you at `proposal`, its one stage. Nothing is gathered before you claim it: you research the domain with your tools, then write the proposal.
+
+`context` holds the packet:
+- `asked_for`: how many keywords the job looks for, at most;
+- `list`: the keywords already in the list, each with `keyword` and `page` (the address of the page it names, or null);
+- `named_pages`: the pages a person named that have no keyword yet, each with `url`, `title`, `headings` and `searches`;
+- `services`: the site profile's services, each with `name` and `covered` (a keyword of the list holds the name);
+- `areas`: the areas the business serves, ranked, each with `name` and `source`;
+- `site_searches`: Search Console queries the site appeared for, each with `query` and `impressions`;
+- `competitors`: the hosts of the similar businesses the site profile stores;
+- `instructions`: the rules of a proposal. Read them and follow them; this skill does not repeat them.
+
+The packet holds stored data only. Research before you write, in this order:
+1. Read `competitors`.
+2. Find similar businesses with `keyword_serp`, at most 2 lookups, on the main services at the business's first area. Read the organic results that are similar businesses with `serp_page`.
+3. Find suggestions with `keyword_suggest` on up to 10 services.
+4. When the packet is not enough, read further with `keyword_list`, `search_console_queries` and `site_pages`.
+5. `keyword_check` a phrase you are unsure of, one phrase at a time.
+
+Fill the count in the order `instructions` gives: a keyword for each named page, then each uncovered service a customer would search for, then the services in each area, and buyer-stage questions only while the count has room. Two instructions decide most findings: one keyword per named page, with `page` set on that keyword alone, and every keyword written as a customer would search it, in lower case. Fewer than `asked_for` is fine when the material holds no more good ones.
+
+Write at most `asked_for` keywords, each `{keyword, source, backed_by, page}`:
+- `keyword`: the search, in lower case.
+- `source`: `services`, `site_searches`, `page_searches`, `similar_businesses` or `search_suggestions`.
+- `backed_by`: what backs the source:
+  - `services`: a service's `name`; `site_searches`: a `query`; `page_searches`: a `query` from that named page's `searches` (set `page` to the page's `url`);
+  - `similar_businesses`: the address of the similar business's site you read with `serp_page`, never the domain's own;
+  - `search_suggestions`: the suggestion exactly as `keyword_suggest` gave it.
+- `page`: the named page's `url`, on the one keyword proposed for that page; otherwise leave it out.
+
+Leave `searched_for` and `search_count` out. `searched_for` is CADE's: it sets it from Search Console's count, else `yes` when one of your `search_suggestions` keywords names the phrase, else `unknown`. Leave `chat_approval` and `approval` out too.
+
+The checks refuse:
+- more keywords than `asked_for`;
+- a keyword already in `list`;
+- the same keyword twice;
+- a `backed_by` that does not fit its `source` (a service, query or page the packet does not hold; a `similar_businesses` site that is the domain's own; a `search_suggestions` entry with no suggestion), or a `page_searches` keyword with no `page`;
+- a `page` that is not in `named_pages`, or a second keyword for one page;
+- a named page left without a keyword while another keyword comes first;
+- a business or brand name (the domain's own, a `competitors` host, or a site named by a `similar_businesses` keyword);
+- an avoided topic;
+- a keyword the fit check says the business can't write about;
+- (the last check sets `searched_for` and never refuses).
+
+You do not approve this stage. After you submit and it passes, the person keeps or removes keywords in onboarding step 4; confirming the list, or starting a new find, closes the review. When the proposal holds no keyword, the job ends. `jobs_start` takes no options; it skips with `not_on_platform`, `keyword_list_locked`, `keyword_list_full`, `profile_not_confirmed`, `search_console_not_ready`, `platform_unreachable` or `open_job`, and a skip makes no job.
+

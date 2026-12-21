@@ -38,6 +38,9 @@ Search the taxonomy with `category_search(q)`, 3 to 5 short queries about what t
 - Each entry in `services_offered`, `service_areas` and `licenses_certifications` is one a page supports. Word it the way the site does.
 - `services_not_offered` only when a page says the business doesn't do it.
 - A finding "No page supports '…'" means drop it, or quote the site's own wording.
+- `service_prices` is optional: a list of `{service, low, high, unit, currency, note, source_url}`. Each `service` is one of the `services_offered` in the same submit (case ignored), with at most one price per service. `unit` is `per_job`, `per_hour` or `from`; a `from` price has no `high`, and any other `high` is never below `low`. `currency` is three capitals (`USD`). `note` is optional, 200 characters at most.
+- Give a price only when a page states it, with that page's address. Leave the rest out. `source_url` is the page that states it.
+- CADE answers a finding on `service_prices.value[i]` for a price no stored page shows. A job claimed before this release may leave the field out.
 
 ## brand_voice
 

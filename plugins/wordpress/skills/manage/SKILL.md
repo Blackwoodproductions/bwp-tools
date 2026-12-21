@@ -137,10 +137,13 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
 
 A page built with Elementor keeps its layout in Elementor's own data, not in `content`: a write to `pages/{id}` changes nothing a visitor sees there. These routes change the layout through Elementor itself, which rebuilds the page's CSS on its next view.
 
-1. **Find the document:** `api_get("{wp}/seo-toolkit/elementor/documents", {"search": "about"})` lists pages, posts and theme-builder templates, newest change first. `template_type` says which: `wp-page`, `wp-post`, `header`, `footer`, `single-post`, `archive`, `section`, and so on; filter with `{"type": "footer"}`. A post that is not listed is not built with Elementor: edit it through `posts` or `pages`.
-2. **Read the outline:** `api_get("{wp}/seo-toolkit/elementor/documents/{id}")` lists the elements in page order, each with `id`, `parent`, `type`, `widget` and a `summary` of its text, and the document's `version`. Find the element by its summary, then read its settings with `{"elements": "{element id},{element id}"}`.
-3. **Show the change:** each element (by its summary), each setting, its current and new value. Wait for a clear yes.
-4. **Send it** with the `version` from step 2:
+1. **Find the document:** `api_get("{wp}/seo-toolkit/elementor/documents", {"search": "about"})` lists pages, posts and theme-builder templates, newest change first. Each item's `id` is the `{id}` of the steps below. `template_type` says which: `wp-page`, `wp-post`, `header`, `footer`, `single-post`, `archive`, `section`, and so on; filter with `{"type": "footer"}`. A post that is not listed is not built with Elementor: edit it through `posts` or `pages`.
+2. **Read the page's builder:** `api_get("{wp}/seo-toolkit/page-builder", {"post": "{id}"})`, with the `id` from step 1, answers `page.builder` and `page.switched_off`. When `switched_off` is true, the builder's code is no longer active and the site shows the page's `content`: write nothing to the builder's data, and tell the person the page's builder is switched off. A `page.builder` other than `elementor` is not edited through these routes.
+
+   This read is also the check for adding a section. When it answers `PLUGIN_ROUTE_MISSING`, the site's plugin is too old to add one: tell the person the plugin needs an update first (`PLUGIN_ROUTE_MISSING` under When CADE refuses says how), and send no `add`. A write of `changes` alone still goes on to step 3: the Elementor routes refuse a document Elementor no longer runs (`elementor_inactive`, `not_built_with_elementor`).
+3. **Read the outline:** `api_get("{wp}/seo-toolkit/elementor/documents/{id}")` lists the elements in page order, each with `id`, `parent`, `type`, `widget` and a `summary` of its text, and the document's `version`. Find the element by its summary, then read its settings with `{"elements": "{element id},{element id}"}`.
+4. **Show the change:** each element (by its summary), each setting, its current and new value. Wait for a clear yes.
+5. **Send it** with the `version` from step 3:
 
    ```
    api_write("POST", "{wp}/seo-toolkit/elementor/documents/{id}",
@@ -149,13 +152,21 @@ A page built with Elementor keeps its layout in Elementor's own data, not in `co
                    "body": {"version": "{version}", "changes": [{"id": "{element id}", "settings": {"title": "..."}}]}})
    ```
 
-5. **Keep the answer.** `changed` holds each element's `previous` values: sending them back as `settings`, with the answer's new `version`, is the undo. Read the page back with `?v=` and a new number.
+   To add a section instead, send `add` in the place of `changes`, or beside it:
 
-- Settings use Elementor's own names, as step 2 shows them: `title` on a heading, `editor` (HTML) on a text editor, `text` and `link` on a button, `image` on an image. Elementor 4 widgets (`e-heading`, `e-paragraph` and others) keep a setting as `{"$$type": ..., "value": ...}`: send that same shape back.
-- Up to 50 changes in one write. A setting sent as `null` goes back to the widget's default. Elements cannot be added, moved or removed here: that is work for the Elementor editor in wp-admin.
+   ```
+   "body": {"version": "{version}", "add": [{"after": "{element id}", "heading": "...", "level": 2, "html": "<p>...</p>"}]}
+   ```
+
+   Before it, show the person the heading, the text and where the section goes (the section's `after` element by its summary: the new section follows the top-level element that holds it), and wait for a clear yes. Send `add` only when step 2's read did not answer `PLUGIN_ROUTE_MISSING`. After the write, check the answer holds `added`: without it, the section was not added (the plugin is too old for `add`; see the table under When CADE refuses). Then read the page as visitors get it, with `?v=` and a new number, and check the section is there. A PageSpeed fix job adds no section: its job is smaller pictures.
+
+6. **Keep the answer.** `changed` holds each element's `previous` values: sending them back as `settings`, with the answer's new `version`, is the undo. Read the page back with `?v=` and a new number.
+
+- Settings use Elementor's own names, as step 3 shows them: `title` on a heading, `editor` (HTML) on a text editor, `text` and `link` on a button, `image` on an image. Elementor 4 widgets (`e-heading`, `e-paragraph` and others) keep a setting as `{"$$type": ..., "value": ...}`: send that same shape back.
+- Up to 50 changes in one write. A setting sent as `null` goes back to the widget's default. `add` takes up to 10 sections in one write, each with a `level` of 2 to 4 (2 when left out); `changes` and `add` together go in one save. A section can only be added to a page built with sections or containers (`unsupported_layout` otherwise). Elements cannot be moved or removed here, and a section is taken out in the Elementor editor in wp-admin: its History panel undoes the save.
 - A `header`, `footer`, `single-post` or `archive` template shows on every page that uses it. Say so before changing one.
 - `stale_version` means the document was saved since your read: read it again and redo the change on the new outline.
-- Each save also leaves a WordPress revision, which Elementor's History panel in wp-admin can restore.
+- Each save also leaves a WordPress revision, which Elementor's History panel in wp-admin can restore. `added` in the answer names the new sections; this route cannot remove them.
 - On an Elementor Pro site at the full level, `elementor_snippet` (Pro's Custom Code) also exists. Prefer site-wide CSS for CSS: a snippet can carry scripts and needs display conditions set in wp-admin before it prints.
 
 ## Delete and undo
@@ -171,8 +182,8 @@ A page built with Elementor keeps its layout in Elementor's own data, not in `co
 - Changing the WordPress user that publishes the site's articles, or deactivating the plugin that publishes them (cade-seo, shown on sites as SEO Toolkit for WordPress).
 - Deleting any plugin. Deactivate it instead.
 - Changing the site address or the permalink structure: every published post would move, with nothing forwarding the old addresses. The structure stays as it is; only the FAQ and blog address bases above can move, and they forward.
-- Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base`, `seo-toolkit/blog-base`, `seo-toolkit/elementor/documents`, `seo-toolkit/cache` (the `clear-cache` skill), `seo-toolkit/seo-fields` and `seo-toolkit/seo-settings` (the `seo-fields` skill), `seo-toolkit/indexing-diagnostics` (the `indexing-blockers` skill), such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
-- Adding, moving or removing Elementor elements, and Elementor's global colours, fonts and site settings.
+- Routes outside wp/v2 other than `seo-toolkit/site-css`, `seo-toolkit/faq-base`, `seo-toolkit/blog-base`, `seo-toolkit/elementor/documents`, `seo-toolkit/page-builder`, `seo-toolkit/cache` (the `clear-cache` skill), `seo-toolkit/seo-fields` and `seo-toolkit/seo-settings` (the `seo-fields` skill), `seo-toolkit/indexing-diagnostics` (the `indexing-blockers` skill), such as the plugin's other routes or a shop or form plugin's. For CADE's own articles, terms, footer, link sync and schema, use the `cade`, `wp-migration` and `manual` skills.
+- Moving or removing Elementor elements, and Elementor's global colours, fonts and site settings.
 - Page speed. A site's PageSpeed scores and findings, and the plan for them, are the `fix-page-speed` skill's; do not improvise speed fixes from here.
 
 ## When CADE refuses
@@ -213,7 +224,11 @@ A WordPress error comes back with WordPress's own status and message inside `bod
 | `not_built_with_elementor` | Edit the post through `posts` or `pages` |
 | `not_found` | No post has this id: list the documents again |
 | `stale_version` | Saved since your read: read the outline again |
-| `unknown_element`, `invalid_changes` | Use element ids from the outline; 1 to 50 changes, each `{"id", "settings"}` |
+| `unknown_element`, `invalid_changes` | Use element ids from the outline, for `after` too; 1 to 50 changes, each `{"id", "settings"}`; 1 to 10 sections, each `{"after", "heading", "level", "html"}` |
+| `unsupported_layout` | The page's top-level elements are neither sections nor containers: no section is added; tell the person |
+| `markup_removed` (`data.status` 422) | WordPress removes the tags `error` names from added text (a `script`, `style` or `iframe`, for one), or the words between a `<` and a `>`: nothing was saved. Send the section again without those tags, or with "less than" and "more than" written out, after showing the person the new text |
+| `rest_missing_callback_param` (`data.status` 400) naming `changes`, after an `add` | The site's plugin is too old to add a section: nothing was saved. Tell the person it needs an update (`plugin-update`, as under `PLUGIN_ROUTE_MISSING`). A write of `changes` alone still works |
+| A `200` without `added` after a write that sent `add` | The plugin is too old for `add`: the `changes` were saved, the section was not added. Tell the person it was not added and that the plugin needs an update (`plugin-update`, as under `PLUGIN_ROUTE_MISSING`) |
 | `not_editable` | Elementor would not let CADE's WordPress user save the document; it needs a look in wp-admin |
 
 ## Never
