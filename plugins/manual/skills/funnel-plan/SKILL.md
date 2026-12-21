@@ -117,10 +117,10 @@ A `swap` row gives a `keyword` and a `reason`, and never a page field, a `title`
 - `page`: the address of a crawled page, as the survey lists it. Never a page CADE wrote (`written_for_you`), never a page no keyword ever matches (`can_match` false in `inventory` or `site_pages`: a FAQ, archive, list, staff, product or `?Action=` page; or a page under `/cade-faq/`), and never another row's page: a second keyword for that page is a section of that row.
 - `joins`: the `id` of a `build` or `adjust` row, never the row itself, and never a `swap` row.
 - `title`: the new page's title, at most 255 characters.
-- `address`: a lower-case path of letters, digits and single hyphens with a slash at each end, such as `/boiler-repair/`, that no crawled page and no other row uses.
+- `address`: a lower-case path of letters, digits and single hyphens with a slash at each end, such as `/boiler-repair/`, that no crawled page and no other row uses. A `service_page`'s address is its services page's address followed by one segment: under a services page at `/services/`, write `/services/boiler-repair/`, as the site serves the page there. A `location_page`'s is the same under the areas page the plan builds: under `/areas/`, write `/areas/riverton/`.
 - `page_kind`: a kind `offers` lists. `template`: one of its `templates`; for a service page, `suggested_templates` holds three for the keyword. `layout`: one of its layout `key`s.
 
-**The services page.** Every service page sits under the services page. A plan that builds a `service_page` also has a services page row: one that builds a `services_page`, or one that adjusts the page your survey labelled `service_hub`. A keyword's row may be it; otherwise add a row with no keyword, such as `{"id": "services-page", "decision": "build", ...}`. A plan that builds no service page needs none.
+**The services page.** Every service page sits under the services page. A plan that builds a `service_page` also has a services page row: one that builds a `services_page`, or one that adjusts the page your survey labelled `service_hub`. A keyword's row may be it; otherwise add a row with no keyword, such as `{"id": "services-page", "decision": "build", ...}`. A plan that builds no service page needs none. The services page the plan builds wins over the site's own one, and each service page's `address` sits one segment under the one that wins.
 
 **The areas page.** A location page sits under the areas page, which lists the places served. When the plan builds a location page and the site has no page that lists its areas, add a row with no keyword that builds one (`page_kind` `areas_page`). `offers` holds neither kind when the profile serves no areas.
 
@@ -161,6 +161,7 @@ The checks refuse:
 - more builds than `funnel_pages_left`, or any build when `can_build` is false;
 - a service page built with no services page in the plan;
 - an `address` that is not a lower-case path with a slash at each end, is used twice, or is already a page of the site;
+- a `service_page`'s `address` that is not its services page's address followed by one segment, or a `location_page`'s that is not the built areas page's followed by one segment (the finding gives the address to use);
 - a `page_kind`, `template` or `layout` not on offer for the kind; the finding lists what is;
 - a picture place missing, unknown or given twice, an empty prompt, and a prompt with no `description`;
 - after a send back, a row nobody marked that differs from the plan sent back in a field or in a picture place it kept, and a row of that plan left out.

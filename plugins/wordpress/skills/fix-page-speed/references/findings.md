@@ -7,14 +7,14 @@ what is wrong and how much, **never which files or images**. So an image finding
 Two groups:
 
 - **WordPress**: can be changed from WordPress. Only the first row is changed today, inside a PageSpeed fixes job,
-  and only where the image sits in an Elementor image widget, background or overlay. The rest of this group arrives
+  for images from the site's media library, on any theme or page builder. The rest of this group arrives
   in later versions: say what would change and where, and that a person does it until then.
 - **Person**: needs someone to work on the theme, a plugin or the server. Say where the work is done.
 
 | Finding id | In plain words | Group | Where the work is done |
 |---|---|---|---|
-| `image-delivery-insight` | Images are larger, heavier or in an older format than the page needs | WordPress, with a caveat | A WebP copy uploaded and swapped in. A PageSpeed fixes job does it for a JPEG or PNG in an Elementor image widget, background or overlay. An image in a post's or page's content, in another widget or in a template is a person's in this version; one that sits in the theme always is. Which is which is known only when the job reads the page |
-| `unsized-images` | Images without a width and height, so the page jumps as they load | WordPress, in a later version | The image tag in post or page content, or the Elementor image widget's setting. Theme images are a person's |
+| `image-delivery-insight` | Images are larger, heavier or in an older format than the page needs | WordPress, with a caveat | A WebP copy uploaded and swapped in by the site's plugin, wherever WordPress prints the image. A PageSpeed fixes job does it for a JPEG, PNG or WebP from the media library, on any theme or page builder: site-wide at the same size, or narrower on one page. An image from the theme's or a plugin's own files, from another site, or only in a stylesheet is a person's |
+| `unsized-images` | Images without a width and height, so the page jumps as they load | WordPress, in a later version | The image tag in post or page content, or the page builder's image setting. Theme images are a person's |
 | `lcp-discovery-insight` | The page's main image is found late by the browser, or not marked as important | WordPress, in part, in a later version | An image in content can be marked high priority. A CSS background image cannot be made discoverable from here |
 | `cls-culprits-insight` | Elements that shift the layout as the page loads | WordPress, in part, in a later version | A rule in the site-wide CSS, when the element is known. A shift caused by a script or an ad is a person's |
 | `render-blocking-insight` | Stylesheets and scripts that hold up the first paint | Person | Theme and plugins: defer or inline them, usually with a performance plugin |

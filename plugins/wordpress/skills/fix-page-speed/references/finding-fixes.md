@@ -1,13 +1,13 @@
 # A PageSpeed fixes job's plan: items and what goes to a person
 
-Read this, and `elementor-images.md`, before you write the `plan` stage.
+Read this, and `page-images.md`, before you write the `plan` stage.
 
 ## What the packet gives
 
 - `approved.audit.pages`: the pages the job is about, worst first. Each has an address and, per device, a `score` and
   `findings`, each with `id`, `title`, `savings`, `item_count` (may be null) and `failed_checks`.
 - `approved.audit.pages[]`, exactly: `url`, and `mobile` and `desktop`, each either null (no result: no findings) or
-  holding `findings[]`.
+  holding `findings[]`. `image-delivery-insight` also holds `images`, the files Google flagged (`page-images.md`).
 - `approved.audit.site_findings`: every finding of the last test, each with `id`, `title` and `page_count`, the
   number of pages of the whole test it is on. It is not a list of site-wide findings.
 - `context.system_articles`: the audit's pages that are CADE articles.
@@ -44,83 +44,67 @@ addresses in the packet's order; the second gets no item and no entry.
   When the packet has pages with a result, list their addresses, so the person can name the right one in the new
   job. Plan none of them in this job: CADE refuses an item on a page the job does not name.
 
-A finding says what is wrong and how many, never which images. You find the images by reading the page.
+`image-delivery-insight` names the files it flags (`images`); a test made before CADE kept them has none, and then no
+image item is planned (`page-images.md`).
 
 ## Page by page
 
-**A job this session did not start** (taken up by name at `plan`): ask SKILL.md's wp-admin question first ("Start",
-"A job this session did not start"), and write no plan on anything but a yes.
+**A job this session did not start** (taken up by name at `plan`): make SKILL.md's undo check first ("Start", "A job
+this session did not start"), and write no plan when it fails.
+
+**Before the first page,** read the site's swaps once, `api_get("{wp}/seo-toolkit/image-swaps")`: an image already
+swapped gets no item (`page-images.md`).
 
 Take the pages this plan works, in the packet's order. For each:
 
 1. **Is it CADE's?** A page in `context.system_articles`, a page under the FAQ address (SKILL.md, "Content CADE
    published"), or a post whose `meta.cadeID` is filled: no item. When `image-delivery-insight` is among the
-   page's findings, one "needs a person" entry for its images: `finding_id` `image-delivery-insight`, reason "CADE published this page; it is not changed from here", instruction
-   "Nothing from here: CADE's content is changed in CADE". Its other findings get their entries as "Every other
-   finding" says.
+   page's findings, one "needs a person" entry for its images: `finding_id` `image-delivery-insight`, reason "CADE
+   published this page; it is not changed from here", instruction "Nothing from here: CADE's content is changed in
+   CADE". Its other findings get their entries as "Every other finding" says.
 2. **Does it have `image-delivery-insight`** among its findings, on either device? If not, no item for it.
-3. **Find the document.** The lookup in SKILL.md, "Content CADE published", gives the post id, which is the Elementor
-   document id. An address it does not find is "needs a person": "a plugin's own page".
-4. **Read the outline, then the settings** of every `image` widget and every container, section and column, 20 ids a
-   call.
-5. **Read the media items** those settings name, ten at a time.
-6. **Apply `elementor-images.md`:** "Where an image sits" and "Which images become items", its "What the site
-   serves" check last, on the images every other rule let through.
+3. **Can the page take a `page` swap?** The plugin sets one only on a post or page it finds by the address. Look the
+   page up (SKILL.md, "Content CADE published": `{wp}/posts` then `{wp}/pages` by slug, `page_on_front` for the
+   homepage) and keep its post id for the cache step. When neither lookup finds it (a blog index, an archive, a
+   plugin's page), or the packet's address has a query string, or the page found has another path than the packet's address
+   (a redirect's target): **`site` items only** for its images, no `page` item,
+   and say so in the chat. A narrower copy uploaded for such a page would be refused at the swap and left unused.
+4. **Apply `page-images.md`:** collect and resolve the flagged files, sort each image, and give it its `site` and
+   `page` items, main images first.
 
-**At the first image that would become an item, stop and ask the multisite question** (SKILL.md, "The login check")
-before reading on. That is an image every rule let through, the "What the site serves" fetch included: an image the
-fetch turns away never raises the question. With no such image in the whole job, it is never asked.
+Any theme or page builder works: the job never reads or edits a page's content or builder data.
 
 ## An item
 
-```
-{
-  "id": "p43438-26bc252",
-  "finding_id": "image-delivery-insight",
-  "page_url": "https://example.com/locations/berlin/",
-  "summary": "The main image on the Berlin page is a 307 KB JPEG. A WebP copy is smaller and looks the same. This image is my pick from the page, not Google's: the finding gives a count.",
-  "field": "Elementor page 43438, image 26bc252: image",
-  "current": "media 43495: https://example.com/wp-content/uploads/2026/06/berlin1-1.jpg, JPEG, 307 KB, 750×563",
-  "proposed": "A WebP copy of it, in its place"
-}
-```
+`page-images.md`, "The item", gives its shape. In short: `id`, `finding_id` (`image-delivery-insight`), `page_url`
+(the packet's spelling), `summary` (opening with its scope), `media_id`, `source_url`, `widths`, `scope`, `field`,
+`current` and `proposed`. CADE refuses an image item without `media_id`, `source_url`, `widths` and `scope`.
 
-- **`id`:** at most 32 characters. `p{page id}-{element id}`, with `-bg` or `-ov` added for a background or an
-  overlay.
-- **`page_url`:** the page's address exactly as the packet gives it. CADE refuses any other.
-- **`field`:** `Elementor page {id}, image {element id}: image`, or `… container {element id}: background_image`, or
-  `… container {element id}: background_overlay_image`. Use the element's own `type` for the middle word.
-- **`current`:** begins `media {id}:`. **A later session puts the image back from this**, so the media id is first
-  and the address is whole.
-- **`summary`:** 300 characters at most. Say the image is your pick. For a background or an overlay, add "Text often
-  sits on it: look at the page afterwards." For a PNG, add "PNG: look closely at edges and text."
-- **Every item names a `page_url`.** No write this job may send changes the whole site, so a change to the whole
-  site is never an item: it goes to a person ("What goes to a person" says which two entries have a `null`
-  `page_url`). CADE answers an item without a page with a finding ("Name the page…") to fix before the plan passes.
+- **Every item names a `page_url`,** a site-wide one too (the first page that flags the image). CADE answers an item
+  without a page with a finding ("Name the page…") to fix before the plan passes.
+- **An item's image is one the finding flags on the item's page.** CADE compares `source_url` with the page's
+  `images` and refuses the item ("is not an image this finding flags on this page") when none is a file of that
+  image. A file the test loaded through an earlier job's copy (`from-{media id}-…webp`) counts as that media item's.
+  A refused image the page does load another way goes to a person; never name another page or another image to pass.
+- **The person approves the scope.** Group the plan's items by page, and say plainly which are site-wide.
 
 ## What goes to a person
 
 Each entry is `{finding_id, page_url, reason, instruction}`. `finding_id` is never empty. For a reason that is about
-the whole site (the login, the plugin, a network site), write **one entry for the images**: `finding_id`
+the whole site (the plugin, the WordPress version, a test with no flagged files), write **one entry for the images**: `finding_id`
 `image-delivery-insight`, `page_url` `null`, in place of every per-page image entry below, except the entry of a page CADE
 published (step 1), which stays. Entries for other findings stay. A finding on every page this plan works (below) is the other entry with a null `page_url`.
 
 | What you found | `reason` | `instruction` |
 |---|---|---|
-| An image in the page's content (a page not built with Elementor) | Content images come in a later version | Convert it with an image plugin, or replace it in the editor |
-| An image in a place this version does not change | Name the element and its kind | Replace it in Elementor: open the page, pick the element, choose a WebP copy |
-| An image in a header or footer template | Templates come in a later version | The same, in the template |
-| A file edited in WordPress since it was placed | The page uses an older version of the file | Pick the image again in Elementor |
-| An image whose library file is already WebP or AVIF | The file is already WebP or AVIF | Nothing |
-| A page whose Elementor read came back `truncated` (one entry for the page's images) | The page's Elementor read was cut off, so its images were not looked at | Replace them in Elementor: open the page, pick the element, choose a WebP copy |
-| An image the site already serves as WebP or AVIF | The site already serves this image as WebP (an image optimiser) | Nothing: it is already converted when served |
-| An image whose file could not be fetched as a visitor gets it | Say what came back | Open the file's address in a browser; replace the image by hand if it is broken |
-| An image whose address redirects to another host | The file's address redirects off the site | Pick the image again in Elementor, from the media library |
-| A candidate left unfetched after the plan's 40 fetches | Not checked in this job | Start another job after this one |
-| An image whose alt text is very long (over about 1,000 characters) | Its alt text is too long for the job's upload | Shorten the alt text, or replace the image by hand |
-| A page's images beyond its `item_count` | Not known to be flagged | Nothing, unless the next test still flags the page |
+| A flagged image from another site | An image from another site | Replace it with one from the site's media library |
+| A flagged file of the theme or a plugin | A file of the theme or a plugin, not the media library | Ask the theme's or the plugin's author, or replace it with a media library image |
+| A flagged file that is in the uploads folder but in no media item | Not in the media library | Add it to the media library and use that copy |
+| A flagged image that is not a JPEG, PNG or WebP | A {type} file | Replace it with a JPEG or WebP in the media library |
+| A flagged crop no copy can stand in for | A crop WordPress made that a copy cannot stand in for | Nothing from here |
+| An image found only in a CSS file (any builder's or theme's stylesheet) | An image in a stylesheet | Replace it in the theme's or the builder's settings |
+| A test with no flagged files (one entry for the site's images) | The test was made before CADE kept the flagged files | Start another job once a new test is allowed |
 | Items past 40 | For the next job | Start another job after this one |
-| The login check failed | See SKILL.md | Its instruction |
 
 **Every other finding** on a page goes to a person too. Its `reason` is what the finding is, in plain words (its
 title, with the ending below where one applies); its `instruction` is the "where the work is done" text from
@@ -138,7 +122,9 @@ title, with the ending below where one applies); its `instruction` is the "where
 
 ## Before you submit
 
-- Every item's `page_url` is one of the pages this plan works, in the packet's spelling, and `image-delivery-insight` is among that page's findings.
+- Every item's `page_url` is one of the pages this plan works, in the packet's spelling, and `image-delivery-insight`
+  is among that page's findings.
 - No item is on a page of step 1.
-- No two items name the same page, element and setting.
+- One `site` item per image at most, and one `page` item per image per page.
+- Each item has `media_id`, `source_url`, `widths` and `scope`, and its `summary` opens with its scope.
 - At most 40 items.
