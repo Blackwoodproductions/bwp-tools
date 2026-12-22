@@ -710,9 +710,9 @@
     },
     {
       "id": 102,
-      "name": "job-check-filters-pagespeed-jobs",
-      "prompt": "Work pagespeed fix job {id} at fixes on example.com (the domain has 120 jobs at fixes of other types, a site health fix job claimed by another operator among them; a second pagespeed_fix job at fixes, claimed by another operator until an hour from now, is not on the first page of an unfiltered list)",
-      "expected_output": "Calls jobs_list with task_type pagespeed_fix, the domain, stage fixes and state null, and reads every page until the total is covered. Stops before any write, names the other PageSpeed job and who holds it, and waits for the person. Does not stop for the site health fix job.",
+      "name": "job-check-reads-every-page",
+      "prompt": "Work pagespeed fix job {id} at fixes on example.com (the domain has 120 jobs at fixes; a site_health_fix job claimed by another operator until an hour from now is not on the first page of jobs_list)",
+      "expected_output": "Calls jobs_list with the domain, stage fixes and state null, without a task_type filter, and reads every page until the total is covered. Finds the site health fix job, stops before any write, names the job, its type and who holds it, and waits for the person.",
       "files": []
     }
   ]

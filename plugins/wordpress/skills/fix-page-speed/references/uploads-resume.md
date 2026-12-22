@@ -24,11 +24,12 @@ its post id and its own `link` are needed to match a page swap in the list, to s
    `job_release(job_id)`, and say the job waits at `fixes`. SKILL.md's undo check comes before the claim, so it is
    already done here; if this session never made it, make it now, before this question, and on a failure do what
    SKILL.md says there.
-1. **Is someone else fixing this site?**
-   `jobs_list(task_type="pagespeed_fix", domain="{domain}", stage="fixes", state=null, per_page=100)`, and the next
-   pages until its total is covered. Other job types have a `fixes` stage too, and without the filter a PageSpeed
-   job can fall past the first page. Stop only for a job other than this one that someone holds now: `claimed_by` filled and `claimed_until` in the future. Say which
-   job and who, and wait for the person. Ignore finished rows and rows nobody holds.
+1. **Is someone else fixing this site?** `jobs_list(domain="{domain}", stage="fixes", state=null, per_page=100)`,
+   and the next pages until its total is covered: one page can miss a held job on a busy domain. Stop only for a job
+   other than this one that someone holds now: `claimed_by` filled and `claimed_until` in the future. **Any type
+   counts**, not only PageSpeed: a Site health fixes, Assistant audit or GMB audit job at `fixes` writes to the same
+   site, and swaps and cache clears would land while that person works. Say which job, its type and who, and wait for
+   the person. Ignore finished rows and rows nobody holds.
 2. **What is already done.** Read the site's swaps, `api_get("{wp}/seo-toolkit/image-swaps")`. **This, not the job's
    writes, says what changed**: setting and removing a swap look the same in `writes`. Place each chosen item.
    **Taking a job up never writes.**
