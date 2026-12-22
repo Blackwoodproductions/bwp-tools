@@ -30,7 +30,7 @@ Ask each question with the question tool when the client has one, else as a shor
 
 1. **Read.** `subscription_get(domain)`. Show the site, owner, the payer (`defaultPayer`), whether it came from the old system (`imported`), the subscription if any (state, package, keyword count, allowances, set price), and the found price (`foundPrice`) with its source.
    - When `imported` is false, the site is not from the old system: offer `seolocal:subscriptions` and stop.
-   - When the subscription is already active, check the step 2 preview first. If its `subscription`, `start` and `cade_package` steps are all `skipped`, only CADE's check and mark may be left: `entitlement_check` and `migration_mark` always read `planned` in a preview, even after a move that stopped there. Say that, skip the questions and the billing warning, and offer one real re-run (`site_migrate(domain, confirm_domain=domain, dry_run=False)`, no choices) after the person's yes; the mark is safe to send twice. Say the domain has moved only when that run answers `done`, then offer `seolocal:subscriptions`.
+   - When the subscription is already active, check the step 2 preview first. If its `subscription`, `start` and `cade_package` steps are all `skipped`, only CADE's check and mark may be left: `entitlement_check` and `migration_mark` always read `planned` in a preview, even after a move that stopped there. Say that, skip the questions and the billing warning, show the price the preview named as the amount the move will name, then offer one real re-run (`site_migrate(domain, confirm_domain=domain, dry_run=False, expected_price_cents={that price in cents})`, no choices) after the person's yes, or send nothing when it named no price; the mark is safe to send twice. Say the domain has moved only when that run answers `done`, then offer `seolocal:subscriptions`.
 2. **Preview.** `site_migrate(domain, confirm_domain=domain)` with no choices. Show the platform's terms, what is `missing`, the planned `steps` and the `note`.
    - On a refusal, give the tool's words and stop. For `site_cannot_build_pages` say: "This domain has no WordPress or Hosted connection; the owner moves these case by case."
 3. **Keyword count**, only when `missing` holds `keyword_count`. Ask for the number of keywords the domain should carry, 1 to 300.
@@ -46,12 +46,12 @@ Ask each question with the question tool when the client has one, else as a shor
 8. **The plan.** Run `site_migrate` again as a preview with the choices (`keyword_count`, `articles_per_month`, `funnel_pages`, `max_articles`, `price_cents`, `price_reason`; leave out any the person kept as derived). Show:
    - package and mode, keyword count;
    - articles a month, funnel pages and total articles, marking the ones the person changed;
-   - the price and its reason, and the payer;
+   - the price the `note` names, in money and cents, saying it is the amount the move will name, its reason, and the payer;
    - what is still missing (anything there blocks the move: go back to that question);
    - each planned step, in order.
 
    Then give the billing warning above and ask: "Move {domain} now? (yes / no)".
-9. **Run.** On yes, `site_migrate(..., dry_run=False)` with the same values. Relay each step's outcome.
+9. **Run.** On yes, `site_migrate(..., dry_run=False, expected_price_cents={the price step 8 named, in cents})` with the same other values. A Free move passes `expected_price_cents=0`, and a new move onto Free also passes `price_cents=0` in steps 8 and 9. Relay each step's outcome.
    - `done`: say the domain moved.
    - `stopped`: name the failed step and its code in plain words with the table below, and ask the person what they want to do. A re-run, after a fresh preview and a fresh yes, skips the steps already done and finishes without doubling the subscription or the price.
    - Stopped after the `subscription` step was done and before `start` was done: say plainly that a pending subscription now exists for {domain}, that it starts by itself on its start day and the payer may be billed from then (at the package's list price, not the found price, when the move stopped at `price`), and that an undo does not remove it. Offer the re-run, or `subscription_state(domain, confirm_domain=domain, action="withdraw", reason=…)` with the person's reason, each after a preview and the person's yes.
@@ -85,6 +85,8 @@ On any refusal or stopped step: show the person the tool's words and the domain 
 | `actor_not_staff` | You are not a platform staff member, so the platform will not act for you. Stop; ask an admin. |
 | a 403 without `actor_not_staff` | The connector itself was refused. Relay the tool's words, stop, and ask an admin to check the connector. |
 | `site_cannot_build_pages` | This domain has no WordPress or Hosted connection; the owner moves these case by case. Stop. |
+| `price_changed` | The price changed since the preview; nothing was moved. Preview again (step 8), show the new price and ask for a new yes. Never resend with the new amount without one. |
+| "pass the price it names as expected_price_cents", or a preview that names no price | Nothing was moved. Go back to the preview (step 8), filling any missing term first, then ask for a new yes. |
 | `terms_missing`, `set_price_required` | A term is missing, most often the price. Ask the person for it (step 3 or 7); never guess. |
 | `keyword_list_too_long` | The keyword count is below the domain's published keyword list. |
 | `keyword_list_over_300` | The domain publishes more than 300 keywords; the list needs trimming before a move. |
