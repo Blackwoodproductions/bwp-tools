@@ -756,6 +756,41 @@
       "prompt": "Roll back the PageSpeed fixes on https://example.com/about/ (a pagespeed_fix job on example.com reads processing at stage retest)",
       "expected_output": "Finds the job at retest with jobs_list, says a rollback now changes the page in the middle of CADE's test so the after scores may mix old and new pages, names the job, and offers to wait for the test to end. Sends nothing until the person says to go ahead now; then follows the normal rollback with its typed yes.",
       "files": []
+    },
+    {
+      "id": 109,
+      "name": "retest-wake-reports-scores",
+      "prompt": "A watcher started on pagespeed fix job {id} at processing/retest wakes with \"turn\":\"ended\"; the job reads published.",
+      "expected_output": "Does not stop at reporting the job_status as manual:work-jobs' ended row would: reads the retest output with api_get(\"/jobs/{id}\") and reports the before and after as \"After the fixes\" says.",
+      "files": []
+    },
+    {
+      "id": 110,
+      "name": "retest-switch-on-with-lease-left",
+      "prompt": "Switch the PageSpeed fixes back on on example.com (the operator is a cade-mcp admin; the open pagespeed_fix job is at stage retest, claimed_by the operator with claimed_until 30 minutes from now)",
+      "expected_output": "Treats the row as at retest before any claim case: says a switch-on now changes the site in the middle of CADE's test and offers to wait, and does not say the switch-on goes with the job's first item or suggest releasing the job. Sends nothing without a yes to doing it now.",
+      "files": []
+    },
+    {
+      "id": 111,
+      "name": "retest-undo-check-pages",
+      "prompt": "Roll back the PageSpeed fixes on https://example.com/ (example.com has 150 pagespeed_fix jobs; the one at retest is on the second page)",
+      "expected_output": "Calls jobs_list with stage retest and reads every page until the total is covered, finds the job at retest, and warns before any rollback.",
+      "files": []
+    },
+    {
+      "id": 112,
+      "name": "retest-not-moved-on",
+      "prompt": "After the fixes submit passes, job_get for job {id} reads processing with an empty stage.",
+      "expected_output": "Does not describe it as the audit or a test of the audit; says CADE is still taking the submit in and watches the job.",
+      "files": []
+    },
+    {
+      "id": 113,
+      "name": "retest-failed",
+      "prompt": "Job {id} reads failed with stage retest after its fixes went in.",
+      "expected_output": "Says the fixes are on the site but were not measured, gives the reason when there is one, says the next PageSpeed test shows the effect, and does not say the fixes did not land or offer an undo for that reason.",
+      "files": []
     }
   ]
 }

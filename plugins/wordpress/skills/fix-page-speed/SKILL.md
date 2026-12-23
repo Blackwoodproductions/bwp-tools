@@ -385,9 +385,10 @@ Go by `job_status`:
 |---|---|---|
 | `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)`, after the undo check above when this session has not yet made it for this job |
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the undo check above when this session has not yet made it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
-| `processing` or `queued`, with `stage` `retest` | The fixes are in; CADE is testing the site again to measure them ("Test again"). Nothing is left for you to write | Say so. Watch it, as below; when it ends, report as "After the fixes" says |
+| `processing` or `queued`, with `stage` `retest` | The fixes are in; CADE is testing the site again to measure them ("Test again"). Nothing is left for you to write | Say so. Watch it, as below; when its watcher wakes you with the job ended, report as "After the fixes" says, not as `manual:work-jobs`' wake table does |
 | `processing` or `queued`, whatever else `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 (with pages named this happens on an older CADE only, when none of them was tested either: say that, not that they are clean) | Say so |
+| `skipped`, `failed` or `needs_person`, with `stage` `retest` | The fixes are in; their test did not finish or was skipped | As "After the fixes" says for it: the fixes are on the site but were not measured. Stop |
 | `skipped` or `failed` | The job ended without finishing: a person skipped it, CADE cancelled it, or it failed | Say its `job_status`, its `stage` and the job id, and `skip_reason` and `skipped_by` when `job_get` gives them. Never say there was nothing to fix. Stop; offer no new job |
 | `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". **When the finding says the test has a result for none of the named pages, say this in place of the run-it-again line:** the named pages were not tested, running the audit again rarely helps, and this job has to be skipped (in the dashboard, or by `job_skip` here when the person asks for it) before a new job that names a page of the test, or none, can start. Stop; start no watcher |
 | Anything else | A person or CADE has it (a plan in review, a stage at its round cap), or it ended another way | Say its `job_status` and `stage` and give the job id; watch it or stop, as `manual:work-jobs` says for that state |
@@ -527,7 +528,15 @@ Read the job once with `job_get(job_id)` as soon as the `fixes` submit passes.
   24-hour window. Say so: it takes up to about 70 minutes, longer when it waits for a test already running, and the
   job ends when it does. Offer to watch the job (as above). The test starts the site's 24 hours again: the customer's
   dashboard button is refused until a day after it.
-When it has ended, read the `retest` stage's `output` with `api_get("/jobs/{job_id}")` (`job_get` leaves outputs
+- **Not moved on yet** (still `stage` `fixes`, or `processing` or `queued` with `stage` empty): CADE is still taking
+  the submit in. Never call it the audit or a test of the audit. Watch it (as above): the watcher wakes you once CADE
+  has decided, and the job then reads `retest` or has ended.
+- **Ended `failed`, `skipped` or `needs_person` with `stage` `retest`:** the test did not finish, a person skipped the
+  job, or CADE could not run the test. Say the fixes are on the site but were not measured, give the job's
+  `skip_reason` or the stage's last finding when there is one, and say the next PageSpeed test shows the effect.
+  Never say the fixes did not land, and offer no undo for that reason. Stop.
+
+When it has ended `published`, read the `retest` stage's `output` with `api_get("/jobs/{job_id}")` (`job_get` leaves outputs
 out). When that read comes back `truncated`, give no scores from it: say the before and after are on the job's page
 in the dashboard.
 
