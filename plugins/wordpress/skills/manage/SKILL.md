@@ -68,7 +68,7 @@ Before you show such a change:
 
 The site-wide SEO settings `title_template.*`, `description_template.*` and `noindex.*` (the `seo-fields` skill) change the site's own pages too. With `locked` true, give the same warning before a hand change to one, naming the setting; there is no page to place.
 
-Inside a claimed job the lock may have been set after the plan was approved: before a `job_write` that changes the content of a customer's page, give the same warning and wait for a yes.
+Inside a claimed job the lock may have been set after the plan was approved: before a `job_write` that changes the content of a customer's page, or a `title_template.*`, `description_template.*` or `noindex.*` setting, give the same warning and wait for a yes.
 
 ## Upload a file
 

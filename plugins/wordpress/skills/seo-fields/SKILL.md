@@ -25,7 +25,7 @@ The site's plugin answers `seo-toolkit/seo-fields` (one page) and `seo-toolkit/s
 1. **Find the page id.** The homepage: `api_get("{wp}/settings")`, `page_on_front` when `show_on_front` is `page`. Any other address: its last path segment as `slug` in `api_get("{wp}/pages", {"slug": "...", "_fields": "id,link"})`, then `posts`; keep the item whose `link` is the address.
 2. **Read:** `api_get("{wp}/seo-toolkit/seo-fields/{id}")` answers `plugin`, `version`, `stored` (what the SEO plugin holds) and `effective` (what it prints after its templates). Report from `effective`: that is what visitors and search engines get. An empty stored title next to a long effective one means the template builds it.
 3. **Work out the change.** Only the fields that need it. A good title is about 50 to 60 characters and a description 140 to 160; both plain text, no markup. On an article CADE published, the site plugin also sets a title from the article's keyword, and the SEO plugin's title usually wins: say which one `effective` shows.
-4. **Show it and wait for a yes:** a table of field, now (`effective`, and `stored` when it differs), new. For `noindex`, say plainly that the page leaves search results; never noindex a page the person did not name.
+4. **Show it and wait for a yes:** a table of field, now (`effective`, and `stored` when it differs), new. For `noindex`, say plainly that the page leaves search results; never noindex a page the person did not name. Check the site pages lock as `manage` says (The site's own pages) and put its warning at this table.
 5. **Send it once,** with the `version` you read:
 
    ```
@@ -54,7 +54,7 @@ The site's plugin answers `seo-toolkit/seo-fields` (one page) and `seo-toolkit/s
 `unsupported` names what this SEO plugin has no setting for (Yoast SEO: `sitemap.include.*`, which follows noindex, and `noindex.search`, always on): report it, never write it.
 
 1. **Read** the settings and say which plugin runs. Thin archives (tag, author, date) indexed, a post type wrongly hidden or shown, no sitemap, titles missing the site name: those are the usual findings.
-2. **Show one table and wait for a yes:** setting, now, new, and what it does to the site. For `noindex.{type}`, give the number of pages from `page_counts` that leave search: "noindex.post takes 34 published posts out of search". When `own_organization_schema` is `true` and `organization.name` is set, the front page carries two Organization schemas: tell the person; do not pick one yourself.
+2. **Show one table and wait for a yes:** setting, now, new, and what it does to the site. For `noindex.{type}`, give the number of pages from `page_counts` that leave search: "noindex.post takes 34 published posts out of search". When `own_organization_schema` is `true` and `organization.name` is set, the front page carries two Organization schemas: tell the person; do not pick one yourself. Check the site pages lock as `manage` says (The site's own pages) and put its warning at this table.
 3. **Send it once,** up to 10 settings, with the `version` you read, and `page_counts` for every post type the write noindexes:
 
    ```

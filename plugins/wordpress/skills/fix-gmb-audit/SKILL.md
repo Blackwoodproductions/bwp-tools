@@ -88,7 +88,7 @@ Each item:
 
 `needs_person[]` holds what no item covers: a profile fix that waits on something (verification, a suspension appeal), a site fix no route reaches (a theme file, a page builder widget), a missing service page.
 
-When the packet has `locked_pages`, follow its rule. It covers every page of the site's own, listed there or not: propose no change to one but schema, with `field` reading `schema`, `JSON-LD` or `structured data` and only words for its kind, such as `local_business_schema`. Put what a person should know about these pages in `needs_person`. A `site` item with no `page_url` changes the landing page. Profile items change Google, not the site.
+When the packet has `locked_pages`, follow its rule. It covers every page of the site's own, listed there or not: the one `site` field that changes such a page is `local_business_schema`, so propose no other `site` item for one. A `site` item with no `page_url` changes the landing page. Put what a person should know about these pages in `needs_person`. Profile items change Google, not the site.
 
 ### Approval
 
