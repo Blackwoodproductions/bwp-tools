@@ -63,7 +63,7 @@ Each item:
 
 `needs_person[]` (`page_url`, `reason`, `instruction` step by step) holds what no write here changes: each blocker a person clears, a second SEO plugin or none, Rank Math's unfinished setup wizard, an article CADE published (it changes through its publication). Each unproven verdict adds a line to `search_console_checks[]`, as `indexing-blockers` asks.
 
-When the packet has `locked_pages`, follow its rule: schema may change on those pages, and everything else on them goes to `needs_person`.
+When the packet has `locked_pages`, follow its rule. It covers every page of the site's own, listed there or not: propose no change to one but schema, with `field` reading `schema`, `JSON-LD` or `structured data` and only words for its kind, such as `local_business_schema`. Put what a person should know about these pages in `needs_person`. Every `title_template.*`, `description_template.*` and `noindex.*` change goes to `needs_person` too, as it changes every page. So does, with no `page_url`, a `seo_field` item or a change to a title, description, canonical, robots, social or focus keyword field, content, headings, text, images, links, redirects or slugs. `separator`, `organization.*`, `sitemap.*`, `robots.txt` and `blog_public` are still yours, with no `page_url`.
 
 ### Approval
 

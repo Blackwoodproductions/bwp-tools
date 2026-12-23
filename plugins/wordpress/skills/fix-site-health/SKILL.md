@@ -190,12 +190,12 @@ every page you change first (`context=edit`), so `current` is what it holds now.
   show it), `field` (the `seo-fields` field, or what else the write changes: `content`, `alt_text`, a link), `current`,
   `proposed` (the exact new value). A finding with more pages than its 10 gets items for those 10: the next run lists
   the rest. For a link finding (1.21, 8.03, 8.05) whose fix is a link on another page, `page_url` stays the finding's
-  page and `field` names the page that gets the link (`link on /services/`); the write goes to that page.
+  page and `field` names the page that gets the link (`link on /services/`, that one address and nothing else); the write goes to that page.
 - `needs_person[]` holds what no write fixes: `check_id`, `page_url`, `reason`, and `instruction`, the finding's
   `advice` as steps.
 - Never `warning` or `approval`: CADE writes them.
 
-When the packet has `locked_pages`, follow its rule: schema may change on those pages, and everything else on them goes to `needs_person`.
+When the packet has `locked_pages`, follow its rule. It covers every page of the site's own, listed there or not: propose no change to one but schema, with `field` reading `schema`, `JSON-LD` or `structured data` and only words for its kind, such as `local_business_schema`. Put what a person should know about these pages in `needs_person`. Every `title_template.*`, `description_template.*` and `noindex.*` change goes to `needs_person` too, as it changes every page. So does, with no `page_url`, a `seo_field` item or a change to a title, description, canonical, robots, social or focus keyword field, content, headings, text, images, links, redirects or slugs. `separator`, `organization.*`, `sitemap.*`, `robots.txt` and `blog_public` are still yours, with no `page_url`. Write a link's `field` as `link on /the-page/`, that one address and nothing else: only the page that gets the link is judged, so put it on a page of ours.
 
 **Approval**, as `seo-audit`'s: show the plan as one table (id, finding, page, field, now, new), then `needs_person`,
 and ask how the person approves.
