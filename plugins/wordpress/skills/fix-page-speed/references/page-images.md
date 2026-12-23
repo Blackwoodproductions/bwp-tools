@@ -254,6 +254,12 @@ forms below are for outside a job only.** While this session holds a job, a swap
 its item (`uploads-resume.md`, steps 3 and 7), and no rollback is sent. **Always show what
 it will do, and wait for a typed yes.**
 
+**A PageSpeed fixes job at `retest` on the domain** (`jobs_list(task_type="pagespeed_fix", domain="{domain}",
+stage="retest", state=null, per_page=100)`, and the next pages until its total is covered; a row not finished): CADE is testing the site to measure that
+job's fixes. A rollback, a switch-off or a switch-on now changes pages in the middle of the test, and its after
+scores may mix old and new pages. Say so, name the job, and offer to wait for the test to end; go on only after the
+person's yes to doing it now.
+
 - **"Roll back the PageSpeed fixes on {page}"**, or one image, or the whole site: read the whole list, once, and
   pick the page's swaps by path (the plugin matches a page by its path, whatever the scheme or a trailing slash).
   Show each swap it removes (scope, image, page) and its `copy_ids`, and say that copies nothing else on the site
@@ -299,7 +305,13 @@ it will do, and wait for a typed yes.**
   **Which path:** call `whoami` (the operator's email) and
   `jobs_list(task_type="pagespeed_fix", domain="{domain}", state=null, per_page=100)`, and the next pages until its
   total is covered, and look at the rows that are not finished. A row is **yours** when `claimed_by` is that email and
-  `claimed_until` is in the future, whether this session claimed it or an earlier one.
+  `claimed_until` is in the future, whether this session claimed it or an earlier one. **Check this first, whatever
+  `claimed_by` and `claimed_until` read:**
+  - **At `retest`** (CADE testing the site after the job's fixes): it has no `fixes` stage left to switch on with, and
+    a lease left over from `fixes` does not make it yours or someone else's. Say a switch-on now changes the site in
+    the middle of that test, as "Undo, in or out of a job" says above, and offer to wait for it to end. Go on only
+    after the person's yes to doing it now.
+  - **Any other row**, as follows:
   - **Yours, at `fixes`:** not this tool. The switch-on goes with the job's first chosen item (`uploads-resume.md`,
     step 4). A plan this skill submitted carries `chat_approval`, so a person approved it; CADE refuses the job's
     switch-on for a plan approved automatically. **When CADE refuses it,** do not send it again, and

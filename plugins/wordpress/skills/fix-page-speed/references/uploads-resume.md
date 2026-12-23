@@ -294,7 +294,9 @@ Then report, in this order:
    need a cade-mcp admin.
 5. What failed or was skipped, with the reason.
 6. What needs a person, with its steps.
-7. That the effect shows at the site's next PageSpeed test. Promise nothing about scores.
+7. What happens next: read the job once (`SKILL.md`, "After the fixes"). At `retest`, CADE is testing the site again
+   and the job ends with the before and after scores; otherwise the effect shows at the site's next PageSpeed test.
+   Promise nothing about scores.
 
 `pagespeed_page(domain, page_id, strategy)` measures one page once (`page_id` from
 `api_get("/domains/{domain}/pagespeed-pages")`). Use it only when an admin asks, on one changed page, once per
