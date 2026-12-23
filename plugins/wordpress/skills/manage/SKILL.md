@@ -66,9 +66,9 @@ Before you show such a change:
    Treat every other page as the customer's, one you cannot place included. A header, single or archive template that shows on such pages counts as theirs.
 3. **For a page of the customer's, say so before you ask for the yes.** Write "This site's own pages are left unchanged", name the page and the proposed change, and ask whether to make it anyway. Without a yes, or with nobody there to answer (an unattended run), leave the change unwritten and say so.
 
-The site-wide SEO settings `title_template.*`, `description_template.*` and `noindex.*` (the `seo-fields` skill) change the site's own pages too. With `locked` true, give the same warning before a hand change to one, naming the setting; there is no page to place.
+The site-wide SEO settings `title_template.*`, `description_template.*`, `noindex.*` and `separator` (the `seo-fields` skill) change the site's own pages too. With `locked` true, give the same warning before a hand change to one, naming the setting; there is no page to place.
 
-Inside a claimed job the lock may have been set after the plan was approved: before a `job_write` that changes the content of a customer's page, or a `title_template.*`, `description_template.*` or `noindex.*` setting, give the same warning and wait for a yes.
+Inside a claimed job the lock may have been set after the plan was approved: before a `job_write` that changes the content of a customer's page, or a `title_template.*`, `description_template.*`, `noindex.*` or `separator` setting, give the same warning and wait for a yes.
 
 ## Upload a file
 

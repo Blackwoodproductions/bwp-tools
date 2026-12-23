@@ -60,7 +60,7 @@ Ask each question with the question tool when the client has one, else as a shor
 
     Then ask: "Does the customer's agreement forbid changes to their own pages?" On yes, offer to set the pages lock before that work starts:
     - Read `site_pages_lock(domain)`. When `locked` is already true, say who set it and when, and stop here.
-    - Say what it does: "This site's own pages are left unchanged" so jobs do not edit their text, headings, links, images, title or description, and do not merge or redirect them. The site-wide title, description and noindex settings are not changed either. Schema, the footer, page speed fixes and site-wide CSS carry on, and changes made by hand through the WordPress tools are not stopped.
+    - Say what it does: "This site's own pages are left unchanged" so jobs do not edit their text, headings, links, images, title or description, and do not merge or redirect them. The site-wide title, description, noindex and title separator settings are not changed either. Schema, the footer, page speed fixes and site-wide CSS carry on, and changes made by hand through the WordPress tools are not stopped.
     - Preview with `site_pages_lock(domain, locked=True, confirm_domain=domain)`, show `would_set`, and ask for a yes naming the domain.
     - On yes, send it again with `dry_run=False`. Report `locked`, and when `open_jobs` is above 0 say that many open jobs that may change pages are not stopped.
 
