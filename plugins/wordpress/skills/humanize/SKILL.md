@@ -55,7 +55,7 @@ One table, in page order: the id, what happens (`reworded`, `repaired`, `put bac
 
 Then each paragraph the first review flagged, never summarised: the original sentence, the rewrite's sentence, the problem in plain words, and whether the repair passed or the original goes back.
 
-Write nothing until the person says yes to this table. A yes to one page does not cover the next.
+Check the site pages lock as `manage` says (The site's own pages) and put its warning at the top of this table. Write nothing until the person says yes to this table. A yes to one page does not cover the next.
 
 ## 7. Write once and read back
 

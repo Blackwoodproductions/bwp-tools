@@ -63,6 +63,8 @@ Each item:
 
 `needs_person[]` (`page_url`, `reason`, `instruction` step by step) holds what no write here changes: each blocker a person clears, a second SEO plugin or none, Rank Math's unfinished setup wizard, an article CADE published (it changes through its publication). Each unproven verdict adds a line to `search_console_checks[]`, as `indexing-blockers` asks.
 
+When the packet has `locked_pages`, follow its rule. It covers every page of the site's own, listed there or not: propose no change to one but schema, with `field` reading `schema`, `JSON-LD` or `structured data` and only words for its kind, such as `local_business_schema`. Put what a person should know about these pages in `needs_person`. `title_template.*`, `description_template.*`, `noindex.*` and `separator` change every page, so they go in `needs_person`. With no `page_url` only schema, `robots.txt`, `blog_public`, `organization.*` and `sitemap.*` are taken: every other change with no `page_url`, such as a firewall, a maintenance plugin or a plugin to deactivate, goes in `needs_person`. So does any `seo_field` item with no `page_url`.
+
 ### Approval
 
 Show the plan as one table (id, group, page, field, now, new, held by), then `needs_person` and the Search Console checks. Ask how the person approves it:

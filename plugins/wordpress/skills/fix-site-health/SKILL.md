@@ -190,10 +190,12 @@ every page you change first (`context=edit`), so `current` is what it holds now.
   show it), `field` (the `seo-fields` field, or what else the write changes: `content`, `alt_text`, a link), `current`,
   `proposed` (the exact new value). A finding with more pages than its 10 gets items for those 10: the next run lists
   the rest. For a link finding (1.21, 8.03, 8.05) whose fix is a link on another page, `page_url` stays the finding's
-  page and `field` names the page that gets the link (`link on /services/`); the write goes to that page.
+  page and `field` names the page that gets the link (`link on /services/`, that one address and nothing else); the write goes to that page.
 - `needs_person[]` holds what no write fixes: `check_id`, `page_url`, `reason`, and `instruction`, the finding's
   `advice` as steps.
 - Never `warning` or `approval`: CADE writes them.
+
+When the packet has `locked_pages`, follow its rule. It covers every page of the site's own, listed there or not: propose no change to one but schema, with `field` reading `schema`, `JSON-LD` or `structured data` and only words for its kind, such as `local_business_schema`. Put what a person should know about these pages in `needs_person`. `title_template.*`, `description_template.*`, `noindex.*` and `separator` change every page, so they go in `needs_person`. With no `page_url` only schema, `robots.txt`, `blog_public`, `organization.*` and `sitemap.*` are taken: every other change with no `page_url`, such as a firewall, a maintenance plugin or a plugin to deactivate, goes in `needs_person`. In this job an item takes no `page_url` only for a finding that lists no pages: for a finding that lists pages, a site setting goes in `needs_person`. Write a link's `field` as `link on /the-page/`, that one address and nothing else: only the page that gets the link is judged, so put it on a page of ours.
 
 **Approval**, as `seo-audit`'s: show the plan as one table (id, finding, page, field, now, new), then `needs_person`,
 and ask how the person approves.

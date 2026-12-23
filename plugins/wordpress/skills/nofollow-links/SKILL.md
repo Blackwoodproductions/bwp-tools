@@ -38,7 +38,7 @@ For a link that changes, add `nofollow` to its `rel` and keep the tokens it has:
 
 ## 4. Show one table, then wait for a yes
 
-One row per article: its title and address, off-site links found, links that change, links already nofollow, subdomain links. Under it, for each article, the links that change, by address.
+One row per article: its title and address, off-site links found, links that change, links already nofollow, subdomain links. Under it, for each article, the links that change, by address. Check the site pages lock as `manage` says (The site's own pages) and put its warning at the top of this table.
 
 An article with no link to change is listed as such and not written. One yes covers the writes in this table and nothing else.
 

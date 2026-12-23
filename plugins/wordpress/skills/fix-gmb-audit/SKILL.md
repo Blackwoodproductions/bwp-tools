@@ -88,6 +88,8 @@ Each item:
 
 `needs_person[]` holds what no item covers: a profile fix that waits on something (verification, a suspension appeal), a site fix no route reaches (a theme file, a page builder widget), a missing service page.
 
+When the packet has `locked_pages`, follow its rule. It covers every page of the site's own, listed there or not: the one `site` field that changes such a page is `local_business_schema`, so propose no other `site` item for one. A `site` item with no `page_url` changes the landing page. Put what a person should know about these pages in `needs_person`. Profile items change Google, not the site.
+
 ### Approval
 
 Show the plan in two lists: on the site (id, page, field, now, new), and on the profile, compliance first (id, field, now, new, trade-off). Then `needs_person`. Say which profile items you will write to Google yourself once ticked (`snapshot.connection` is `owner` and the field's `plan_fields` entry has `writable: true`) and that the rest are the person's to-do list, where ticking one only chooses it; nobody can mark those done for them. Ask how the person approves it:

@@ -33,7 +33,7 @@ The routes, fields and filters are in `references/content-and-configuration.md`.
 Writes are for cade-mcp admins; anyone else is refused before anything is sent. Follow these steps for every write, one change at a time.
 
 1. **Read first.** Fetch the item with `context=edit`, so the change starts from what the site holds now.
-2. **Show the change.** Name the site, the method, the route, and each field with its current and new value. For long text, show the changed passage, not the whole page.
+2. **Show the change.** Name the site, the method, the route, and each field with its current and new value. For long text, show the changed passage, not the whole page. For a change to page content, check the pages lock first (The site's own pages, below) and put its warning above the change.
 3. **Wait for a clear yes.** A yes to an earlier change does not cover this one. Asking for a change is not a yes to the exact values you chose.
 4. **Send it:**
 
@@ -48,6 +48,27 @@ Writes are for cade-mcp admins; anyone else is refused before anything is sent. 
 If no answer comes back from a write, the change may or may not have been made: read the item before trying again.
 
 **Inside a claimed Assistant audit job** (`seo-audit`, at its `fixes` stage), the approved plan is the person's yes for a chosen item, so step 3 is skipped: write only that item's `proposed` value, and send step 4 as `job_write(job_id, method, route, confirm_route, item_id, body)` with the same method and route, the item's id and the inner `body` (a DELETE takes no `destructive` and sends no body), never `api_write`. Any operator who holds the claim may send it, admin or not.
+
+## The site's own pages
+
+A domain can be set to leave the site's own pages, the ones we did not write, unchanged, because the customer's agreement forbids changes to them. The setting does not block a write from this skill, so you warn the person before they decide.
+
+It covers a page's text, headings, links, images, title and description, its canonical and noindex, its address, and deleting, merging or redirecting it, whether the change goes through `posts`, `pages`, a revision restore, an Elementor document, or a block or template that shows on the page. Schema, the footer, page speed fixes and site-wide CSS carry on and need no check, and neither does creating a new page or post.
+
+Before you show such a change:
+
+1. **Read the setting:** `site_pages_lock(domain)`, with `locked` left out. It changes nothing and is open to every operator. `locked` false: show the change as usual.
+2. **When `locked` is true, find whose page it is.** Compare addresses without `http` or `https`, `www.`, the last slash and letter case. The page is ours when one of these shows it:
+   - `site_pages(domain)` lists its address with `written_for_you: true`; read the list to its last page;
+   - `api_get("/domains/{domain}/funnel-pages", {"include_retired": true})` has an item with that `platform_url`, which covers a funnel page not crawled yet; while `total` is above the items read, read the next `page`;
+   - `api_get("/domains/{domain}/publications", {"platform": "wordpress", "publication_type": "content", "include": "", "q": "{the post's title}"})` has an item whose `platform_post_id` is the post's id or whose `platform_url` is its address. For a question page send `publication_type` `faq`, for a resources page `feedtext`.
+
+   Treat every other page as the customer's, one you cannot place included. A header, single or archive template that shows on such pages counts as theirs.
+3. **For a page of the customer's, say so before you ask for the yes.** Write "This site's own pages are left unchanged", name the page and the proposed change, and ask whether to make it anyway. Without a yes, or with nobody there to answer (an unattended run), leave the change unwritten and say so.
+
+The site-wide SEO settings `title_template.*`, `description_template.*`, `noindex.*` and `separator` (the `seo-fields` skill) change the site's own pages too. With `locked` true, give the same warning before a hand change to one, naming the setting; there is no page to place.
+
+Inside a claimed job the lock may have been set after the plan was approved: before a `job_write` that changes the content of a customer's page, or a `title_template.*`, `description_template.*`, `noindex.*` or `separator` setting, give the same warning and wait for a yes.
 
 ## Upload a file
 
@@ -142,7 +163,7 @@ A page built with Elementor keeps its layout in Elementor's own data, not in `co
 
    This read is also the check for adding a section. When it answers `PLUGIN_ROUTE_MISSING`, the site's plugin is too old to add one: tell the person the plugin needs an update first (`PLUGIN_ROUTE_MISSING` under When CADE refuses says how), and send no `add`. A write of `changes` alone still goes on to step 3: the Elementor routes refuse a document Elementor no longer runs (`elementor_inactive`, `not_built_with_elementor`).
 3. **Read the outline:** `api_get("{wp}/seo-toolkit/elementor/documents/{id}")` lists the elements in page order, each with `id`, `parent`, `type`, `widget` and a `summary` of its text, and the document's `version`. Find the element by its summary, then read its settings with `{"elements": "{element id},{element id}"}`.
-4. **Show the change:** each element (by its summary), each setting, its current and new value. Wait for a clear yes.
+4. **Show the change:** each element (by its summary), each setting, its current and new value, with the warning under The site's own pages when it applies. Wait for a clear yes.
 5. **Send it** with the `version` from step 3:
 
    ```

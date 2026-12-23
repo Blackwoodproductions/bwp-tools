@@ -98,6 +98,26 @@ When a page or an article could still do the work, choose that decision, not `sw
 
 Keep what the map decided unless the reason says why not. A row that departs from what the map decided says why in words a customer can read: the page, the search results or what Search Console shows. It never names the map or any field. `map_page` with `map_decision` `page` is a site page the map took for the keyword: usually line 3. `section_of` is the keyword whose page this one joins: usually line 4. `map_decision` `page` with no `map_page` is a page the map would write: lines 2, 5 and 6 decide. A page in `found_well_pages` already answers the keyword: adjust it, and CADE leaves it as it is.
 
+### When the site's own pages are locked
+
+A `plan` packet with `site_pages_locked: true` means the site's own pages are left unchanged. The last entry of `context.rules` says how to plan around that: follow it over the decision test above and the services page rule below.
+
+- Give no `adjust` row, even for a `named_page` or a page in `found_well_pages`. Build a page of our own, make the keyword a `section` of a page the plan builds, or leave it to `articles`, and say in the `reason` that the site already has a page for it.
+- Service pages may sit under the site's page labelled `service_hub`, with no row for that page. With no `services_page` in the plan, a service page's `address` is one segment under that page's, or under `page_address` when the packet gives it. Without a page of that label, a plan that builds a `service_page` builds a `services_page` too.
+- Approval writes nothing while the plan holds an `adjust` row and the lock is on, as when the lock was set during the review: the job reads `needs_person`, and the person changes those rows or sends the plan back.
+
+**After a send back while locked.** Some rows change although the note does not name them. After a note that marked rows:
+
+| Row in the plan sent back | Change it? | Leave it out? |
+|---|---|---|
+| Marked | Yes, as the note asks | No, except the `adjust` row with no keyword |
+| `adjust` with a keyword, a person's choice included | Yes, it must: keep its `id` and `keyword` and take another decision | No |
+| `adjust` with no keyword (the services page) | Yes: leave it out, or make it build the `services_page` | Yes |
+| `section` that joined an `adjust` row | Only when the row it joins no longer builds a page: then take another decision for it | No |
+| Any other row | No, except the picture places a new count of service pages adds or drops | No |
+
+A note that marks no row lets any row change or be left out.
+
 ### What each row gives
 
 Each row is `{id, keyword, decision, reason}` plus the fields of its decision:
@@ -164,7 +184,7 @@ The checks refuse:
 - a `service_page`'s `address` that is not its services page's address followed by one segment, or a `location_page`'s that is not the built areas page's followed by one segment (the finding gives the address to use);
 - a `page_kind`, `template` or `layout` not on offer for the kind; the finding lists what is;
 - a picture place missing, unknown or given twice, an empty prompt, and a prompt with no `description`;
-- after a send back, a row nobody marked that differs from the plan sent back in a field or in a picture place it kept, and a row of that plan left out.
+- after a send back, a row nobody marked that differs from the plan sent back in a field or in a picture place it kept, and a row of that plan left out (while the site's own pages are locked, the rows the table under When the site's own pages are locked lets change are excepted).
 
 Each finding names one field, such as `rows[3].layout`, and says how to fix it. Fix every finding and send the whole output again, as `manual:work-jobs` says.
 
@@ -179,7 +199,7 @@ What a person can do there:
 
 When the plan is approved:
 - **Written.** CADE writes the plan once: a funnel page for each `build` row, an adjusted page for each `adjust` row (live at once when the page is already found well; a `swap` row writes no page), and the pictures of each new page, the services page's first, then the areas page's, then in plan order. The job reads `published`. Read the plan with `api_get("/domains/{domain}/funnel-plan")`.
-- **Not written.** CADE writes nothing when, since the review, the domain got a funnel plan (`plan_exists`) or lost its topical map (`map_gone`), a page the plan adjusts left the crawl (`picked_page_gone`, naming the addresses), or the package lost room (`package_full`). The job reads `needs_person` with one finding whose `check` is `cade`. A person skips the job for the first two, and sends the plan back with a note for the other two.
+- **Not written.** CADE writes nothing when, since the review, the domain got a funnel plan (`plan_exists`) or lost its topical map (`map_gone`), a page the plan adjusts left the crawl (`picked_page_gone`, naming the addresses), the plan adjusts a page while the site's own pages are locked (`pages_locked`), the site's services page its service pages sit under left the crawl (`services_page_gone`), or the package lost room (`package_full`). The job reads `needs_person` with one finding whose `check` is `cade`. A person skips the job for the first two, and sends the plan back with a note for the others, or for `pages_locked` changes the rows.
 
 ## After a send back
 
@@ -187,8 +207,8 @@ A send back reopens `plan` for you, with `survey` kept: a watcher wakes you with
 
 - `output` is the plan as it was sent back, a person's changes in it. Each marked row carries the person's words in `send_back`; the note names the same rows, one line each.
 - The packet keeps the survey in short (`approved.survey`), but leaves out each keyword's `found_well_pages` and `suggested_templates`, so that your plan fits beside it. Where a marked row needs them, read the searches again with `search_console_queries` (searches with impressions and clicks), a page's text with `site_page`, and pick a template from `offers`.
-- Change only the marked rows, as each line of the note asks: "build a new page" means `decision` `build` with every build field, pictures included, and a new reason.
-- On every other row, keep every field and every picture as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word. Copy them; never reword a reason or tidy a prompt. When a marked row changes the plan's count of service pages, a services page's tiles change with it: write prompts only for the picture places the new count adds, and drop the places it removes; the check names them. Keep every row: one left out is refused. A row a person changed (it has a `changed_reason`, or `template_chosen_by` or `layout_chosen_by` `person`) stays as they left it.
+- Change only the marked rows, as each line of the note asks: "build a new page" means `decision` `build` with every build field, pictures included, and a new reason. While the site's own pages are locked, also change the rows the table under When the site's own pages are locked names, marked or not.
+- On every other row, the locked `adjust` rows and their sections excepted as that table says, keep every field and every picture as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word. Copy them; never reword a reason or tidy a prompt. When a marked row changes the plan's count of service pages, a services page's tiles change with it: write prompts only for the picture places the new count adds, and drop the places it removes; the check names them. Keep every row: one left out is refused. A row a person changed (it has a `changed_reason`, or `template_chosen_by` or `layout_chosen_by` `person`) stays as they left it, except an `adjust` row, or a section that joined one, while the site's own pages are locked (the table above).
 - You may add a row the change needs, such as a services page row when a marked row becomes a service page to build.
 - A note that marks no row lets any row change: do what it says.
 
@@ -197,7 +217,7 @@ The rows you revised read "revised", and the plan goes back to the person for re
 ## Never
 
 - Approve a plan, or tell the operator it is in force before a person approves it.
-- Change a row the note does not name after a send back, or leave one out.
+- Change a row the note does not name after a send back, or leave one out, except as When the site's own pages are locked says.
 - Read `keyword_serp` for a keyword the map already placed on a page of the site or as a section.
 - Adjust a page CADE wrote or a page no keyword ever matches, or give one page to two rows.
 - Ask a picture prompt for words, a logo, a brand or a real person.
