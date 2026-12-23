@@ -141,6 +141,12 @@ Work in this order: owed links, then the pages the findings moved to `optimise`,
 
 Read `map_recommendations(domain)` first. An open recommendation of the same kind on the same pages is updated by your item, not repeated, so propose one only when it adds evidence.
 
+### When the site's own pages are locked
+
+A `changes` packet with `site_pages_locked: true` means the site's own pages are left unchanged. Follow the lock's rule in `context.rules`: a `recommend` item names no page of the site's own (`written_for_you` false in `map_results` or `site_pages`) as its `page`, nor, for `merge_pages`, as its `other_page`. An `add_link` changes only its `page`, so its `other_page` may be one. Propose nothing for such a page; tell the operator what a person should know about it.
+
+`map_recommendations` then leaves out the open recommendations on those pages and counts them in `hidden`.
+
 ### A revision
 
 `{kind: "revise_map", reason}` starts a revision of the map once the review is recorded (`manual:topical-map` "Revising the map"). Propose one when the map itself is wrong, not a page:

@@ -98,6 +98,15 @@ When a page or an article could still do the work, choose that decision, not `sw
 
 Keep what the map decided unless the reason says why not. A row that departs from what the map decided says why in words a customer can read: the page, the search results or what Search Console shows. It never names the map or any field. `map_page` with `map_decision` `page` is a site page the map took for the keyword: usually line 3. `section_of` is the keyword whose page this one joins: usually line 4. `map_decision` `page` with no `map_page` is a page the map would write: lines 2, 5 and 6 decide. A page in `found_well_pages` already answers the keyword: adjust it, and CADE leaves it as it is.
 
+### When the site's own pages are locked
+
+A `plan` packet with `site_pages_locked: true` means the site's own pages are left unchanged. The last entry of `context.rules` says how to plan around that: follow it over the decision test above and the services page rule below.
+
+- Give no `adjust` row, even for a `named_page` or a page in `found_well_pages`. Build a page of our own, make the keyword a `section` of a page the plan builds, or leave it to `articles`, and say in the `reason` that the site already has a page for it.
+- Service pages may sit under the site's page labelled `service_hub`, with no row for that page. Each service page's `address` sits one segment under it.
+- After a send back, an `adjust` row in `output` is refused too. When another finding says that row was not sent back and must stay as it was, stop and tell the operator: a person has to mark the row or change it.
+- Approval is refused while the plan holds an `adjust` row and the lock is on, as when the lock was set during the review: the person changes those rows or sends the plan back.
+
 ### What each row gives
 
 Each row is `{id, keyword, decision, reason}` plus the fields of its decision:
