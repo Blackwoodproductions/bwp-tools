@@ -43,7 +43,7 @@ Never guess a price: ask the person. Ask the person for every reason (withdraw, 
 
 **Pause, resume or end** a running one: `subscription_state(..., action="pause" | "resume" | "end")`. Pause and end need the person's reason. Give the billing warning before a real resume. The preview only looks the site up and shows the call it would send; the platform can still refuse the real call.
 
-**Change the allowances.** `subscription_allowances(domain, confirm_domain=domain, articles_per_month=…, funnel_pages=…, max_articles=…, reason=…)`. It sets all three at once, so read the current values first and send the ones that stay too; `null` means the package's own. Show before and after.
+**Change the allowances.** `subscription_allowances(domain, confirm_domain=domain, articles_per_month=…, funnel_pages=…, max_articles=…, reason=…)`. It sets all three at once, so read the current values first and send the ones that stay too; `null` means the package's own; on Free that is 3 total articles, not "no limit" (send 10000 for that). Show before and after.
 
 **Set or remove the price.**
 - Set: ask the monthly amount in US dollars and the reason, then `subscription_price(domain, confirm_domain=domain, amount_cents=…, reason=…)` in whole cents, showing the cents. Give the price warning. Add `ends_on` (YYYY-MM-DD) only when the person gives an end day.
@@ -59,7 +59,6 @@ On any refusal: show the person the tool's words and the subscription as it stan
 | a 403 without `actor_not_staff` | The connector itself was refused. Relay the tool's words, stop, and ask an admin to check the connector. |
 | `terms_missing` | Some terms are missing. Ask the person for each one; never guess a price or a count. |
 | `set_price_required` | This subscription needs a set monthly price. Ask the person for the price and its reason. |
-| `free_package_has_no_allowances` | The Free package takes no allowances. |
 | `free_package_has_no_price` | The Free package has no price to set. |
 | `site_cannot_build_pages` | This domain has no WordPress or Hosted connection; the owner moves these case by case. Stop. |
 | `cade_link_differs` | The platform site is linked to a different CADE domain. |

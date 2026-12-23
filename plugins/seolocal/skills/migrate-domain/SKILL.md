@@ -37,6 +37,7 @@ Ask each question with the question tool when the client has one, else as a shor
 4. **Articles a month.** Offer the derived value ("worked out from {n} keywords", 1 article per 25 keywords, at least 1), the base package's value, or another number from 1 to 100.
 5. **Funnel pages.** Offer the derived value (1 funnel page per 6 keywords, at least 1), the base package's value, or another number from 1 to 200.
 6. **Total articles.** Offer no limit (the default for every paid package) or a number from 1 to 10,000.
+   - On the Free package nothing is derived from the keyword count: a value left out is Free's own (1 article a month, 1 funnel page, 3 articles in total). Free takes other numbers and stays at $0. It has no "no limit": send 10000 for the total, and say so.
 7. **Price**, in US dollars a month; the tool takes whole cents (`price_cents`, $199.00 is 19900).
    - Found: offer the found amount with its source, the Free package ($0), or another amount.
    - Missing (`not_found`, or `found_in_cad`): ask the person to type the monthly amount in US dollars, choose the Free package ($0), or leave this domain for now. Never fill one in, and never convert a CAD amount.
@@ -90,7 +91,6 @@ On any refusal or stopped step: show the person the tool's words and the domain 
 | `terms_missing`, `set_price_required` | A term is missing, most often the price. Ask the person for it (step 3 or 7); never guess. |
 | `keyword_list_too_long` | The keyword count is below the domain's published keyword list. |
 | `keyword_list_over_300` | The domain publishes more than 300 keywords; the list needs trimming before a move. |
-| `free_package_has_no_allowances` | The Free package takes no allowances. |
 | `subscription_not_free` | A price of $0 fits a Free subscription only; this one is paid. |
 | `subscription_paused`, `subscription_stopping` | The subscription is paused, pausing or ending. |
 | `cade_link_differs` | The platform site is linked to a different CADE domain. |
