@@ -217,7 +217,7 @@ When the person asks for a run and one can start:
 
 1. **Ask this, naming the domain:** "Start a PageSpeed run for {domain}? It takes up to about 70 minutes for 100
    pages. It uses the site's one run for today: for 24 hours from now, the customer's dashboard button for this site
-   will be refused."
+   will be refused." (A PageSpeed fixes job's test after its fixes also starts the 24 hours again.)
 2. **Wait for a yes to that question.** A yes to anything else does not count.
 3. **Run Q1 again.** Someone else, the customer or a crawl may have started one since.
 4. **Send it:**
@@ -338,7 +338,7 @@ page, and a full plan can take a few hours."
 |---|---|
 | `run_in_progress` true | A test of this site is running now; the job waits for it. |
 | `can_start_now` false | It uses the run already made in the last 24 hours. |
-| `can_start_now` true | It runs a new PageSpeed test first (up to about 70 minutes for 100 pages), and for 24 hours the customer's dashboard button for this site will be refused. |
+| `can_start_now` true | It runs a new PageSpeed test first (up to about 70 minutes for 100 pages), and for 24 hours the customer's dashboard button for this site will be refused. When its fixes change the site, CADE may test the site once more at the end, which starts the 24 hours again. |
 
 On a yes to that question:
 
@@ -385,7 +385,8 @@ Go by `job_status`:
 |---|---|---|
 | `open` or `fixing`, with `stage` `plan` or `fixes` | The job waits for you | No watcher. `job_claim(job_id)`, after the undo check above when this session has not yet made it for this job |
 | `working` | A seat holds the claim, perhaps yours from another session | When this session made the claim: `job_claim(job_id)`, after the undo check above when this session has not yet made it for this job, which extends it. Otherwise ask first: "Job {id} is claimed now. Is another session of yours working it? Two sessions must not work one job." Only on an answer that none is: the same claim. On `claimed`, say so and stop |
-| `processing` or `queued`, whatever `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
+| `processing` or `queued`, with `stage` `retest` | The fixes are in; CADE is testing the site again to measure them ("Test again"). Nothing is left for you to write | Say so. Watch it, as below; when it ends, report as "After the fixes" says |
+| `processing` or `queued`, whatever else `stage` reads (it may be empty) | CADE is running `audit`, or waiting for a test already running. A claim now is refused | Watch it, as below |
 | `published` | The job ended. One that ended with no plan had nothing to fix: no page scored under 90 (with pages named this happens on an older CADE only, when none of them was tested either: say that, not that they are clean) | Say so |
 | `skipped` or `failed` | The job ended without finishing: a person skipped it, CADE cancelled it, or it failed | Say its `job_status`, its `stage` and the job id, and `skip_reason` and `skipped_by` when `job_get` gives them. Never say there was nothing to fix. Stop; offer no new job |
 | `needs_person`, with `stage` `audit` | `audit` failed | Say it failed, with what the stage's last finding says and the job's `auto_cancel_at` (CADE cancels the job then unless a person acts); a person runs it again in the dashboard, and comes back with "work pagespeed fix job {id}". **When the finding says the test has a result for none of the named pages, say this in place of the run-it-again line:** the named pages were not tested, running the audit again rarely helps, and this job has to be skipped (in the dashboard, or by `job_skip` here when the person asks for it) before a new job that names a page of the test, or none, can start. Stop; start no watcher |
@@ -518,6 +519,31 @@ rest; read the swaps back and look at every page the job names as a visitor, the
 a desktop. An item is `done` only when the public page shows the copy, and CADE takes `done` only with a write of this job for the item: an item whose swap an earlier job set is `skipped`, with nothing sent (`uploads-resume.md`, "An item whose swap is already there"). Submit one outcome per chosen item, and report
 every copy uploaded by name and how to undo.
 
+### After the fixes: CADE tests the site again
+
+Read the job once with `job_get(job_id)` as soon as the `fixes` submit passes.
+
+- **At `retest`** (`processing` or `queued`): the fixes changed the site and CADE is testing it again, past the
+  24-hour window. Say so: it takes up to about 70 minutes, longer when it waits for a test already running, and the
+  job ends when it does. Offer to watch the job (as above). The test starts the site's 24 hours again: the customer's
+  dashboard button is refused until a day after it.
+When it has ended, read the `retest` stage's `output` with `api_get("/jobs/{job_id}")` (`job_get` leaves outputs
+out). When that read comes back `truncated`, give no scores from it: say the before and after are on the job's page
+in the dashboard.
+
+- **Ended (`published`) with `retest` skipped** (its output reads `"skipped": true`): nothing written changed the
+  site, or CADE does not run the test here. Say the effect shows at the site's next PageSpeed test.
+- **Ended with `retest` tested** (`"tested": true`): report the site's median score on mobile and desktop, before and
+  after (`median_before`, `median_after`), then each page in `pages` as a link with its before and after scores. Name
+  each page in `unchanged`: its scores did not move, and a cache may still hold the old page (offer to clear it,
+  `wordpress:clear-cache`). Report the numbers as they are. Promise nothing about a next test.
+- **Ended with `retest` not tested** (`"tested": false`): say the fixes are on the site but were not measured, and give
+  `reason` as it reads. The next PageSpeed test shows the effect.
+
+**While the job is at `retest`, change nothing on the site.** An undo, a switch-off or a switch-on now changes pages
+in the middle of their test, so the after scores may mix old and new pages. Say so, and offer to wait for the test to
+end; go ahead only after the person's yes to doing it anyway.
+
 ### Never, inside a job
 
 - A write to anything but an upload of a chosen item's file, its image swap (set, or removed when the page looks
@@ -543,4 +569,5 @@ swap uses is for a person to delete in wp-admin.
 
 Say what the run showed, what a person must do and where, and what a PageSpeed fixes job can change. Asked whether
 the site is faster or fixed now: outside a job, no, nothing was changed; after a job, the images named in its report
-are served as lighter copies, and the effect shows at the next PageSpeed test.
+are served as lighter copies, and the effect shows in the job's own test after its fixes ("After the fixes") or, when
+that test was skipped or did not finish, at the next PageSpeed test.

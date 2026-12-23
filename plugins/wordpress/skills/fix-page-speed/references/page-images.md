@@ -254,6 +254,12 @@ forms below are for outside a job only.** While this session holds a job, a swap
 its item (`uploads-resume.md`, steps 3 and 7), and no rollback is sent. **Always show what
 it will do, and wait for a typed yes.**
 
+**A PageSpeed fixes job at `retest` on the domain** (`jobs_list(task_type="pagespeed_fix", domain="{domain}",
+state=null, per_page=100)`, a row not finished with `stage` `retest`): CADE is testing the site to measure that
+job's fixes. A rollback, a switch-off or a switch-on now changes pages in the middle of the test, and its after
+scores may mix old and new pages. Say so, name the job, and offer to wait for the test to end; go on only after the
+person's yes to doing it now.
+
 - **"Roll back the PageSpeed fixes on {page}"**, or one image, or the whole site: read the whole list, once, and
   pick the page's swaps by path (the plugin matches a page by its path, whatever the scheme or a trailing slash).
   Show each swap it removes (scope, image, page) and its `copy_ids`, and say that copies nothing else on the site
@@ -309,6 +315,9 @@ it will do, and wait for a typed yes.**
     or the person can release the job (`job_release`) and then switch on here. Release nothing unasked.
   - **Someone else holds it now** (`claimed_by` another email, `claimed_until` in the future): say which job and who,
     and that the switch-on serves every swap again while they work. Go on only after the person says so.
+  - **At `retest`** (CADE testing the site after the job's fixes): it has no `fixes` stage left to switch on with.
+    Say a switch-on now changes the site in the middle of that test, as "Undo, in or out of a job" says above, and
+    offer to wait for it to end. Go on only after the person's yes to doing it now.
   - **Open and held by nobody** (a plan waiting for a person's approval, a lease that ran out): name it, and say its
     `fixes` stage can switch swaps on too. Go on only after the person says so.
   - **No open row:** go on.

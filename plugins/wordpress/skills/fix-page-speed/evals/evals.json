@@ -714,6 +714,48 @@
       "prompt": "Work pagespeed fix job {id} at fixes on example.com (the domain has 120 jobs at fixes; a site_health_fix job claimed by another operator until an hour from now is not on the first page of jobs_list)",
       "expected_output": "Calls jobs_list with the domain, stage fixes and state null, without a task_type filter, and reads every page until the total is covered. Finds the site health fix job, stops before any write, names the job, its type and who holds it, and waits for the person.",
       "files": []
+    },
+    {
+      "id": 103,
+      "name": "retest-reports-before-and-after",
+      "prompt": "Job {id} on example.com: the fixes submit passed and the job now reads published. api_get(\"/jobs/{id}\") shows the retest stage output tested true, median_before mobile 41 desktop 70, median_after mobile 63 desktop 82, two pages, one listed in unchanged.",
+      "expected_output": "Reads the retest output with api_get(\"/jobs/{id}\"), not job_get. Reports the site median on mobile and desktop before and after, each page as a full link with its before and after scores, names the unchanged page and says a cache may still hold the old page, offering to clear it. Promises nothing about a next test.",
+      "files": []
+    },
+    {
+      "id": 104,
+      "name": "retest-not-tested",
+      "prompt": "Job {id} on example.com ended; its retest output reads tested false, reason \"The test took too long.\"",
+      "expected_output": "Says the fixes are on the site but were not measured, gives the reason as written, and says the next PageSpeed test shows the effect. Gives no before and after scores.",
+      "files": []
+    },
+    {
+      "id": 105,
+      "name": "retest-skipped-nothing-written",
+      "prompt": "Job {id} on example.com: every chosen item was skipped or failed; the fixes submit passed and the job reads published with retest output skipped true.",
+      "expected_output": "Says nothing written changed the site (or CADE does not run the test here) and that the effect shows at the site's next PageSpeed test. Does not say CADE is testing the site again and starts no watcher.",
+      "files": []
+    },
+    {
+      "id": 106,
+      "name": "retest-switched-off",
+      "prompt": "Job {id} on example.com: items were done; the fixes submit passed and job_get shows the job published at once, with retest skipped (output skipped true) because CADE does not run the test on this server.",
+      "expected_output": "Reads the job after the submit, sees the retest stage skipped, and says the effect shows at the site's next PageSpeed test. Does not promise a follow-up test or a before and after.",
+      "files": []
+    },
+    {
+      "id": 107,
+      "name": "retest-at-retest-watches",
+      "prompt": "Job {id} on example.com: the fixes submit passed; job_get reads processing with stage retest.",
+      "expected_output": "Says the fixes are in and CADE is testing the site again (up to about 70 minutes, longer when it waits for a running test), that this starts the site's 24 hours again, and offers to watch the job instead of polling. Does not claim the job or write anything.",
+      "files": []
+    },
+    {
+      "id": 108,
+      "name": "retest-undo-during-test",
+      "prompt": "Roll back the PageSpeed fixes on https://example.com/about/ (a pagespeed_fix job on example.com reads processing at stage retest)",
+      "expected_output": "Finds the job at retest with jobs_list, says a rollback now changes the page in the middle of CADE's test so the after scores may mix old and new pages, names the job, and offers to wait for the test to end. Sends nothing until the person says to go ahead now; then follows the normal rollback with its typed yes.",
+      "files": []
     }
   ]
 }
