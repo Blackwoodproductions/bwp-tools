@@ -53,18 +53,18 @@ If no answer comes back from a write, the change may or may not have been made: 
 
 A domain can be set to leave the site's own pages, the ones we did not write, unchanged, because the customer's agreement forbids changes to them. The setting does not block a write from this skill, so you warn the person before they decide.
 
-It covers a page's text, headings, links, images, title and description, its address, and deleting, merging or redirecting it, whether the change goes through `posts`, `pages`, a revision restore, an Elementor document, or a block or template that shows on the page. Schema, the footer, page speed fixes and site-wide CSS carry on and need no check.
+It covers a page's text, headings, links, images, title and description, its canonical and noindex, its address, and deleting, merging or redirecting it, whether the change goes through `posts`, `pages`, a revision restore, an Elementor document, or a block or template that shows on the page. Schema, the footer, page speed fixes and site-wide CSS carry on and need no check, and neither does creating a new page or post.
 
 Before you show such a change:
 
 1. **Read the setting:** `site_pages_lock(domain)`, with `locked` left out. It changes nothing and is open to every operator. `locked` false: show the change as usual.
 2. **When `locked` is true, find whose page it is.** Compare addresses without `http` or `https`, `www.`, the last slash and letter case. The page is ours when one of these shows it:
    - `site_pages(domain)` lists its address with `written_for_you: true`; read the list to its last page;
-   - `api_get("/domains/{domain}/funnel-pages", {"include_retired": true})` has an item with that `platform_url`, which covers a funnel page not crawled yet;
+   - `api_get("/domains/{domain}/funnel-pages", {"include_retired": true})` has an item with that `platform_url`, which covers a funnel page not crawled yet; while `total` is above the items read, read the next `page`;
    - `api_get("/domains/{domain}/publications", {"platform": "wordpress", "publication_type": "content", "include": "", "q": "{the post's title}"})` has an item whose `platform_post_id` is the post's id or whose `platform_url` is its address. For a question page send `publication_type` `faq`, for a resources page `feedtext`.
 
    Treat every other page as the customer's, one you cannot place included. A header, single or archive template that shows on such pages counts as theirs.
-3. **For a page of the customer's, say so before you ask for the yes.** Write "This site's own pages are left unchanged", name the page and the proposed change, and ask whether to make it anyway.
+3. **For a page of the customer's, say so before you ask for the yes.** Write "This site's own pages are left unchanged", name the page and the proposed change, and ask whether to make it anyway. Without a yes, or with nobody there to answer (an unattended run), leave the change unwritten and say so.
 
 Inside a claimed job the lock may have been set after the plan was approved: before a `job_write` that changes the content of a customer's page, give the same warning and wait for a yes.
 

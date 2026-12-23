@@ -195,6 +195,8 @@ every page you change first (`context=edit`), so `current` is what it holds now.
   `advice` as steps.
 - Never `warning` or `approval`: CADE writes them.
 
+When the packet has `locked_pages`, follow its rule: schema may change on those pages, and everything else on them goes to `needs_person`.
+
 **Approval**, as `seo-audit`'s: show the plan as one table (id, finding, page, field, now, new), then `needs_person`,
 and ask how the person approves.
 

@@ -63,6 +63,8 @@ Each item:
 
 `needs_person[]` (`page_url`, `reason`, `instruction` step by step) holds what no write here changes: each blocker a person clears, a second SEO plugin or none, Rank Math's unfinished setup wizard, an article CADE published (it changes through its publication). Each unproven verdict adds a line to `search_console_checks[]`, as `indexing-blockers` asks.
 
+When the packet has `locked_pages`, follow its rule: schema may change on those pages, and everything else on them goes to `needs_person`.
+
 ### Approval
 
 Show the plan as one table (id, group, page, field, now, new, held by), then `needs_person` and the Search Console checks. Ask how the person approves it:
