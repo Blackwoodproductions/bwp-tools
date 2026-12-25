@@ -11,7 +11,7 @@ Only WordPress and Hosted domains move now. PHP and unconnected domains are refu
 
 When a prompt only says "migrate {domain}", ask which move is meant: this platform move, or the Premium SEO to CADE WordPress move (`wp-migration:site`).
 
-When the person asks only to import a moved domain's old package keywords, go to the import at the end of step 10: it needs no move and no billing warning.
+When the person asks only to import a moved domain's old package keywords, go to the import at the end of step 10. The domain must have moved already; do not run the move steps or give the billing warning.
 
 ## Billing is live
 
