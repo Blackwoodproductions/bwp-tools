@@ -116,7 +116,7 @@ A keyword of `keywords` may carry `main_keyword`: the keyword it belonged to in 
 A `plan` packet with `site_pages_locked: true` means the site's own pages are left unchanged. The last entry of `context.rules` says how to plan around that: follow it over the decision test above and the services page rule below.
 
 - Give no `adjust` row, even for a `named_page` or a page in `found_well_pages`: `leave` takes the place of `adjust` when the page should stay as it is. Else build a page of our own, make the keyword a `section` of a page the plan builds or leaves, or use `articles`, and say in the `reason` that the site already has a page for it.
-- Service pages may sit under the site's page labelled `service_hub`, with no row for that page. With no `services_page` in the plan, a service page's `address` is one segment under that page's, or under `page_address` when the packet gives it. Without a page of that label, a plan that builds a `service_page` builds a `services_page` too.
+- Service pages may sit under the site's page labelled `service_hub`, with no row for that page. With no `services_page` in the plan, a service page's `address` is one segment under that page's, or under `page_address` when the packet gives it. Without a page of that label, a plan that builds a `service_page` builds a `services_page` too, unless `context.rules` say the package is one funnel page.
 - Approval writes nothing while the plan holds an `adjust` row and the lock is on, as when the lock was set during the review: the job reads `needs_person`, and the person changes those rows or sends the plan back.
 
 **After a send back while locked.** Some rows change although the note does not name them. After a note that marked rows:

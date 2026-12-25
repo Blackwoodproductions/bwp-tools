@@ -1,6 +1,6 @@
 ---
 name: migrate-domain
-description: Move one imported legacy SEO Local domain onto its CADE V2 custom package on the platform (keyword count kept, articles a month, funnel pages and total articles worked out from it, price as the customer pays today), take a move back, or load the checked prices list, through the cade-mcp site_migrate, site_migrate_undo, subscription_get, migration_prices_load and package_keywords_import tools. Every write is a preview first and is sent only after the person's yes for that domain. Use for "move {domain} to the new platform", "put {domain} on its V2 package", "platform migration for {domain}", "what would {domain} get on the platform", "load the checked prices", "undo the platform migration of {domain}". Only cade-mcp admins who are also platform staff can use this. Not the Premium SEO to CADE WordPress move (wp-migration:site).
+description: Move one imported legacy SEO Local domain onto its CADE V2 custom package on the platform (keyword count kept, articles a month, funnel pages and total articles worked out from it, price as the customer pays today), take a move back, or load the checked prices list, through the cade-mcp site_migrate, site_migrate_undo, subscription_get, migration_prices_load and package_keywords_import tools. Every write is a preview first and is sent only after the person's yes for that domain. Use for "move {domain} to the new platform", "put {domain} on its V2 package", "platform migration for {domain}", "what would {domain} get on the platform", "load the checked prices", "undo the platform migration of {domain}", "import the old package keywords for {domain}". Only cade-mcp admins who are also platform staff can use this. Not the Premium SEO to CADE WordPress move (wp-migration:site).
 ---
 
 # migrate-domain
@@ -10,6 +10,8 @@ Moves one domain at a time from the legacy package to its platform subscription 
 Only WordPress and Hosted domains move now. PHP and unconnected domains are refused (`site_cannot_build_pages`); the owner moves those case by case.
 
 When a prompt only says "migrate {domain}", ask which move is meant: this platform move, or the Premium SEO to CADE WordPress move (`wp-migration:site`).
+
+When the person asks only to import a moved domain's old package keywords, go to the import at the end of step 10: it needs no move and no billing warning.
 
 ## Billing is live
 
@@ -30,7 +32,7 @@ Ask each question with the question tool when the client has one, else as a shor
 
 1. **Read.** `subscription_get(domain)`. Show the site, owner, the payer (`defaultPayer`), whether it came from the old system (`imported`), the subscription if any (state, package, keyword count, allowances, set price), and the found price (`foundPrice`) with its source.
    - When `imported` is false, the site is not from the old system: offer `seolocal:subscriptions` and stop.
-   - When the subscription is already active, check the step 2 preview first. If its `subscription`, `start` and `cade_package` steps are all `skipped`, only CADE's check and mark may be left: `entitlement_check` and `migration_mark` always read `planned` in a preview, even after a move that stopped there. Say that, skip the questions and the billing warning, show the price the preview named as the amount the move will name, then offer one real re-run (`site_migrate(domain, confirm_domain=domain, dry_run=False, expected_price_cents={that price in cents})`, no choices) after the person's yes, or send nothing when it named no price; the mark is safe to send twice. Say the domain has moved only when that run answers `done`, then do step 10 (the pages lock, then the next work) and offer `seolocal:subscriptions`.
+   - When the subscription is already active, check the step 2 preview first. If its `subscription`, `start` and `cade_package` steps are all `skipped`, only CADE's check and mark may be left: `entitlement_check` and `migration_mark` always read `planned` in a preview, even after a move that stopped there. Say that, skip the questions and the billing warning, show the price the preview named as the amount the move will name, then offer one real re-run (`site_migrate(domain, confirm_domain=domain, dry_run=False, expected_price_cents={that price in cents})`, no choices) after the person's yes, or send nothing when it named no price; the mark is safe to send twice. Say the domain has moved only when that run answers `done`, then do step 10 (the next work, the pages lock, then the import) and offer `seolocal:subscriptions`.
 2. **Preview.** `site_migrate(domain, confirm_domain=domain)` with no choices. Show the platform's terms, what is `missing`, the planned `steps` and the `note`.
    - On a refusal, give the tool's words and stop. For `site_cannot_build_pages` say: "This domain has no WordPress or Hosted connection; the owner moves these case by case."
 3. **Keyword count**, only when `missing` holds `keyword_count`. Ask for the number of keywords the domain should carry, 1 to 300.
@@ -56,7 +58,9 @@ Ask each question with the question tool when the client has one, else as a shor
    - `done`: say the domain moved.
    - `stopped`: name the failed step and its code in plain words with the table below, and ask the person what they want to do. A re-run, after a fresh preview and a fresh yes, skips the steps already done and finishes without doubling the subscription or the price.
    - Stopped after the `subscription` step was done and before `start` was done: say plainly that a pending subscription now exists for {domain}, that it starts by itself on its start day and the payer may be billed from then (at the package's list price, not the found price, when the move stopped at `price`), and that an undo does not remove it. Offer the re-run, or `subscription_state(domain, confirm_domain=domain, action="withdraw", reason=…)` with the person's reason, each after a preview and the person's yes.
-10. **After.** Ask the person to check: CADE shows the new numbers for the domain, and the domain reads as moved. Then name the next work, in this order:
+10. **After.** Ask the person to check: CADE shows the new numbers for the domain, and the domain reads as moved. Then read the domain's order with `api_get("/domains/{domain}/onboarding")`, never guess it, and name the next work from the matching list, leaving out what is done. This skill runs only the pages lock and the import; the rest is other work.
+
+    When a step of `steps` has `key` `keywords` (the funnel pages come first):
     1. site profile, confirmed;
     2. site connection (and Search Console, connected or passed over);
     3. old package keywords: `package_keywords_import`, offered below;
@@ -66,10 +70,17 @@ Ask each question with the question tool when the client has one, else as a shor
     7. crawl, so CADE reads them;
     8. topical map (`manual:topical-map`).
 
-    This skill runs only the import; the rest is other work. The order is for a migrated domain in the new order. Read which order the domain has with `api_get("/domains/{domain}/onboarding")`, never guess: its `steps` with a `keywords` step are the order above; without one the topical map comes before the funnel plan.
+    Otherwise (the map comes first):
+    1. site profile, confirmed;
+    2. site connection (and Search Console, connected or passed over);
+    3. old package keywords: `package_keywords_import`, offered below;
+    4. confirm the keyword list;
+    5. topical map (`manual:topical-map`);
+    6. funnel plan (`manual:funnel-plan`);
+    7. publish the funnel pages.
 
-    Then ask: "Does the customer's agreement forbid changes to their own pages?" On yes, offer to set the pages lock before that work starts:
-    - Read `site_pages_lock(domain)`. When `locked` is already true, say who set it and when, and stop here.
+    Then ask: "Does the customer's agreement forbid changes to their own pages?" On no, go on to the import below. On yes, offer to set the pages lock before that work starts:
+    - Read `site_pages_lock(domain)`. When `locked` is already true, say who set it and when, and go on to the import below.
     - Say what it does: "This site's own pages are left unchanged" so jobs do not edit their text, headings, links, images, title or description, and do not merge or redirect them. The site-wide title, description, noindex and title separator settings are not changed either. Schema, the footer, page speed fixes and site-wide CSS carry on, and changes made by hand through the WordPress tools are not stopped.
     - Preview with `site_pages_lock(domain, locked=True, confirm_domain=domain)`, show `would_set`, and ask for a yes naming the domain.
     - On yes, send it again with `dry_run=False`. Report `locked`, and when `open_jobs` is above 0 say that many open jobs that may change pages are not stopped.
