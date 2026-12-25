@@ -15,6 +15,8 @@ A topical map job (`topical_map`) plans the pages and internal links a domain's 
 | Map | `map` | `pages` | Waits for a person |
 | Approval | `map` in review | Nothing | A person approves the map or sends it back |
 
+**Which comes first.** A migrated domain in the new order builds its funnel pages before its map: keyword list, funnel plan, publish the pages, crawl, then the map. Every other domain builds the map first. Read which from the start's answer and the packet (`funnel_pages`); never guess it.
+
 ## Start
 
 `jobs_start("topical_map", domains, confirm_count)` takes no `options`; any option answers 422. `revise=true` starts a revision of the map in force instead ("Revising the map" below). Get the operator's yes first, as `manual:work-jobs` "Start jobs" says. A domain has at most one map in force: a start without `revise` is refused while it has one. CADE answers the first reason that applies, in this order:
@@ -31,6 +33,7 @@ A topical map job (`topical_map`) plans the pages and internal links a domain's 
 | `skipped` | `map_exists` | Without `revise` only: the domain already has a map in force |
 | `skipped` | `keyword_list_not_confirmed` | Without `revise` only: the keyword list is not confirmed, or a map build already holds it |
 | `skipped` | `find_open` | Without `revise` only: a `find_keywords` job is still open on the domain |
+| `skipped` | `funnel_pages_not_ready` | Without `revise` only, on a domain that builds its funnel pages first: it has no funnel plan yet, or a page of it is not yet live and read since it was first published, and no person has said the map need not wait for it |
 | `skipped` | `open_job` | A topical map job is already open on the domain; `job_id` names it |
 | `refused` | `domain_not_found` | CADE has no such domain |
 | `refused` | `keyword_list_not_confirmed` | The list stopped being confirmed between the check and the job's making |
@@ -53,6 +56,8 @@ Claim and read each packet as `manual:work-jobs` "One job" says. When `gather`, 
 | `map` | `site`, `named_pages`, `inventory`, `inventory_note`, `limits` (`max_pages` 150, `max_new_page_level` 3, `page_tests_to_pass` 3), `four_page_tests` | `foundation` and `clusters`, no gather output; the clusters to place are `approved.clusters.clusters` |
 
 - `confirmed_keywords`: every keyword of the confirmed list, each with `text`, `named_page` (the address of the page the customer named for it, or null), `demand` and `demand_kind`. `search_console_queries` and `topic_candidates` rows have `text`, `demand` and `demand_kind`; a topic candidate also has `similar_sites`.
+- `funnel_pages`, at `clusters` and `map` of a first map on a domain that built its funnel pages first: the live funnel pages the map is built around, each `{main_search, address, title}`. `main_search` can be null. A page a person passed over is not listed.
+- On the same map, `inventory` leaves out the old article and resource addresses kept from the domain's earlier package, other than one the funnel plan adjusts or leaves. `site_pages` still lists them; never pick one as an `existing_page`: the check refuses it.
 - `inventory_pages`: how many crawled pages the site has, at most 1,000.
 - `inventory`: the crawled pages, the most important first, at most 200, each with `address`, `title`, `written_for_you` (true for a page CADE wrote for the site), `page_type` and `can_match`. `inventory_note` is there only when the site has more: read the rest with `site_pages(domain, page=2, per_page=200)` and the pages after it.
 - `named_pages`: one row for each page the confirmed keywords name: `url`, `address_key`, `title`, `keywords` (the keywords that name it), `crawled` (the page is among the crawled pages read, at most 1,000, whether or not `inventory` lists it; `title` is null when it is not), `page_type` and `can_match`.
@@ -128,6 +133,8 @@ Write `pages`, each `{cluster, role, parent, existing_page, page_tests, sections
 4. **Depth.** The root is level 1. A page to write sits at level 3 at most, and an outer page has no pages under it. A site page that already sits deeper stays where it is.
 5. **Existing pages.** `existing_page` is the address of the site page that already is this planned page: a page of `inventory`, or of `site_pages(domain, page=2, per_page=200)` and the pages after it, whose `can_match` is true. A site page is the existing page of one planned page at most; another cluster it answers becomes a section of that page. Leave `existing_page` out for a page to write. The check looks each pick up in the crawl as it is at the submission: a page the crawl does not hold, or one whose `can_match` is false, is refused, unless it is a named page (step 6).
 6. **Named pages.** A keyword in `named_pages` stays on the page the customer named: its cluster is the page whose `existing_page` is that `url`, or a section of it. When two keywords name one page, the second keyword's cluster is a section of the first's page. A named page is used as given: it needs neither `crawled` nor `can_match` to be true.
+**Funnel pages.** When the packet gives `funnel_pages`, each is live and keeps a page of the map. Put its `main_search` in a cluster that stays a `page` at `clusters`, never a section or dropped, and no two funnel pages' main searches in one cluster; add the search in `added` when the gather lacks it. At `map`, that cluster's page has the funnel page's `address` as its `existing_page`. A funnel page with no `main_search` is still the `existing_page` of one page of the map.
+
 7. **Page tests.** A page to write, other than the root, lists in `page_tests` the tests it passes, at least 3 of the four in `four_page_tests`: `demand` (its cluster's `demand` in `approved.clusters.clusters` is above 0), `different_entities` (its entities differ from its parent's: "combi boiler repair cost" shares them with "boiler repair cost" and fails), `low_similarity` (it is not close to a sibling page's cluster) and `known_pattern` (a kind of page searchers expect, such as a price, comparison or review page). The check counts `demand` only when the cluster has demand, and takes the other three as you list them: list only those the page passes. Leave `page_tests` empty on the root and on an existing page.
 8. **Size.** At most 150 pages, existing ones included. Sections are not pages.
 
@@ -145,11 +152,11 @@ The checks refuse:
 
 ## Approval
 
-When `map` passes, `job_submit` answers `in_review` and the lease ends. A person approves the map in the dashboard, on the Jobs page or in onboarding step 4, or sends it back. Watch the job as `manual:work-jobs` "Waiting for the person" says. On a domain staff opted in to automatic approval of `map`, the map passes by itself and the submission answers `auto_approved` with no `next_packet`, or `needs_person` when CADE then refuses to write the map ("Not written" below); that never happens on a job an account's assistant worked.
+When `map` passes, `job_submit` answers `in_review` and the lease ends. A person approves the map in the dashboard, on the Jobs page or in onboarding (step 4, or step 6 where the funnel pages come first), or sends it back. Watch the job as `manual:work-jobs` "Waiting for the person" says. On a domain staff opted in to automatic approval of `map`, the map passes by itself and the submission answers `auto_approved` with no `next_packet`, or `needs_person` when CADE then refuses to write the map ("Not written" below); that never happens on a job an account's assistant worked.
 
-- **Approved.** CADE writes the map once, as the domain's active topical map, in one transaction, and derives its planned links by rule. The job reads `published`. Read the map with `api_get("/domains/{domain}/topical-maps/latest")`; `api_get("/domains/{domain}/topical-maps")` lists its versions.
+- **Approved.** CADE writes the map once, as the domain's active topical map, in one transaction, and derives its planned links by rule. Where the funnel pages came first, the funnel plan and its pages are tied to this map. The job reads `published`. Read the map with `api_get("/domains/{domain}/topical-maps/latest")`; `api_get("/domains/{domain}/topical-maps")` lists its versions.
 - **Sent back.** A note on `map` reopens `map` for you, with `gather`, `foundation` and `clusters` kept: a watcher wakes you with `"turn":"agent"`; claim the job and read the note first. A person can also reopen `gather`, `foundation` or `clusters` from the dashboard. That discards the stages after it, and you write them again in turn.
-- **Not written.** CADE writes nothing when the domain already has a map in force (`MapInForce`; for a revision, a map other than the one it revises), when a page the map takes as an existing page has left the crawl since you picked it (`PickedPageGone`, naming the addresses), or when a revision leaves a kept page without a page of its own (`PagesNotKept`, naming each main search). The job then reads `needs_person`, with one finding whose `check` is `cade`. A person acts in the dashboard: a note on `map` sends it back for you to pick again, and a skip gives the keyword list back, unless the domain has a map in force.
+- **Not written.** CADE writes nothing when the domain already has a map in force (`MapInForce`; for a revision, a map other than the one it revises), when a page the map takes as an existing page has left the crawl since you picked it (`PickedPageGone`, naming the addresses), or when a revision, or a first map built around funnel pages, leaves a kept page without a page of its own (`PagesNotKept`, naming each main search). The job then reads `needs_person`, with one finding whose `check` is `cade`. A person acts in the dashboard: a note on `map` sends it back for you to pick again, and a skip gives the keyword list back, unless the domain has a map in force.
 
 ## Revising the map
 

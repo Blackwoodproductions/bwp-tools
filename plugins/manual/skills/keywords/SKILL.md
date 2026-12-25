@@ -64,7 +64,7 @@ When you're unsure of a phrase, `keyword_check` runs the avoided-topic, near-dup
 
 ## A find keywords job
 
-A find keywords job (`find_keywords`) proposes keywords for a domain's keyword list in onboarding step 4. `jobs_start` opens one on any domain, and it waits for you at `proposal`, its one stage. Nothing is gathered before you claim it: you research the domain with your tools, then write the proposal.
+A find keywords job (`find_keywords`) proposes keywords for a domain's keyword list in onboarding step 4. After the list is confirmed, a migrated domain in the new order goes on to the funnel plan, then publishing and a crawl, then the topical map; every other domain builds the map first. A funnel plan's packet with `funnel_pages_first` or a map start skipped with `funnel_pages_not_ready` tells you which: never guess it. `jobs_start` opens one on any domain, and it waits for you at `proposal`, its one stage. Nothing is gathered before you claim it: you research the domain with your tools, then write the proposal.
 
 `context` holds the packet:
 - `asked_for`: how many keywords the job looks for, at most;
