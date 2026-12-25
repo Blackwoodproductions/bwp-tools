@@ -115,7 +115,7 @@ How to group:
 - A search is in one cluster at most. Leave out a search that fits nowhere or does not fit the source context: only the confirmed keywords must stay.
 - Add a search the gather lacks in `added`, as `{keyword, source}` with `source` `attribute_template` or `research_angle`. It must be in a cluster, fit the source context and hold no topic the site avoids.
 
-**Funnel pages.** When the packet gives `funnel_pages`, each is live and keeps a page of the map. Put its `main_search` in a cluster that stays a `page`, never a `page_section` or `drop`, and no two funnel pages' main searches in one cluster; add the search in `added` when the gather lacks it. Its `main_search` counts as naming the funnel page's `address`: a confirmed keyword whose `named_page` is another page goes in a different cluster, even when both name the same page in the packet. A funnel page with no `main_search` needs a cluster of its own that stays a `page`.
+**Funnel pages.** When the packet gives `funnel_pages`, each is live and keeps a page of the map. Put its `main_search` in a cluster that stays a `page`, never a `page_section` or `drop`, and no two funnel pages' main searches in one cluster; add the search in `added` when the gather lacks it. Its `main_search` counts as naming the funnel page's `address`: any other confirmed keyword whose `named_page` is another page goes in a different cluster, even when both name the same page in the packet. A funnel page with no `main_search` needs a cluster of its own that stays a `page`.
 
 The checks refuse:
 - a funnel page's `main_search` in no cluster or in one that is not a `page`, and two funnel pages' main searches in one cluster;
