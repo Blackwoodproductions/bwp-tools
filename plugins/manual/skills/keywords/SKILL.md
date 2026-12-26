@@ -64,7 +64,7 @@ When you're unsure of a phrase, `keyword_check` runs the avoided-topic, near-dup
 
 ## A find keywords job
 
-A find keywords job (`find_keywords`) proposes keywords for a domain's keyword list in onboarding step 4. `jobs_start` opens one on any domain, and it waits for you at `proposal`, its one stage. Nothing is gathered before you claim it: you research the domain with your tools, then write the proposal.
+A find keywords job (`find_keywords`) proposes keywords for a domain's keyword list in onboarding step 4. After the list is confirmed, a migrated domain in the new order goes on to the funnel plan, then publishing and a crawl, then the topical map; every other domain builds the map first. Read which with `api_get("/domains/{domain}/onboarding")`: a `keywords` step in `steps` means the new order. Never guess it. `jobs_start` opens one on any domain, and it waits for you at `proposal`, its one stage. Nothing is gathered before you claim it: you research the domain with your tools, then write the proposal.
 
 `context` holds the packet:
 - `asked_for`: how many keywords the job looks for, at most;
@@ -110,3 +110,13 @@ The checks refuse:
 
 You do not approve this stage. After you submit and it passes, the person keeps or removes keywords in onboarding step 4; confirming the list, or starting a new find, closes the review. When the proposal holds no keyword, the job ends. `jobs_start` takes no options; it skips with `not_on_platform`, `keyword_list_locked`, `keyword_list_full`, `profile_not_confirmed`, `search_console_not_ready`, `platform_unreachable` or `open_job`, and a skip makes no job.
 
+## New keywords after the funnel plan
+
+A domain with an approved funnel plan gets pages for new keywords by extending the plan, in this order. No tool here reopens or confirms a list.
+
+1. A person reopens a list locked under the map: "Reopen list" in onboarding step 4. It is refused while a map is being built or revised or a funnel plan job is open, and while the list holds more keywords than the package allows.
+2. The new keywords are added. A person types or uploads them in step 4. On a migrated domain whose old package keywords are missing, `package_keywords_import(domain)` previews the import: show it, and only on a yes for that domain send it with `dry_run=false` and `confirm_domain`. A locked list takes none until it is reopened.
+3. A person confirms the list.
+4. After the operator's yes, `jobs_start("funnel_plan", [domain], 1, extend=True)`; work it as `manual:funnel-plan` says.
+
+The plan's rows and pages stay as they are throughout.
