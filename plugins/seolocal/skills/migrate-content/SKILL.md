@@ -146,7 +146,7 @@ Report `counts`, then the pages on hold by address: they stay where they are. Na
 
 Once a keyword's rows all read `working` and the old keyword is deleted, link sync removes the old pages at its next run; `wp-migration:link-sync` starts one and writes to the live site. Link sync also asks each old address once, live, just before it removes the page. On WordPress only the old Resources page goes for now: WordPress refuses the way CADE trashes an article, so the old article stays, and its redirect hides it. Leave it, and expect verification row 2 to list the keyword's id.
 
-A keyword with a `not_needed` row, or one on hold, keeps **all** its old pages after it is deleted. On a Hosted site that keeps the whole last link bundle, so link updates on the site wait: ask the migration lead before deleting such a keyword there. A dropped page whose redirect does not work keeps the bundle too.
+A keyword with a `not_needed` row, or one on hold, keeps **all** its old pages after it is deleted. On a Hosted site link sync keeps just those pages, and any dropped page whose redirect does not work yet, and updates the rest of the site as normal.
 
 ## Not here
 
