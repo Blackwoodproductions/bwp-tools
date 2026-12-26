@@ -25,7 +25,7 @@ A number left out is worked out; it is not emptied. Send "no limit" or random re
 
 A move keeps a live subscription's package, keyword count and numbers, and its set price when that has no end date. Numbers sent are not applied, and the answer's `note` says so. To put such a site on Custom, offer `seolocal:subscriptions` after the move.
 
-**A move can change the price of a live subscription.** A live subscription on any package but Free, with no set price or with a set price that has an end date, gets the move's price as a set price with no end date: the found price when there is one in its currency, else the price the person gives. A price of 0 is refused there (`subscription_not_free`).
+**A move can change the price of a live subscription.** A live subscription on any package but Free, with no set price or with a set price that has an end date, gets the move's price as a set price with no end date: the price the person gives, else the found price in its currency. A price of 0 is refused there (`subscription_not_free`).
 
 Only WordPress and Hosted domains move now. PHP and unconnected domains are refused (`site_cannot_build_pages`); the owner moves those case by case.
 
@@ -55,12 +55,12 @@ Ask each question with the question tool when the client has one, else as a shor
    - When the subscription is already active, check the step 2 preview first. If its `subscription`, `price`, `start` and `cade_package` steps are all `skipped`, only CADE's check and mark may be left: `entitlement_check` and `migration_mark` always read `planned` in a preview, even after a move that stopped there. Say that, skip the questions and the billing warning, show the price, payer and currency the preview named, then offer one real re-run (`site_migrate(domain, confirm_domain=domain, dry_run=False, expected_price_cents={that price in cents}, expected_payer_account_id={that payer}, expected_currency={that currency})`, no choices) after the person's yes, or send nothing when it named none; the mark is safe to send twice. Say the domain has moved only when that run answers `done`, then do step 10 (the next work, the pages lock, then the import) and offer `seolocal:subscriptions`.
 2. **Preview.** `site_migrate(domain, confirm_domain=domain)` with no choices. Show the platform's terms, what is `missing`, the planned `steps` and the `note`.
    - When the site has a live subscription, say what it holds and that the move keeps it. Skip steps 3, 6 and 7, which it does not take.
-   - Skip steps 4 and 5 too when it is on Free or its set price has no end date. Otherwise the move sets its price: do steps 4 and 5, and show the old price (`price` in the subscription `subscription_get` answers) beside the new one.
+   - Skip steps 4 and 5 too when it is on Free or its set price has no end date. Otherwise the move sets its price: do steps 4 and 5, do not offer 0 (the platform refuses it with `subscription_not_free`), and show the old price (`price` in the subscription `subscription_get` answers) beside the new one.
    - On a refusal, give the tool's words and stop. For `site_cannot_build_pages` say: "This domain has no WordPress or Hosted connection; the owner moves these case by case."
 3. **Keyword count**, only when `missing` holds `keyword_count`. Ask for the number of keywords the domain should carry, 1 to 300.
 4. **Price**, a month, in the move's currency (US or Canadian dollars); the tool takes whole cents (`price_cents`, 199.00 is 19900). Always name the currency. Custom needs no price list in any currency.
-   - Found: offer the found amount with its currency and source, 0, or another amount.
-   - Missing (`not_found`): ask the person to type the monthly amount and its currency, choose 0, or leave this domain for now. Never fill one in, and never convert between currencies.
+   - Found: offer the found amount with its currency and source, another amount, or 0. Never offer 0 for a kept paid subscription (`subscription_not_free`).
+   - Missing (`not_found`): ask the person to type the monthly amount and its currency, choose 0 (not for a kept paid subscription), or leave this domain for now. Never fill one in, and never convert between currencies.
    - Convert dollars to cents exactly (split on the decimal point and join the whole dollars and the cents as integers; never multiply a floating-point number); refuse an amount with more than two decimals or that is not a number. Show the cents being sent.
    - Whenever you pass `price_cents`, pass `currency` (`usd` or `cad`) with it.
    - Any amount above 0 needs a reason (`price_reason`). Ask for a reason at a price of 0 too. Ask in the person's words, for example "matches the Stripe invoice of 2026-11".
