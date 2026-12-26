@@ -143,10 +143,11 @@ A `plan` packet with `site_pages_locked: true` means the site's own pages are le
 | Marked | Yes, as the note asks | No, except the `adjust` row with no keyword |
 | `adjust` with a keyword, a person's choice included | Yes, it must: keep its `id` and `keyword` and take another decision | No |
 | `adjust` with no keyword (the services page) | Yes: leave it out, `leave` that page, or build the `services_page` | Yes |
-| `section` that joined an `adjust` row, or a page of `existing_pages` no longer listed | It may change: keep it while the row it joins still has a page, else take another decision for it | No |
+| `section` that joined an `adjust` row | It may change: keep it while the row it joins still has a page, else take another decision for it | No |
+| `section` that joined a page no longer in `existing_pages` | Yes, it must: join another page or take another decision | No |
 | Any other row | No, except the picture places a new count of service pages adds or drops | No |
 
-A note that marks no row, or has a line that names no row, lets any row change or be left out.
+A note that marks no row lets any row change or be left out, and so does a packet whose `context.rules` say that a line naming no row is about the whole plan.
 
 ### What each row gives
 
@@ -218,7 +219,7 @@ The checks refuse:
 - on a site with no `page_address`, a `service_page`'s `address` that is not its services page's address followed by one segment, or a `location_page`'s that is not the built areas page's followed by one segment (the finding gives the address to use);
 - a `page_kind`, `template` or `layout` not on offer for the kind; the finding lists what is;
 - a picture place missing, unknown or given twice, an empty prompt, and a prompt with no `description`;
-- after a send back that marked rows and said nothing about the whole plan, a row nobody marked that differs from the plan sent back in a field or in a picture place it kept, and a row of that plan left out (while the site's own pages are locked, the rows the table under When the site's own pages are locked lets change are excepted; a `section` whose page of `existing_pages` is no longer listed may change too).
+- after a send back that marked rows, unless `context.rules` say a line naming no row is about the whole plan, a row nobody marked that differs from the plan sent back in a field or in a picture place it kept, and a row of that plan left out (while the site's own pages are locked, the rows the table under When the site's own pages are locked lets change are excepted; a `section` whose page of `existing_pages` is no longer listed may change too).
 
 Each finding names one field, such as `rows[3].layout`, and says how to fix it. Fix every finding and send the whole output again, as `manual:work-jobs` says.
 
@@ -233,7 +234,7 @@ What a person can do there:
 
 When the plan is approved:
 - **Added.** For a job that extends a plan, the approval covers the new rows only. CADE adds them after the plan's last row, with the same pages and pictures, and the job reads `published`. Until then the plan reads as before; the draft is at `api_get("/domains/{domain}/funnel-plan/new-pages")`.
-- **Not added.** CADE adds nothing and the job reads `needs_person` when, since the draft, the plan is gone, a keyword got a row or left the list, a page a `section` was to join left the plan, a new page's address was taken, the package lost room, or a page the rows adjust or leave is locked or gone. A person skips the job for the first two, and otherwise sends the plan back with a note or changes the rows, as the finding says.
+- **Not added.** CADE adds nothing and the job reads `needs_person` when, since the draft, the plan is gone, a keyword got a row or left the list, a page a `section` was to join left the plan, a new page's address was taken, the package lost room, or a page the rows adjust or leave is locked or gone, or the site's services page its service pages sit under left the crawl. A person skips the job for the first two, and otherwise sends the plan back with a note or changes the rows, as the finding says.
 - **Written.** For a first plan, CADE writes it once: a funnel page for each `build` row, an adjusted page for each `adjust` row (live at once when the page is already found well; a `leave` or `swap` row writes no page), and the pictures of each new page, the services page's first, then the areas page's, then in plan order. The job reads `published`. Read the plan with `api_get("/domains/{domain}/funnel-plan")`.
 - **Not written.** CADE writes no first plan when, since the review, the domain got a funnel plan (`plan_exists`) or lost the topical map it was made with (`map_gone`), a page the plan adjusts or leaves left the crawl (`picked_page_gone`, naming the addresses), the plan adjusts a page while the site's own pages are locked (`pages_locked`), the site's services page its service pages sit under left the crawl (`services_page_gone`), or the package lost room (`package_full`). The job reads `needs_person` with one finding whose `check` is `cade`. A person skips the job for the first two, and sends the plan back with a note for the others, or for `pages_locked` changes the rows.
 
@@ -243,10 +244,10 @@ When the job reads `needs_person`, because the approval was refused or a stage u
 
 A send back reopens `plan` for you, with `survey` kept: a watcher wakes you with `"turn":"agent"`. Claim the job and read `notes` first.
 
-- `output` is the plan as it was sent back, a person's changes in it. Each marked row carries the person's words in `send_back`; the note names the same rows, one line each. A line of the note that names no row is about the whole plan: any row of `output` may change for it, marked or not.
+- `output` is the plan as it was sent back, a person's changes in it. Each marked row carries the person's words in `send_back`; the note names the same rows, one line each. When `context.rules` say that a line naming no row is about the whole plan, any row of `output` may change for it, marked or not.
 - The packet keeps the survey in short (`approved.survey`), but leaves out each keyword's `found_well_pages` and `suggested_templates`, so that your plan fits beside it. Where a marked row needs them, read the searches again with `search_console_queries` (searches with impressions and clicks), a page's text with `site_page`, and pick a template from `offers`.
-- With no such line, change only the marked rows. Change what each line of the note asks: "build a new page" means `decision` `build` with every build field, pictures included, and a new reason. While the site's own pages are locked, also change the rows the table under When the site's own pages are locked names, marked or not.
-- With no line about the whole plan, on every other row, the locked `adjust` rows and their sections excepted as that table says, keep every field and every picture as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word. Copy them; never reword a reason or tidy a prompt. When a marked row changes the plan's count of service pages, a services page's tiles change with it: write prompts only for the picture places the new count adds, and drop the places it removes; the check names them. Keep every row: one left out is refused. A row a person changed (it has a `changed_reason`, or `template_chosen_by` or `layout_chosen_by` `person`) stays as they left it unless the note asks to change it, except an `adjust` row, or a section that joined one, while the site's own pages are locked (the table above).
+- Without that rule, change only the marked rows. Change what each line of the note asks: "build a new page" means `decision` `build` with every build field, pictures included, and a new reason. While the site's own pages are locked, also change the rows the table under When the site's own pages are locked names, marked or not.
+- Without that rule, on every other row, the locked `adjust` rows and their sections excepted as that table says, and a `section` whose page left `existing_pages`, which must change, keep every field and every picture as `output` holds it: the same `id`, `keyword`, `decision`, `reason`, `page`, `joins`, `title`, `address`, `page_kind`, `template`, `layout`, and every `pictures` entry word for word. Copy them; never reword a reason or tidy a prompt. When a marked row changes the plan's count of service pages, a services page's tiles change with it: write prompts only for the picture places the new count adds, and drop the places it removes; the check names them. Keep every row: one left out is refused. A row a person changed (it has a `changed_reason`, or `template_chosen_by` or `layout_chosen_by` `person`) stays as they left it unless the note asks to change it, except an `adjust` row, or a section that joined one, while the site's own pages are locked (the table above).
 - You may add a row the change needs, such as a services page row when a marked row becomes a service page to build.
 - A note that marks no row lets any row change: do what it says.
 - In a job that extends a plan, `output` holds the new rows only: the send back reaches no row of the approved plan.
@@ -256,7 +257,7 @@ The rows you revised read "revised", and the plan goes back to the person for re
 ## Never
 
 - Approve a plan, or tell the operator it is in force before a person approves it.
-- Change a row the note does not name after a send back, or leave one out, unless a line of the note is about the whole plan, or as When the site's own pages are locked says.
+- Change a row the note does not name after a send back, or leave one out, unless `context.rules` free the whole plan, or as When the site's own pages are locked says.
 - Change, move or remove a row or page the approved plan already holds in a job that extends it.
 - Read `keyword_serp` for a keyword the map already placed on a page of the site or as a section.
 - Adjust or leave a page CADE wrote or a page no keyword ever matches, or give one page to two rows.
