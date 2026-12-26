@@ -90,6 +90,8 @@ Ask each question with the question tool when the client has one, else as a shor
     - Warn before asking: new keywords unconfirm a confirmed list; a list over `keyword_cap` cannot be confirmed until it fits; and on an open list a second import brings back keywords someone removed.
     - Ask for a yes naming the domain. On yes, send `package_keywords_import(domain, confirm_domain=domain, dry_run=False)`. On a refusal, such as `FUNNEL_PLAN_OPEN`, give the tool's words and stop.
 
+    After the pages lock and the import, offer `seolocal:migrate-content`: it reads where the domain stands, names each next step and keeps the redirect list.
+
 ## Undo a move
 
 1. Ask for the reason.
@@ -133,6 +135,7 @@ On any refusal or stopped step: show the person the tool's words and the domain 
 
 ## Not here
 
+- A moved domain's next content step and its redirect list: `seolocal:migrate-content`.
 - The Premium SEO to CADE WordPress move: `wp-migration:site`.
 - Changing a moved domain's subscription (allowances, price, pause, end): `seolocal:subscriptions`.
 - Turning billing on for a payer: the dashboard.

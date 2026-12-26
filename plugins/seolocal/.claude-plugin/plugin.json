@@ -1,7 +1,7 @@
 {
   "name": "seolocal",
-  "version": "1.6.0",
-  "description": "SEO Local dashboard (seolocal-app) skills: read-only SQL over bwp_seo via the bwp-core DBHub server, plus staff-admin writes (create domain, add keywords, change package, create/edit packages), platform subscriptions and the move of a legacy domain to its CADE V2 package, through the cade-mcp connector.",
+  "version": "1.7.0",
+  "description": "SEO Local dashboard (seolocal-app) skills: read-only SQL over bwp_seo via the bwp-core DBHub server, plus staff-admin writes (create domain, add keywords, change package, create/edit packages), platform subscriptions, the move of a legacy domain to its CADE V2 package, and its content and redirect list afterwards, through the cade-mcp connector.",
   "author": {
     "name": "rascoder_og"
   },
