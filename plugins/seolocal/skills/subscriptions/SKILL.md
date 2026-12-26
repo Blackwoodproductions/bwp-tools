@@ -28,11 +28,11 @@ Custom is for staff only: it is never in a price list or in Add Domain. Every nu
 | Funnel pages | `funnel_pages` | 1 to 200 |
 | Total articles | `max_articles` | 1 to 10,000, or no limit (`no_article_limit=True`) |
 | Citations | `citations` | 0 to 1,000 |
-| Days between reviews | `review_every_days` | 1 to 365, or set by the customer (`customer_sets_reviews=True`) |
+| Days between reviews, the site's default | `review_every_days` | 7 to 31, or empty for reviews at random, 1 to 2 times a week (`random_reviews=True`) |
 | Ranking reports a month | `ranking_reports_per_month` | 1 to 100 |
 | Other reports a month, for each of the five | `other_reports_per_month` | 1 to 100 |
 
-The first three apply to every package except Free; the other four are Custom's alone. Send "no limit" or "set by the customer" only through its flag, and only when the person asks.
+The first three apply to every package except Free; the other four are Custom's alone. Send "no limit" or random reviews only through its flag, and only when the person asks. A review schedule the site has set itself wins over its days between reviews.
 
 ## Always
 
@@ -51,13 +51,14 @@ Never guess a price: ask the person. Ask the person for every reason (withdraw, 
 
 **Add.** Only for a site that did not come from the old system; a site from the old system goes to `seolocal:migrate-domain`.
 1. Ask for the mode (`dfy` done for you, `diy` do it yourself) and the keyword count (1 to 300).
-2. For a standard package, offer to preview them before the person chooses one: one `subscription_add` preview per package (`free`, `starter`, `growth`, `authority`, `market_leader`, `category_owner`, `enterprise`) with that mode and count. Show each package's keywords, articles a month, funnel pages, total articles, other reports a month and price as the preview answers them. Then ask for the package, or Custom.
-3. Ask for the start day (YYYY-MM-DD; today in UTC when left out).
-4. Ask for the currency (`currency`, `usd` or `cad`; `usd` when left out).
-   - Standard package: offer the first three numbers only for a keyword count between two packages; else the package's own apply.
-   - Custom: ask for all seven numbers (or a flag for total articles or review days), the monthly price (`price_cents`, 0 allowed) and its reason (`price_reason`). None has a default. No price list is needed in the currency.
-5. `subscription_add(domain, confirm_domain=domain, package=…, mode=…, keyword_count=…, starts_on=…, currency=…)`, with the numbers, `price_cents` and `price_reason` from step 4, as a preview. Show the platform's preview with its price.
-6. Give the Add billing warning and ask for a yes. On yes, run it. The subscription is pending, billed by invoice in the chosen currency, and starts by itself on its start day; `withdraw` before that day stops it.
+2. Ask for the currency (`currency`, `usd` or `cad`; `usd` when left out).
+3. For a standard package, offer to preview them before the person chooses one: one `subscription_add` preview per package (`free`, `starter`, `growth`, `authority`, `market_leader`, `category_owner`, `enterprise`) with that mode, count and currency. Show each package's keywords, articles a month, funnel pages, total articles, other reports a month and price as the preview answers them. Then ask for the package, or Custom.
+4. Ask for the start day (YYYY-MM-DD; today in UTC when left out).
+5. Ask for the numbers.
+   - Standard package: offer the first three only for a keyword count between two packages; else the package's own apply.
+   - Custom: ask for all seven (or a flag for total articles or review days), the monthly price (`price_cents`, 0 allowed) and its reason (`price_reason`). None has a default. No price list is needed in the currency.
+6. `subscription_add(domain, confirm_domain=domain, package=…, mode=…, keyword_count=…, starts_on=…, currency=…)`, with the numbers, `price_cents` and `price_reason` from step 5, as a preview. Show the platform's preview with its price.
+7. Give the Add billing warning and ask for a yes. On yes, run it. The subscription is pending, billed by invoice in the chosen currency, and starts by itself on its start day; `withdraw` before that day stops it.
 
 **Start or withdraw** a pending subscription: `subscription_state(domain, confirm_domain=domain, action="start")`, or `action="withdraw"` with the person's reason. Give the billing warning before a real start.
 
@@ -65,7 +66,7 @@ Never guess a price: ask the person. Ask the person for every reason (withdraw, 
 
 **Change the numbers.** `subscription_allowances(domain, confirm_domain=domain, articles_per_month=…, funnel_pages=…, max_articles=…, reason=…)`, with any of the other four on Custom. Read the current values first and show before and after.
 - Standard package: the first three are set at once, so send the ones that stay too; `null` means the package's own.
-- Custom: pass `null` for a number that stays (leave the other four out); it keeps what the site holds. To empty total articles or review days, use `no_article_limit=True` or `customer_sets_reviews=True`.
+- Custom: pass `null` for a number that stays (leave the other four out); it keeps what the site holds. To empty total articles or review days, use `no_article_limit=True` or `random_reviews=True`.
 - Free: the tool refuses allowances on a Free site.
 
 **Make it Custom.** For a site on a standard package or Free. One domain a call.
