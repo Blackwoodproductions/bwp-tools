@@ -197,7 +197,7 @@ A revision takes in the funnel pages added since the map in force: `funnel_pages
 
 `replaced_pages` lists the articles a live funnel page covers now, each `{main_search, address}`. The new map leaves them out, though each article stays live on the site.
 
-- Never give one a page of its own, and never pick its `address` as an `existing_page`, even when `named_pages` gives it.
+- Never give one a page of its own, and never pick its `address` as an `existing_page` for its own `main_search`, even when `named_pages` gives it. Another keyword that names the address keeps it (step 6).
 - Its `main_search` goes on the funnel page that covers it: in that page's cluster, or, for one of its `section_keywords`, in a cluster that is a section of it. The covering page is the `funnel_pages` entry whose `main_search` or `section_keywords` holds the search, else the kept page that already answers it. When neither list shows it, make the search a section of the closest page, never a page.
 
 When `map` is approved, CADE writes the new version in one transaction: the map in force becomes `superseded`, the new one `active`, one version higher. The funnel plan, its pages and the open recommendations move to the new version. An open `add_link` recommendation whose link does not carry is closed (`done_by` `revision`). Done recommendations and reviews stay with the old version, which stays readable.
