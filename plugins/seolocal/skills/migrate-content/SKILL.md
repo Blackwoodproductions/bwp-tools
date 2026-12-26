@@ -119,7 +119,7 @@ Publishing queues a crawl of the page: say to resume in a few minutes. If still 
 
 1. Call `redirect_check(domain, ids=[...])` with the ids of the `ready` rows, at most 25 a call, to pick up redirects staff already added. Always pass the ids: a call without them skips rows checked recently. Send again any id the answer left out.
 2. Read `redirect_list(domain, state="ready")` again. With no row left, go on down the table.
-3. Give `lines` (old address, a tab, new address), and say where they go: the site's redirect plugin on WordPress, the customer's web host for Hosted. Ask for permanent (301) redirects, straight to the new address.
+3. Give `lines` (CSV rows: old address, new address) as a .csv file, and say where it goes: the import of the site's redirect plugin on WordPress, the customer's web host for Hosted. Ask for permanent (301) redirects, straight to the new address.
 4. When the person says they are added, call `redirect_check` with the ids of the rows just given and report each row's `check.reason`.
 
 A check of `unreachable` may mean the site blocks our server. Say so and ask staff to open the old address themselves. A row they confirm by hand is reported as checked by hand; do not ask for it again in this conversation.
@@ -144,7 +144,7 @@ Report `counts`, then the pages on hold by address: they stay where they are. Na
 
 `replaced_articles` are map articles a funnel page replaced. Staff may redirect them too: give `replaced_lines`. No check covers them, so staff open each old address to see it.
 
-Once a keyword's rows all read `working` and the old keyword is deleted, link sync removes the old pages at its next run; `wp-migration:link-sync` starts one and writes to the live site. Link sync also asks each old address once, live, just before it removes the page.
+Once a keyword's rows all read `working` and the old keyword is deleted, link sync removes the old pages at its next run; `wp-migration:link-sync` starts one and writes to the live site. Link sync also asks each old address once, live, just before it removes the page. On WordPress only the old Resources page goes for now: WordPress refuses the way CADE trashes an article, so the old article stays, and its redirect hides it. Leave it, and expect verification row 2 to name it.
 
 A keyword with a `not_needed` row, or one on hold, keeps **all** its old pages after it is deleted. On a Hosted site that keeps the whole last link bundle, so link updates on the site wait: ask the migration lead before deleting such a keyword there. A dropped page whose redirect does not work keeps the bundle too.
 
