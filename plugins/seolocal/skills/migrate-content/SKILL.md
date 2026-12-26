@@ -81,7 +81,7 @@ Preview with `package_keywords_import(domain)`. The row holds when `new` is abov
 
 ### Map job
 
-Read `jobs_list(state=None, task_type="topical_map", domain=domain)`. With a job open, by `job_status`: `open` or `fixing`, work it with `manual:topical-map`; `in_review` or `needs_person`, a person's turn in the dashboard; else say to resume later. With none open, `jobs_start` with `topical_map`, and `revise=true` when a map exists. A list in `editing` is confirmed first.
+Read `jobs_list(state=None, task_type="topical_map", domain=domain)`. With a job open, by `job_status`: `open` or `fixing`, work it with `manual:topical-map`; `working` under your own claim, go on with it; `in_review` or `needs_person`, a person's turn in the dashboard; else say to resume later. With none open, `jobs_start` with `topical_map`, and `revise=true` when a map exists. A list in `editing` is confirmed first.
 
 ### Open plan job
 
