@@ -79,8 +79,6 @@ Ask each question with the question tool when the client has one, else as a shor
     6. funnel plan (`manual:funnel-plan`);
     7. publish the funnel pages.
 
-    After the pages lock and the import below, offer `seolocal:migrate-content`: it reads where the domain stands, names each next step and keeps the redirect list.
-
     Then ask: "Does the customer's agreement forbid changes to their own pages?" On no, go on to the import below. On yes, offer to set the pages lock before that work starts:
     - Read `site_pages_lock(domain)`. When `locked` is already true, say who set it and when, and go on to the import below.
     - Say what it does: "This site's own pages are left unchanged" so jobs do not edit their text, headings, links, images, title or description, and do not merge or redirect them. The site-wide title, description, noindex and title separator settings are not changed either. Schema, the footer, page speed fixes and site-wide CSS carry on, and changes made by hand through the WordPress tools are not stopped.
@@ -91,6 +89,8 @@ Ask each question with the question tool when the client has one, else as a shor
     - Preview with `package_keywords_import(domain)`. Show `found`, `new`, `waiting_for_reopen`, `keyword_count` against `keyword_cap`, and `keywords_left_out`. It adds keywords and saves old page addresses, and removes nothing.
     - Warn before asking: new keywords unconfirm a confirmed list; a list over `keyword_cap` cannot be confirmed until it fits; and on an open list a second import brings back keywords someone removed.
     - Ask for a yes naming the domain. On yes, send `package_keywords_import(domain, confirm_domain=domain, dry_run=False)`. On a refusal, such as `FUNNEL_PLAN_OPEN`, give the tool's words and stop.
+
+    After the pages lock and the import, offer `seolocal:migrate-content`: it reads where the domain stands, names each next step and keeps the redirect list.
 
 ## Undo a move
 
