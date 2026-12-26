@@ -5,7 +5,7 @@ description: Carry on the content of a domain that moved to the platform, after 
 
 # migrate-content
 
-Takes a domain that already moved to the platform through its new pages and then its old addresses. Each run reads the domain, names **one** next step and offers to do it, so staff can stop and resume at any point.
+Takes a moved domain through its new pages, then its old addresses. Each run names **one** next step and offers to do it, so staff can stop and resume.
 
 ## Always
 
@@ -41,7 +41,7 @@ Here "the plan" is `api_get("/domains/{domain}/funnel-plan")`, "new-pages" is `a
 
 Before row 2, when the plan answers `NO_FUNNEL_PLAN`, no [plan job is open](#open-plan-job) and `site_pages_lock(domain)` reads `locked` false, ask about the [pages lock](#pages-lock) once a conversation.
 
-A step a person has to take in the dashboard (confirm, approve, "Create page") stays the next step until the read shows it done: say so and stop. Do not start a second job for it.
+A person's step in the dashboard (confirm, approve, "Create page") stays next until the read shows it done: say so and stop. Do not start a second job for it.
 
 When `jobs_start` answers `skipped` or refuses, give its reason and do what it names instead of starting again:
 
@@ -81,7 +81,7 @@ Preview with `package_keywords_import(domain)`. The row holds when `new` is abov
 
 ### Map job
 
-Read `jobs_list(state=None, task_type="topical_map", domain=domain)`. With a job open, `job_status` `in_review` or `needs_person` is a person's turn in the dashboard; otherwise work it with `manual:topical-map`. With none open, `jobs_start` with `topical_map`, and `revise=true` when a map exists. A list in `editing` is confirmed first.
+Read `jobs_list(state=None, task_type="topical_map", domain=domain)`. With a job open, by `job_status`: `open` or `fixing`, work it with `manual:topical-map`; `in_review` or `needs_person`, a person's turn in the dashboard; else say to resume later. With none open, `jobs_start` with `topical_map`, and `revise=true` when a map exists. A list in `editing` is confirmed first.
 
 ### Open plan job
 
@@ -94,7 +94,7 @@ A job is open when the plan's `state` is `draft` or `sent_back`, new-pages `stat
 
 ### Funnel pages list
 
-Read `api_get("/domains/{domain}/funnel-pages", params={"per_page": 10, "page": n})`, page after page until you have `total` pages. Retired pages are not listed.
+Read `api_get("/domains/{domain}/funnel-pages", params={"per_page": 10, "page": n})` until you have `total` pages; retired ones are not listed.
 
 ### Planned pages
 
@@ -111,9 +111,9 @@ A page the customer will not publish is passed over (before the first map) or re
 A `live` page is not read yet when:
 
 - its `map_wait` is `not_read`; or
-- a map is in force, the page has no `planned_page_id`, and `site_pages(domain)`, every page, does not list its `platform_url`.
+- it has no `planned_page_id`, a map is in force, and `site_pages(domain)`, every page, does not list its `platform_url` (a `cut` list can miss it), or `site_page(domain, page_id)` for that entry has no text.
 
-Publishing queues a crawl of the page, so say to resume in a few minutes. When it is still unread then, offer a site crawl: on a yes, send `api_write("POST", "/domains/{domain}/crawls", confirm_path="/domains/{domain}/crawls", body={"refresh": true})`. Do not use `seo_crawl`: it is the old system's reconnect check, not CADE's crawl. A page still unread after a finished site crawl: say so, have a person pass it over or check it, and go on to row 10.
+Publishing queues a crawl of the page: say to resume in a few minutes. If still unread, offer a site crawl: on a yes, send `api_write("POST", "/domains/{domain}/crawls", confirm_path="/domains/{domain}/crawls", body={"refresh": true})`. Do not use `seo_crawl`: it is the old system's reconnect check, not CADE's crawl. Still unread after a finished site crawl: say so, have a person check it (before the first map they can pass it over), and go on to row 10.
 
 ### Ready rows
 
@@ -134,7 +134,7 @@ When staff say the seen destination is the right one, set it as the target as be
 
 ### Rows with no target
 
-No page will free these rows now: there is none, or it was retired or left out. Propose the closest page for each, with a one-line reason: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
+These rows have no page coming: none, retired or left out. Propose the closest page for each, with a one-line reason: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
 
 The preview does not run CADE's checks. A crawled page at an old address is refused unless that row reads `not_needed`. When the person says no page fits a row, report it as left without a target and go on to row 14.
 
