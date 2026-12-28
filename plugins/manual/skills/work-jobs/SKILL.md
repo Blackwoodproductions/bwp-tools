@@ -55,6 +55,7 @@ Your gated stages auto-approve by default when they pass their checks. A domain 
   - `gmb_audit`: `location`, the profile's place id (optional when the domain has one profile), and `keywords`, up to 5 searches that find its local rivals.
 
   A crawl, site profile or CSS start runs again on a domain that already had one.
+- A crawl that gets only bot checks fails and opens no site profile job. Start the `categorization` job by hand in an attended session: `manual:site-profile` reads the site in the operator's browser.
 - An Assistant audit waits for an assistant on any domain, manual or automatic, and never for a site profile. It is refused on a domain with no WordPress connection (`no_wordpress_connection`) and after 3 starts on the domain in a UTC day (`start_limit`).
 - A Site health fix job does too, once CADE's `audit` stage has run (the job reads `processing` until then). It is refused as an Assistant audit is, with its own 3 a day, and also when the Site health audit is off for the domain (`not_enabled`) or a check id is unknown (`unknown_check`).
 - A GMB audit needs no WordPress connection to start, and is one per location: a start for a location with an open audit is `skipped`. CADE gathers the profile first, so the job reads `queued` or `processing` and cannot be claimed until it waits at `checks`. It is refused after 3 starts on the domain in a UTC day (`start_limit`).
