@@ -40,7 +40,7 @@ Work down the table and stop at the **first** row that holds. Read only what tha
 | 13 | `redirect_list(domain, state="waiting_for_page")` | it has rows the person has not left without a target | [Choose their targets](#rows-with-no-target) |
 | 14 | `redirect_list` | none of the above | On WordPress, first check whether the plugin redirects a page on hold (the end of [Undo redirects](#undo-redirects)). Then [report the end](#nothing-left) |
 
-A redirect row is **settled** when, in this conversation, it was applied and its re-check reported, skipped, left out, undone, checked by hand or left for staff to correct, unless its target changed since.
+A redirect row is **settled** when, in this conversation, it was applied and its re-check reported, skipped (in a preview's `will_skip` or the real call's `skipped`), left out, undone, checked by hand or left for staff to correct, unless its target changed since. An applied row whose re-check reads `wrong_target` is not settled until row 12 has given its advice.
 
 Here "the plan" is `api_get("/domains/{domain}/funnel-plan")`, "new-pages" is `api_get("/domains/{domain}/funnel-plan/new-pages")`, and "keywords without pages" is `api_get("/domains/{domain}/funnel-plan/keywords-without-pages", params={"per_page": 50, "page": n})`. An answer marked `truncated` is not the whole list: ask for smaller pages.
 
@@ -124,12 +124,13 @@ Publishing queues a crawl of the page: say to resume in a few minutes. If still 
 
 1. Call `redirect_check(domain, ids=[...])` with the ids of the `ready` rows, at most 25 a call, to pick up redirects staff already added. Always pass the ids: a call without them skips rows checked recently. Send again any id the answer left out.
 2. Read `redirect_list(domain, state="ready")` again. With no row left, say so and go on down the table.
-3. On a Hosted site, or when the person chooses the CSV, go to [Redirects by CSV](#redirects-by-csv).
-4. Preview with `redirect_apply(domain, confirm_domain=domain, ids=[...])`, at most 25 ids a call, until every row is previewed. It changes nothing.
-5. Show old page and new page for each row in `would_redirect`, with the rows whose `target_source` is `services_page` apart: they lead to the services page because no closer page was found. Show the rows in `will_skip` as not redirected, with the reason. Leave out `unknown_ids`, or the real call is refused.
-6. Take one yes for the list, less any row the person leaves out.
-7. Send the ids of that yes with `dry_run=False`, at most 25 a call. CADE checks each address live before and after.
-8. Report each row in `applied` with its `state` and `check.reason`, and each row in `skipped` with its reason from the table. For an applied row with `check.cached` true, clear the cache (`wordpress:clear-cache`) and call `redirect_check` with its id. An applied row whose `check` or `check.cached` is empty was not checked again after the change: call `redirect_check` with its id.
+3. On a WordPress site, read `cutover_record(domain)`. CADE knows new partner links only from the last full link sync. When there is no record, or `link_synced_at` is empty or older than 24 hours, say so and let the person decide whether `wp-migration:link-sync` runs first. After a sync, start again at step 2: rows can have gone on hold.
+4. On a Hosted site, or when the person chooses the CSV, go to [Redirects by CSV](#redirects-by-csv).
+5. Preview with `redirect_apply(domain, confirm_domain=domain, ids=[...])`, at most 25 ids a call, until every row is previewed. It changes nothing.
+6. Show old page and new page for each row in `would_redirect`, with the rows whose `target_source` is `services_page` apart: they lead to the services page because no closer page was found. Show the rows in `will_skip` as not redirected, with the reason. Leave out `unknown_ids`, or the real call is refused.
+7. Take one yes for the list, less any row the person leaves out.
+8. Send the ids of that yes with `dry_run=False`, at most 25 a call. CADE checks each address live before and after.
+9. Report each row in `applied` with its `state` and `check.reason`, and each row in `skipped` with its reason from the table. For an applied row with `check.cached` true, clear the cache (`wordpress:clear-cache`) and call `redirect_check` with its id. An applied row whose `check` or `check.cached` is empty was not checked again after the change: call `redirect_check` with its id.
 
 Do not offer a settled row again. When every `ready` row is settled, go on to row 12 of the table.
 
