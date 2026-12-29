@@ -11,6 +11,7 @@ Takes a moved domain through its new pages, then its old addresses. Each run nam
 
 - CADE never creates, changes or removes a redirect, and neither do you. Staff add each one on the site: in the site's redirect plugin on WordPress, on the customer's web host for Hosted.
 - A Resources page that carries partner links (`on_hold_partner_links`) is never redirected, whatever its target or check says. Never offer it or put it in a list to copy.
+- Our own old articles and FAQs stay live and read `not_needed`. Only the old package's articles and Resources pages are redirected. Redirect an old article or FAQ only when the person picks its target with `redirect_target_set`.
 - Delete an old keyword only after its rows read `working`. Do not delete or withdraw its publications before that either: those routes are not guarded.
 - Before any write, show the exact change and wait for a yes naming the domain. `redirect_check` is the exception: it changes nothing on the site and only stores what it saw.
 - Admin tools refuse other people. Say that an admin has to run that step, and stop.
