@@ -37,7 +37,7 @@ Work down the table and stop at the **first** row that holds. Read only what tha
 | 10 | `topical_map`; new-pages | there is no map, or `pages_not_on_map` is above 0, or `revision_open` is true | [Build or revise the map](#map-job) |
 | 11 | `redirect_list(domain, state="ready")` | it has rows that are not settled | [Apply the redirects](#ready-rows) |
 | 12 | `redirect_list(domain, state="wrong_target")` | it has rows that are not settled | [Correct them](#wrong-rows) |
-| 13 | `redirect_list(domain, state="waiting_for_page")` | it has rows whose `target_source` is not `chosen` and that the person has not left without a target | [Choose their targets](#rows-with-no-target) |
+| 13 | `redirect_list(domain, state="waiting_for_page")`; [the funnel pages](#funnel-pages-list) | it has rows that are not [waiting on a chosen page](#rows-with-no-target) and that the person has not left without a target | [Choose their targets](#rows-with-no-target) |
 | 14 | `redirect_list` | none of the above | On WordPress, first check whether the plugin redirects a page on hold (the end of [Undo redirects](#undo-redirects)). Then [report the end](#nothing-left) |
 
 A redirect row is **settled** when, in this conversation, it was applied and its re-check reported, skipped (in a preview's `will_skip` or the real call's `skipped`), left out, undone, checked by hand or left for staff to correct, unless its target changed since. An applied row whose re-check reads `wrong_target` is not settled until row 12 has given its advice.
@@ -196,7 +196,7 @@ When staff say the seen destination is the right one, set it as the target as be
 
 ### Rows with no target
 
-These rows have no live page to lead to: a BRON address with no page, or any old address whose page was retired, left out or is not live. A `waiting_for_page` row whose `target_source` is `chosen` already has the page a person picked and waits for it to go live: do not offer to choose again, name it as waiting with its `target_title`. For a BRON address, propose the closest page. For an old article or FAQ, propose only a page on the same topic; with none, leave it without a target, and it stays live. Give a one-line reason for each: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
+These rows have no live page to lead to: a BRON address with no page, or any old address whose page was retired, left out or is not live. A `waiting_for_page` row whose `target_source` is `chosen` is waiting on a chosen page while its `target_title` is in the [funnel pages list](#funnel-pages-list): do not offer to choose again, name it as waiting with that title. When the title is not in the list, the chosen page was retired: say so and offer to choose again, as for the other rows. For a BRON address, propose the closest page. For an old article or FAQ, propose only a page on the same topic; with none, leave it without a target, and it stays live. Give a one-line reason for each: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
 
 The preview does not run CADE's checks. A crawled page at an old address is refused unless that row reads `not_needed` or `keep`. When the person says no page fits a row, report it as left without a target and go on to row 14.
 
@@ -204,7 +204,7 @@ The preview does not run CADE's checks. A crawled page at an old address is refu
 
 Report `counts`, then the pages on hold by address: they stay where they are. Name any rows left without a target, waiting on a chosen page, or checked by hand. Say how many pages are kept (`keep`): they stay live, and `keep` is not an open step.
 
-`replaced_articles` are map articles a funnel page replaced. Staff may redirect them too: give `replaced_lines` the same way as `lines`. No check covers them, so staff open each old address to see it.
+`replaced_articles` are map articles a funnel page replaced. Staff may redirect them too: give `replaced_lines` the same way as `lines`. No check covers them, so staff open each old address to see it. CADE gives no Search Console figures for them: say so when you give the lines, and never call it no traffic.
 
 Name the settled rows too, each with its reason.
 
