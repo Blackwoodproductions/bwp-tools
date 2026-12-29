@@ -11,6 +11,7 @@ Takes a moved domain through its new pages, then its old addresses. Each run nam
 
 - CADE never creates, changes or removes a redirect, and neither do you. Staff add each one on the site: in the site's redirect plugin on WordPress, on the customer's web host for Hosted.
 - A Resources page that carries partner links (`on_hold_partner_links`) is never redirected, whatever its target or check says. Never offer it or put it in a list to copy.
+- A `keep` row is an old article or FAQ with no page on its topic. The page stays live: never offer the row or put it in a list to copy. Redirect it only when a person names a page on the same topic, through `redirect_target_set`.
 - Delete an old keyword only after its rows read `working`. Do not delete or withdraw its publications before that either: those routes are not guarded.
 - Before any write, show the exact change and wait for a yes naming the domain. `redirect_check` is the exception: it changes nothing on the site and only stores what it saw.
 - Admin tools refuse other people. Say that an admin has to run that step, and stop.
@@ -134,19 +135,19 @@ When staff say the seen destination is the right one, set it as the target as be
 
 ### Rows with no target
 
-These rows have no page coming: none, retired or left out. Propose the closest page for each, with a one-line reason: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
+These rows wait for a page and none is coming: BRON pages with no page, and articles or FAQs whose page was retired or is not live. Propose the closest page for each, with a one-line reason: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
 
-The preview does not run CADE's checks. A crawled page at an old address is refused unless that row reads `not_needed`. When the person says no page fits a row, report it as left without a target and go on to row 14.
+The preview does not run CADE's checks. A crawled page at an old address is refused unless that row reads `not_needed` or `keep`. When the person says no page fits a row, report it as left without a target and go on to row 14.
 
 ### Nothing left
 
-Report `counts`, then the pages on hold by address: they stay where they are. Name any rows left without a target or checked by hand.
+Report `counts`, then the pages on hold by address: they stay where they are. Name any rows left without a target or checked by hand. Say how many pages are kept (`keep`): they stay live, and `keep` is not an open step.
 
 `replaced_articles` are map articles a funnel page replaced. Staff may redirect them too: give `replaced_lines` the same way as `lines`. No check covers them, so staff open each old address to see it.
 
 Once a keyword's rows all read `working` and the old keyword is deleted, link sync removes the old pages at its next run; `wp-migration:link-sync` starts one and writes to the live site. Link sync also asks each old address once, live, just before it removes the page. On WordPress only the old Resources page goes for now: WordPress refuses the way CADE trashes an article, so the old article stays, and its redirect hides it. Leave it, and expect verification row 2 to list the keyword's id.
 
-A keyword with a `not_needed` row, or one on hold, keeps **all** its old pages after it is deleted. On a Hosted site link sync keeps just those pages, and any dropped page whose redirect does not work yet, and updates the rest of the site as normal.
+A keyword with a `not_needed` or `keep` row, or one on hold, keeps **all** its old pages after it is deleted. On a Hosted site link sync keeps just those pages, and any dropped page whose redirect does not work yet, and updates the rest of the site as normal.
 
 ## Not here
 
