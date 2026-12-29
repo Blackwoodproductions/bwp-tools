@@ -107,6 +107,21 @@ api_write("POST", "{wp}/media", confirm_path="{wp}/media",
 - Write selectors as the live page shows them. CADE's own article classes (`cade-…`) carry a per-site prefix on the page; the plugin renames `cade-` selectors in this block too, so either form matches.
 - `""` clears the block. To undo, send back the block from step 1.
 
+## FAQ status
+
+CADE's FAQs are at `faqs` and `faqs/{id}`. Only their status changes here, to take one off the site or put it back; CADE itself writes, creates and removes them.
+
+1. **Find it:** `api_get("{wp}/faqs", {"search": "...", "status": "publish,draft", "context": "edit", "_fields": "id,title,status,link"})`.
+2. **Show the change:** the site, the question, its status now and the new one. Wait for a clear yes.
+3. **Send it**, with `status` `draft` or `publish` and no other field:
+
+   ```
+   api_write("PUT", "{wp}/faqs/{id}", confirm_path="{wp}/faqs/{id}",
+             body={"confirm_route": "faqs/{id}", "body": {"status": "draft"}})
+   ```
+
+4. **Check it:** read the FAQ back, then open its address with `?v=` and a new number. A draft answers 404. If visitors still get the page without `?v=`, use the `clear-cache` skill.
+
 ## FAQ address
 
 `seo-toolkit/faq-base` is the address the site's FAQ pages sit under: `/cade-faq/{question}/` on a site that had FAQs before plugin 0.17.0, `/faq/{question}/` on a site that started after. Moving it changes the address of every FAQ on the site at once, so move it only when the person asks for it.
@@ -217,7 +232,7 @@ CADE answers with a code. Explain it and give the next step:
 | `ACCESS_LEVEL_TOO_LOW` | The connection's `wordpress_access_level` does not open that group; `api_get("{wp}")` shows what it allows |
 | `PROTECTED_USER`, `PROTECTED_PLUGIN` | The publishing user or plugin; not changeable here |
 | `SETTING_NOT_ALLOWED` | The site address or permalink structure. The FAQ and blog bases move through their own routes above |
-| `PARAMETER_NOT_ALLOWED` | `force`, `rest_route`, or a name starting with `_` other than `_fields` and `_embed`. A write takes its values in `body` |
+| `PARAMETER_NOT_ALLOWED` | `force`, `rest_route`, or a name starting with `_` other than `_fields` and `_embed`; or a FAQ write holding anything but `status` `publish` or `draft`. A write takes its values in `body` |
 | `ROLE_REQUIRED` | On a site at the users level a new user needs `roles`, editor or below |
 | `CONFIRMATION_MISMATCH` | `confirm_route` did not repeat the route. Nothing was sent |
 | `BODY_TOO_LARGE` | Keep the body under 512,000 bytes |
