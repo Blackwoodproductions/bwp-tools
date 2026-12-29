@@ -40,7 +40,7 @@ Work down the table and stop at the **first** row that holds. Read only what tha
 | 13 | `redirect_list(domain, state="waiting_for_page")` | it has rows the person has not left without a target | [Choose their targets](#rows-with-no-target) |
 | 14 | `redirect_list` | none of the above | On WordPress, first check whether the plugin redirects a page on hold (the end of [Undo redirects](#undo-redirects)). Then [report the end](#nothing-left) |
 
-A redirect row is **settled** when, in this conversation, it was skipped, left out, undone, checked by hand or left for staff to correct, unless its target changed since.
+A redirect row is **settled** when, in this conversation, it was applied and its re-check reported, skipped, left out, undone, checked by hand or left for staff to correct, unless its target changed since.
 
 Here "the plan" is `api_get("/domains/{domain}/funnel-plan")`, "new-pages" is `api_get("/domains/{domain}/funnel-plan/new-pages")`, and "keywords without pages" is `api_get("/domains/{domain}/funnel-plan/keywords-without-pages", params={"per_page": 50, "page": n})`. An answer marked `truncated` is not the whole list: ask for smaller pages.
 
@@ -131,7 +131,7 @@ Publishing queues a crawl of the page: say to resume in a few minutes. If still 
 7. Send the ids of that yes with `dry_run=False`, at most 25 a call. CADE checks each address live before and after.
 8. Report each row in `applied` with its `state` and `check.reason`, and each row in `skipped` with its reason from the table. For an applied row with `check.cached` true, clear the cache (`wordpress:clear-cache`) and call `redirect_check` with its id. An applied row whose `check` or `check.cached` is empty was not checked again after the change: call `redirect_check` with its id.
 
-Do not offer a settled row again. When every `ready` row is applied or settled, go on to row 12 of the table.
+Do not offer a settled row again. When every `ready` row is settled, go on to row 12 of the table.
 
 | `reason` | Say |
 |---|---|
