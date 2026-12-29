@@ -11,7 +11,7 @@ Takes a moved domain through its new pages, then its old addresses. Each run nam
 
 - Make and undo redirects only through `redirect_apply` and `redirect_remove`, after a yes that names the domain. The yes covers only the rows shown. Where these tools cannot be used, or the person prefers it, staff add the redirects themselves from [the CSV](#redirects-by-csv).
 - A Resources page that carries partner links (`on_hold_partner_links`) is never redirected, whatever its target or check says. Never offer it or put it in a list to copy.
-- Our own old articles and FAQs stay live and read `not_needed`. Only the old package's articles and Resources pages are redirected. Redirect an old article or FAQ only when the person picks its target with `redirect_target_set`.
+- A `keep` row is an old article or FAQ with no page on its topic. The page stays live: never offer or apply the row, or put it in a list to copy. Redirect it only when a person names a page on the same topic: set that page as under [Rows with no target](#rows-with-no-target), then call `redirect_check` with its id and read the row again: `ready` goes to [Ready rows](#ready-rows), `wrong_target` to [Wrong rows](#wrong-rows), and `waiting_for_page` waits until that page is live. An old article or FAQ that has a page on its topic is offered like any other row.
 - Delete an old keyword only after its rows read `working`. Do not delete or withdraw its publications before that either: those routes are not guarded.
 - Before any write, show the exact change and wait for a yes naming the domain. `redirect_check` is the exception: it changes nothing on the site and only stores what it saw.
 - Admin tools refuse other people. Say that an admin has to run that step, and stop.
@@ -137,7 +137,7 @@ Do not offer a settled row again. When every `ready` row is settled, go on to ro
 | `reason` | Say |
 |---|---|
 | `partner_links` | The page carries partner links and stays |
-| `not_needed` | The old page stays, so it needs no redirect |
+| `not_needed` | The old page stays, so it needs no redirect. A `keep` row gives this reason too |
 | `no_target` | It has no page to lead to: [choose one](#rows-with-no-target) |
 | `address_not_supported` | The plugin cannot take the old or the new address, such as the home page, another host, or one with a query or a port. Staff can add this redirect by hand |
 | `already_works` | It already leads to its new page |
@@ -167,7 +167,7 @@ Only redirects made through `redirect_apply` can be undone here. One that staff 
 
 1. On a Hosted site, say there is nothing to undo here and stop. Otherwise preview with `redirect_remove(domain, confirm_domain=domain, ids=[...])` for named rows, at most 25 ids a call, or `all=True` for every redirect CADE made on the site. It changes nothing. When `would_remove` is empty, say there is nothing to undo and stop.
 2. Show old page and new page for each row in `would_remove`. A row with `id` null is no longer in the list; only `all=True` removes it. Name the rows in `not_on_site`: CADE holds no redirect for them. Leave out `unknown_ids`, or the real call is refused.
-3. Say that each old address shows its old page again, or "not found" when that page is gone. A browser that opened the address before can keep redirecting for up to 1 hour. An undone row can return to the list as `ready`, so a later run or CSV will propose it again. Take a yes.
+3. Say that each old address shows its old page again, or "not found" when that page is gone. A browser that opened the address before can keep redirecting for up to 1 hour. An undone row can return to the list as `ready`, so a later run or CSV will propose it again. For an old article or FAQ whose target a person chose, also offer `redirect_target_set` with `clear=True` after the undo: with no page on its topic it reads `keep` again. Take a yes.
 4. Send it with `dry_run=False`. An `all` removal takes 25 a call: repeat it until `remaining` is 0. For a failed call, follow the list under [Ready rows](#ready-rows).
 5. Report `removed` and `skipped`. For a removed row with `check.cached` true, clear the cache and check it again, as for an applied row. An undone row is settled.
 
@@ -185,13 +185,13 @@ When staff say the seen destination is the right one, set it as the target as be
 
 ### Rows with no target
 
-These rows have no page coming: none, retired or left out. Propose the closest page for each, with a one-line reason: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
+These rows have no live page to lead to: a BRON address with no page, or any old address whose page was retired, left out or is not live. For a BRON address, propose the closest page. For an old article or FAQ, propose only a page on the same topic; with none, leave it without a target, and it stays live. Give a one-line reason for each: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
 
-The preview does not run CADE's checks. A crawled page at an old address is refused unless that row reads `not_needed`. When the person says no page fits a row, report it as left without a target and go on to row 14.
+The preview does not run CADE's checks. A crawled page at an old address is refused unless that row reads `not_needed` or `keep`. When the person says no page fits a row, report it as left without a target and go on to row 14.
 
 ### Nothing left
 
-Report `counts`, then the pages on hold by address: they stay where they are. Name any rows left without a target or checked by hand.
+Report `counts`, then the pages on hold by address: they stay where they are. Name any rows left without a target or checked by hand. Say how many pages are kept (`keep`): they stay live, and `keep` is not an open step.
 
 `replaced_articles` are map articles a funnel page replaced. Staff may redirect them too: give `replaced_lines` the same way as `lines`. No check covers them, so staff open each old address to see it.
 
@@ -199,7 +199,7 @@ Name the settled rows too, each with its reason.
 
 Once a keyword's rows all read `working` and the old keyword is deleted, link sync removes the old pages at its next run; `wp-migration:link-sync` starts one and writes to the live site. Link sync also asks each old address once, live, just before it removes the page. On WordPress only the old Resources page goes for now: WordPress refuses the way CADE trashes an article, so the old article stays, and its redirect hides it. Leave it, and expect verification row 2 to list the keyword's id.
 
-A keyword with a `not_needed` row, or one on hold, keeps **all** its old pages after it is deleted. On a Hosted site link sync keeps just those pages, and any dropped page whose redirect does not work yet, and updates the rest of the site as normal.
+A keyword with a `not_needed` or `keep` row, or one on hold, is not deleted here (its rows never all read `working`). If a person deleted it anyway, it keeps **all** its old pages. On a Hosted site link sync keeps just those pages, and any dropped page whose redirect does not work yet, and updates the rest of the site as normal.
 
 ## Not here
 
