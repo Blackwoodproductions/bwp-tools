@@ -9,7 +9,7 @@ Takes a moved domain through its new pages, then its old addresses. Each run nam
 
 ## Always
 
-- Make and undo redirects only through `redirect_apply` and `redirect_remove`, after a yes that names the domain. The yes covers only the rows shown. Where these tools cannot be used, or the person prefers it, staff add the redirects themselves from [the CSV](#redirects-by-csv).
+- Make and undo redirects only through `redirect_apply` and `redirect_remove`, after a yes that names the domain. The yes covers only the rows shown, and a row with clicks also needs [its own yes](#search-console-figures). Where these tools cannot be used, or the person prefers it, staff add the redirects themselves from [the CSV](#redirects-by-csv).
 - A Resources page that carries partner links (`on_hold_partner_links`) is never redirected, whatever its target or check says. Never offer it or put it in a list to copy.
 - A `keep` row is an old article or FAQ with no page on its topic. The page stays live: never offer or apply the row, or put it in a list to copy. Redirect it only when a person names a page on the same topic: set that page as under [Rows with no target](#rows-with-no-target), then call `redirect_check` with its id and read the row again: `ready` goes to [Ready rows](#ready-rows), `wrong_target` to [Wrong rows](#wrong-rows), and `waiting_for_page` waits until that page is live. An old article or FAQ that has a page on its topic is offered like any other row.
 - Delete an old keyword only after its rows read `working`. Do not delete or withdraw its publications before that either: those routes are not guarded.
@@ -37,7 +37,7 @@ Work down the table and stop at the **first** row that holds. Read only what tha
 | 10 | `topical_map`; new-pages | there is no map, or `pages_not_on_map` is above 0, or `revision_open` is true | [Build or revise the map](#map-job) |
 | 11 | `redirect_list(domain, state="ready")` | it has rows that are not settled | [Apply the redirects](#ready-rows) |
 | 12 | `redirect_list(domain, state="wrong_target")` | it has rows that are not settled | [Correct them](#wrong-rows) |
-| 13 | `redirect_list(domain, state="waiting_for_page")` | it has rows the person has not left without a target | [Choose their targets](#rows-with-no-target) |
+| 13 | `redirect_list(domain, state="waiting_for_page")` | it has rows whose `target_source` is not `chosen` and that the person has not left without a target | [Choose their targets](#rows-with-no-target) |
 | 14 | `redirect_list` | none of the above | On WordPress, first check whether the plugin redirects a page on hold (the end of [Undo redirects](#undo-redirects)). Then [report the end](#nothing-left) |
 
 A redirect row is **settled** when, in this conversation, it was applied and its re-check reported, skipped (in a preview's `will_skip` or the real call's `skipped`), left out, undone, checked by hand or left for staff to correct, unless its target changed since. An applied row whose re-check reads `wrong_target` is not settled until row 12 has given its advice.
@@ -127,9 +127,9 @@ Publishing queues a crawl of the page: say to resume in a few minutes. If still 
 3. On a WordPress site, read `cutover_record(domain)`. CADE knows new partner links only from the last full link sync. When there is no record, or `link_synced_at` is empty or older than 24 hours, say so and let the person decide whether `wp-migration:link-sync` runs first. After a sync, start again at step 2: rows can have gone on hold.
 4. On a Hosted site, or when the person chooses the CSV, go to [Redirects by CSV](#redirects-by-csv).
 5. Preview with `redirect_apply(domain, confirm_domain=domain, ids=[...])`, at most 25 ids a call, until every row is previewed. It changes nothing.
-6. Show old page and new page for each row in `would_redirect`, with the rows whose `target_source` is `services_page` apart: they lead to the services page because no closer page was found. Show the rows in `will_skip` as not redirected, with the reason. Leave out `unknown_ids`, or the real call is refused.
-7. Take one yes for the list, less any row the person leaves out.
-8. Send the ids of that yes with `dry_run=False`, at most 25 a call. CADE checks each address live before and after.
+6. Show old page and new page for each row in `would_redirect`, with its [figures](#search-console-figures), the most clicks first. Put the rows whose `target_source` is `services_page` apart: they lead to the services page because no closer page was found. Show the rows in `will_skip` as not redirected, with the reason. Leave out `unknown_ids`, or the real call is refused.
+7. Take one yes for the list, less any row the person leaves out. A row with clicks is not under that yes: it needs [its own](#search-console-figures).
+8. Send the ids the person said yes to with `dry_run=False`, at most 25 a call. CADE checks each address live before and after.
 9. Report each row in `applied` with its `state` and `check.reason`, and each row in `skipped` with its reason from the table. For an applied row with `check.cached` true, clear the cache (`wordpress:clear-cache`) and call `redirect_check` with its id. An applied row whose `check` or `check.cached` is empty was not checked again after the change: call `redirect_check` with its id.
 
 Do not offer a settled row again. When every `ready` row is settled, go on to row 12 of the table.
@@ -155,11 +155,21 @@ When a call to `redirect_apply` or `redirect_remove` fails:
 
 A check of `unreachable` may mean the site blocks our server. Say so and ask staff to open the old address themselves. A row they confirm by hand is reported as checked by hand and is settled.
 
+### Search Console figures
+
+`redirect_list` gives `search_console` (`state`, `window_start`, `window_end`) and, on each row, `figures`: `clicks`, `impressions` and `position` (the average, empty when the page was never shown). Take them from that answer: `redirect_check`, `redirect_apply` and `redirect_target_set` answer null for both. Show them before any yes to a `ready` row, or to applying a row again.
+
+- `state` is `connected`: show each row's clicks, impressions and position with the window, the most clicks first. A page without visits reads 0 and 0. Ask for each row with clicks above 0 by name before it is applied or goes into the CSV. Without that yes, leave it out: a row left out is settled. Rows with 0 clicks go under the one yes for the list. A row already answered is not asked again unless its target changed.
+- Any other `state`, or an answer without these fields (an older connector or CADE): say "no Search Console data", with the state in plain words (`not_connected`: not connected; `arriving`: figures are still arriving; `no_history`: there is nothing to read; no fields: the tool gave none). Never say "no traffic" or "no clicks". Say that CADE cannot see whether the pages bring visitors, then take the one yes for the list.
+
+Figures help the person judge. They never change a row's state or target: a `keep` row stays kept, with or without clicks.
+
 ### Redirects by CSV
 
 1. Read `redirect_list(domain, state="ready")` again, so the file holds no row already applied.
-2. Give `lines` (CSV rows: old address, new address), less the settled rows, as a .csv file, and say where it goes: the import of the site's redirect plugin on WordPress, the customer's web host for Hosted. Keep in the file the rows skipped as `address_not_supported` or `unreachable`, unless they were also left out, undone or checked by hand: staff can add those by hand. Ask for permanent (301) redirects, straight to the new address.
-3. When the person says they are added, call `redirect_check` with the ids of the rows just given, at most 25 a call, and report each row's `check.reason`.
+2. Show those rows with their [figures](#search-console-figures) and take the yeses described there.
+3. Give `lines` (CSV rows: old address, new address), less the settled rows, as a .csv file, and say where it goes: the import of the site's redirect plugin on WordPress, the customer's web host for Hosted. Keep in the file the rows skipped as `address_not_supported` or `unreachable`, unless they were also left out, undone or checked by hand: staff can add those by hand. Ask for permanent (301) redirects, straight to the new address.
+4. When the person says they are added, call `redirect_check` with the ids of the rows just given, at most 25 a call, and report each row's `check.reason`.
 
 ### Undo redirects
 
@@ -167,9 +177,10 @@ Only redirects made through `redirect_apply` can be undone here. One that staff 
 
 1. On a Hosted site, say there is nothing to undo here and stop. Otherwise preview with `redirect_remove(domain, confirm_domain=domain, ids=[...])` for named rows, at most 25 ids a call, or `all=True` for every redirect CADE made on the site. It changes nothing. When `would_remove` is empty, say there is nothing to undo and stop.
 2. Show old page and new page for each row in `would_remove`. A row with `id` null is no longer in the list; only `all=True` removes it. Name the rows in `not_on_site`: CADE holds no redirect for them. Leave out `unknown_ids`, or the real call is refused.
-3. Say that each old address shows its old page again, or "not found" when that page is gone. A browser that opened the address before can keep redirecting for up to 1 hour. An undone row can return to the list as `ready`, so a later run or CSV will propose it again. For an old article or FAQ whose target a person chose, also offer `redirect_target_set` with `clear=True` after the undo: with no page on its topic it reads `keep` again. Take a yes.
+3. Say that each old address shows its old page again, or "not found" when that page is gone. A browser that opened the address before can keep redirecting for up to 1 hour. An undone row can return to the list as `ready`, so a later run or CSV will propose it again. For an old article or FAQ whose target a person chose, also offer `redirect_target_set` with `clear=True` after the undo: with no page on its topic it reads `keep` again (`kind` and `target_source` are in `redirect_list`). Take a yes for the removal, and note which rows the person also wants cleared.
 4. Send it with `dry_run=False`. An `all` removal takes 25 a call: repeat it until `remaining` is 0. For a failed call, follow the list under [Ready rows](#ready-rows).
 5. Report `removed` and `skipped`. For a removed row with `check.cached` true, clear the cache and check it again, as for an applied row. An undone row is settled.
+6. For each row in `removed` whose clear the person said yes to, preview `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, clear=True)`, show the change, send it with `dry_run=False`, and report it. Never clear a target when its removal failed or was skipped, or without that yes.
 
 **A page on hold for partner links that the plugin redirects** hides its partner links. Before you report pages on hold on a WordPress site, preview `redirect_remove` with their ids, at most 25 a call (admins only). For each row in `would_remove`, say that the page is on hold but redirected, and offer the undo. On a 409 or any other refusal, report the pages on hold as usual, say that their redirects were not checked, and do not offer the plugin update.
 
@@ -177,7 +188,7 @@ Only redirects made through `redirect_apply` can be undone here. One that staff 
 
 1. Call `redirect_check(domain, ids=[...])` with their ids, at most 25 a call. Only this answer says whether what it saw was `cached`.
 2. For a row with `check.cached` true, clear the cache (`wordpress:clear-cache`, or the host's) and check that id again.
-3. For each row still `wrong_target`, say what was seen (`check.reason`, `check.location`) and what to change: a temporary redirect becomes permanent (301), a chain points straight at the target, another destination becomes the target. A row that `redirect_apply` previews with `on_site` true has a redirect CADE made: offer to apply it again. If it still reads `wrong_target`, another redirect on the site answers first, and staff correct that one.
+3. For each row still `wrong_target`, say what was seen (`check.reason`, `check.location`) and what to change: a temporary redirect becomes permanent (301), a chain points straight at the target, another destination becomes the target. A row that `redirect_apply` previews with `on_site` true has a redirect CADE made: offer to apply it again (a row with clicks needs [its own yes](#search-console-figures)). If it still reads `wrong_target`, another redirect on the site answers first, and staff correct that one.
 
 A row left for staff to correct is settled; go on to row 13 of the table.
 
@@ -185,13 +196,13 @@ When staff say the seen destination is the right one, set it as the target as be
 
 ### Rows with no target
 
-These rows have no live page to lead to: a BRON address with no page, or any old address whose page was retired, left out or is not live. For a BRON address, propose the closest page. For an old article or FAQ, propose only a page on the same topic; with none, leave it without a target, and it stays live. Give a one-line reason for each: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
+These rows have no live page to lead to: a BRON address with no page, or any old address whose page was retired, left out or is not live. A `waiting_for_page` row whose `target_source` is `chosen` already has the page a person picked and waits for it to go live: do not offer to choose again, name it as waiting with its `target_title`. For a BRON address, propose the closest page. For an old article or FAQ, propose only a page on the same topic; with none, leave it without a target, and it stays live. Give a one-line reason for each: a funnel page from the funnel pages list, or a crawled page from `site_pages(domain)`. Preview with `redirect_target_set(domain, confirm_domain=domain, old_address_id={id}, funnel_page_id={page})` (or `url={address}` for a crawled page), show the target the row has today and the one it would get, and on a yes send it with `dry_run=False`. `clear=True` puts a row back on the automatic choice.
 
 The preview does not run CADE's checks. A crawled page at an old address is refused unless that row reads `not_needed` or `keep`. When the person says no page fits a row, report it as left without a target and go on to row 14.
 
 ### Nothing left
 
-Report `counts`, then the pages on hold by address: they stay where they are. Name any rows left without a target or checked by hand. Say how many pages are kept (`keep`): they stay live, and `keep` is not an open step.
+Report `counts`, then the pages on hold by address: they stay where they are. Name any rows left without a target, waiting on a chosen page, or checked by hand. Say how many pages are kept (`keep`): they stay live, and `keep` is not an open step.
 
 `replaced_articles` are map articles a funnel page replaced. Staff may redirect them too: give `replaced_lines` the same way as `lines`. No check covers them, so staff open each old address to see it.
 
