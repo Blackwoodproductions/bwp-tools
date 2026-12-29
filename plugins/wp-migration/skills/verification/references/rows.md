@@ -4,7 +4,7 @@ Source: `app/domain/content_publishing/bron/verify.py` in cade-service (the auth
 
 **WAF-prone rows (4, 5, 17).** These probe the site's old addresses without following redirects and expect a 301. A Cloudflare/WAF-fronted site can answer CADE a block and score them `FAIL` although a browser gets the right 301. Before acting on one of these, open the listed address in a browser. Current code reads these redirects through CADE's proxy ladder (direct, then proxies); the runbook's "direct httpx" wording is older, so false FAILs are less likely than it says but still possible. Row 4 also reads each post's REST meta through the same ladder.
 
-**Redirect list (rows 2, 4, 5, 10, 11 and 17).** A working redirect that staff added from the domain's redirect list (`redirect_list` reads the row `working`) is correct. Never delete one to turn a row green. When a redirected address gives CADE's server no usable answer and that is the only problem, rows 1, 10 and 11 read `MANUAL`: open the address in a browser.
+**Redirect list (rows 2, 4, 5, 10, 11 and 17).** A working redirect that staff or CADE added from the domain's redirect list (`redirect_list` reads the row `working`) is correct. Never delete one to turn a row green. When a redirected address gives CADE's server no usable answer and that is the only problem, rows 1, 10 and 11 read `MANUAL`: open the address in a browser.
 
 | # | Row | Checks | Typical FAIL cause | Do this |
 |---|---|---|---|---|
