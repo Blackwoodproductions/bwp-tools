@@ -35,10 +35,12 @@ Work down the table and stop at the **first** row that holds. Read only what tha
 | 8 | [the funnel pages](#funnel-pages-list), all of them | a page is not `live`, its `map_wait` is not `passed_over`, and the person has not left it out | [Publish the next page](#planned-pages) |
 | 9 | the funnel pages; `topical_map` | a `live` page is not read yet | [Crawl](#crawl) |
 | 10 | `topical_map`; new-pages | there is no map, or `pages_not_on_map` is above 0, or `revision_open` is true | [Build or revise the map](#map-job) |
-| 11 | `redirect_list(domain, state="ready")` | it has rows not yet skipped, left out or undone in this conversation | [Apply the redirects](#ready-rows) |
-| 12 | `redirect_list(domain, state="wrong_target")` | it has rows | [Correct them](#wrong-rows) |
+| 11 | `redirect_list(domain, state="ready")` | it has rows that are not settled | [Apply the redirects](#ready-rows) |
+| 12 | `redirect_list(domain, state="wrong_target")` | it has rows that are not settled | [Correct them](#wrong-rows) |
 | 13 | `redirect_list(domain, state="waiting_for_page")` | it has rows the person has not left without a target | [Choose their targets](#rows-with-no-target) |
-| 14 | `redirect_list` | none of the above | [Report the end](#nothing-left) |
+| 14 | `redirect_list` | none of the above | On WordPress, first check whether the plugin redirects a page on hold (the end of [Undo redirects](#undo-redirects)). Then [report the end](#nothing-left) |
+
+A redirect row is **settled** when, in this conversation, it was skipped, left out, undone, checked by hand or left for staff to correct, unless its target changed since.
 
 Here "the plan" is `api_get("/domains/{domain}/funnel-plan")`, "new-pages" is `api_get("/domains/{domain}/funnel-plan/new-pages")`, and "keywords without pages" is `api_get("/domains/{domain}/funnel-plan/keywords-without-pages", params={"per_page": 50, "page": n})`. An answer marked `truncated` is not the whole list: ask for smaller pages.
 
@@ -129,7 +131,7 @@ Publishing queues a crawl of the page: say to resume in a few minutes. If still 
 7. Send the ids of that yes with `dry_run=False`, at most 25 a call. CADE checks each address live before and after.
 8. Report each row in `applied` with its `state` and `check.reason`, and each row in `skipped` with its reason from the table. For an applied row with `check.cached` true, clear the cache (`wordpress:clear-cache`) and call `redirect_check` with its id. An applied row whose `check` or `check.cached` is empty was not checked again after the change: call `redirect_check` with its id.
 
-Do not offer a skipped or left-out row again in this conversation, unless its target changed; then go on to row 12.
+Do not offer a settled row again. When every `ready` row is applied or settled, go on to row 12 of the table.
 
 | `reason` | Say |
 |---|---|
@@ -150,31 +152,33 @@ When a call to `redirect_apply` or `redirect_remove` fails:
 - **422**: stop and give the tool's words.
 - **No answer at all**: preview again to see what the site holds before you send anything.
 
-A check of `unreachable` may mean the site blocks our server. Say so and ask staff to open the old address themselves. A row they confirm by hand is reported as checked by hand; do not ask for it again in this conversation.
+A check of `unreachable` may mean the site blocks our server. Say so and ask staff to open the old address themselves. A row they confirm by hand is reported as checked by hand and is settled.
 
 ### Redirects by CSV
 
 1. Read `redirect_list(domain, state="ready")` again, so the file holds no row already applied.
-2. Give `lines` (CSV rows: old address, new address), less any row left out or undone in this conversation, as a .csv file, and say where it goes: the import of the site's redirect plugin on WordPress, the customer's web host for Hosted. Ask for permanent (301) redirects, straight to the new address.
+2. Give `lines` (CSV rows: old address, new address), less the settled rows, as a .csv file, and say where it goes: the import of the site's redirect plugin on WordPress, the customer's web host for Hosted. Keep in the file the rows skipped as `address_not_supported` or `unreachable`, unless they were also left out, undone or checked by hand: staff can add those by hand. Ask for permanent (301) redirects, straight to the new address.
 3. When the person says they are added, call `redirect_check` with the ids of the rows just given, at most 25 a call, and report each row's `check.reason`.
 
 ### Undo redirects
 
 Only redirects made through `redirect_apply` can be undone here. One that staff added is never touched: staff remove it on the site.
 
-1. Preview with `redirect_remove(domain, confirm_domain=domain, ids=[...])` for named rows, at most 25 ids a call, or `all=True` for every redirect CADE made on the site. It changes nothing. When `would_remove` is empty, say there is nothing to undo and stop. A Hosted site has nothing to undo here.
+1. On a Hosted site, say there is nothing to undo here and stop. Otherwise preview with `redirect_remove(domain, confirm_domain=domain, ids=[...])` for named rows, at most 25 ids a call, or `all=True` for every redirect CADE made on the site. It changes nothing. When `would_remove` is empty, say there is nothing to undo and stop.
 2. Show old page and new page for each row in `would_remove`. A row with `id` null is no longer in the list; only `all=True` removes it. Name the rows in `not_on_site`: CADE holds no redirect for them. Leave out `unknown_ids`, or the real call is refused.
 3. Say that each old address shows its old page again, or "not found" when that page is gone. A browser that opened the address before can keep redirecting for up to 1 hour. An undone row can return to the list as `ready`, so a later run or CSV will propose it again. Take a yes.
 4. Send it with `dry_run=False`. An `all` removal takes 25 a call: repeat it until `remaining` is 0. For a failed call, follow the list under [Ready rows](#ready-rows).
-5. Report `removed` and `skipped`. For a removed row with `check.cached` true, clear the cache and check it again, as for an applied row. Do not offer to apply an undone row again in this conversation.
+5. Report `removed` and `skipped`. For a removed row with `check.cached` true, clear the cache and check it again, as for an applied row. An undone row is settled.
 
-**A page on hold for partner links that the plugin redirects** hides its partner links. Before you report pages on hold on a WordPress site, preview `redirect_remove` with their ids, at most 25 a call (admins only). For each row in `would_remove`, say that the page is on hold but redirected, and offer the undo. On a 409 or an admin refusal, report the pages on hold as usual, say that their redirects were not checked, and do not offer the plugin update.
+**A page on hold for partner links that the plugin redirects** hides its partner links. Before you report pages on hold on a WordPress site, preview `redirect_remove` with their ids, at most 25 a call (admins only). For each row in `would_remove`, say that the page is on hold but redirected, and offer the undo. On a 409 or any other refusal, report the pages on hold as usual, say that their redirects were not checked, and do not offer the plugin update.
 
 ### Wrong rows
 
 1. Call `redirect_check(domain, ids=[...])` with their ids, at most 25 a call. Only this answer says whether what it saw was `cached`.
 2. For a row with `check.cached` true, clear the cache (`wordpress:clear-cache`, or the host's) and check that id again.
 3. For each row still `wrong_target`, say what was seen (`check.reason`, `check.location`) and what to change: a temporary redirect becomes permanent (301), a chain points straight at the target, another destination becomes the target. A row that `redirect_apply` previews with `on_site` true has a redirect CADE made: offer to apply it again. If it still reads `wrong_target`, another redirect on the site answers first, and staff correct that one.
+
+A row left for staff to correct is settled; go on to row 13 of the table.
 
 When staff say the seen destination is the right one, set it as the target as below.
 
@@ -190,7 +194,7 @@ Report `counts`, then the pages on hold by address: they stay where they are. Na
 
 `replaced_articles` are map articles a funnel page replaced. Staff may redirect them too: give `replaced_lines` the same way as `lines`. No check covers them, so staff open each old address to see it.
 
-On a WordPress site, first check whether the plugin redirects a page on hold: see the end of [Undo redirects](#undo-redirects). Name the rows still `ready` because they were skipped, left out or undone, each with its reason.
+Name the settled rows too, each with its reason.
 
 Once a keyword's rows all read `working` and the old keyword is deleted, link sync removes the old pages at its next run; `wp-migration:link-sync` starts one and writes to the live site. Link sync also asks each old address once, live, just before it removes the page. On WordPress only the old Resources page goes for now: WordPress refuses the way CADE trashes an article, so the old article stays, and its redirect hides it. Leave it, and expect verification row 2 to list the keyword's id.
 
