@@ -180,7 +180,7 @@ A person always chooses the items, in the job's drawer on the Jobs page, or in t
 
 Write the changes to the page first, with `job_write` and a read back after each write, as in a page changes job. Give a removal `done_by_person`, with the steps in `reason`. A write that answers `409 PAGE_LOCKED` means the site's own pages are left unchanged: give the item `skipped` with that reason. CADE keeps a copy of the page before the first write here too, but `page_copy_restore` does not reach it.
 
-Then make each chosen redirect. **A merge's redirect waits for its content:** make it only when every other chosen item of that merge is `done`, or the merge has no other chosen item. Otherwise visitors lose what was not moved: make no call, and give the redirect `done_by_person`, with this in `reason`: "Move the content into {new} first, then set up a permanent redirect (301) from {old} to {new}."
+Then make each chosen redirect. **A merge's redirect waits for its content:** make it only when every other chosen item of that merge is `done`, or the merge has no other chosen item. Otherwise visitors lose what was not moved: make no call, and give the redirect `done_by_person`, with this in `reason`: "Move the content into {new} first, then set up a permanent redirect (301) from {old} to {new}." When a content item was `skipped` because of `409 PAGE_LOCKED`, give the redirect `skipped` too, with the same reason.
 
 Never send a redirect with `job_write`: CADE answers `409 ITEM_NOT_APPROVED`. In an unattended run make no redirect: `manual:work-jobs` "Unattended runs" says what to give the item. Otherwise, when the packet's `tools` list `recommendation_redirect`:
 
