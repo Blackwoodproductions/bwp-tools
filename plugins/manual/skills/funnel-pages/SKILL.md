@@ -89,7 +89,12 @@ The page may be the home page or of the site's own type, such as a theme's `serv
 
 - **Home page.** It has no slug in its address. List `api_get("{wp}/pages", {"_fields": "id,link", "per_page": 100})`, and the next pages with `page`, and keep the row whose `link` is the address.
 - **Not in `pages` or `posts`.** Find its id with `api_get("{wp}/search", {"search": "{words of the page's title}", "type": "post", "per_page": 100})`: keep the row whose `url` is the address, and read its `id` and `subtype`. Then `api_get("{wp}/types", {"context": "edit"})`: the `rest_base` of the type `subtype` names is `wp_type`. The type must read `viewable` true and `rest_namespace` `wp/v2`, or the site does not take it. CADE opens only `{wp_type}/{id}` of such a type, never its list.
-- **A home page that lists the latest posts** is no page on the site, so it has no id, and the check takes no plan for it on a site written from here, not even one with no items. Do not release the job, as it only comes back. With the operator there, say that the change is theirs to make in the site's theme or settings, and ask whether to skip the job (`job_skip`). In an unattended run, submit the plan with `wp_type` and `wp_id` empty until it answers `needs_person`, which takes the job out of the queue, and say why in your final message.
+- **A home page that lists the latest posts** is no page on the site, so it has no id, and no change can be written to it from here. Do not release or skip the job, and this is no page you failed to read. At `plan`, submit a plan with no items:
+  - `nothing_to_change`: why, up to 300 characters.
+  - `left_out`, in a recommendations job only: one `{recommendation_id, reason}` for every entry of `recommendations`, each named once, `reason` 10 to 300 characters. A page changes job sends no `left_out`.
+  - Leave out `items`, `approval`, and both `wp_type` and `wp_id`: giving one of the two is a finding. This is the exception to the packet's rule that asks for them.
+
+  A customer reads each `reason`: name no tool, no code and no product, such as "The home page lists your latest posts, so this change is made in the theme or site settings." The plan goes to `in_review`, where a person approves it with nothing to choose. `fixes` is skipped, the job completes, and each recommendation is Open again with its reason.
 
 ### Find the builder first
 
@@ -107,7 +112,7 @@ Suggest only what the page needs to serve `page.keyword` and `page.section_keywo
 
 At most 20 items. When the page already serves its keyword, send no items and say why in `nothing_to_change`. `last_job` shows what was suggested before: suggest again only what was not done. Leave `approval` out.
 
-`job_submit` as `manual:work-jobs` says. The checks: item ids are unique; `wp_type` and `wp_id` name the page at the job's address on a site written from here, and are empty elsewhere; no `suggested` text holds a phone number or price the profile does not. Each finding names one field, such as `items[2].suggested`, and says how to fix it. Fix every finding and send the whole output again.
+`job_submit` as `manual:work-jobs` says. The checks: item ids are unique; `wp_type` and `wp_id` name the page at the job's address on a site written from here (a plan with no items may leave both out), and are empty elsewhere; no `suggested` text holds a phone number or price the profile does not. Each finding names one field, such as `items[2].suggested`, and says how to fix it. Fix every finding and send the whole output again.
 
 ### Stop at Changes
 
