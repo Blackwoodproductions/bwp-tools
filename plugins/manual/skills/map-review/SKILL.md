@@ -182,7 +182,7 @@ At `save` CADE reads each chosen article once, applies every chosen edit, writes
 
 When the job completes, CADE records the review once: the pages it changed read `changed_last_review` until the next review, the pages chosen to write next are written first, the chosen recommendations open (below), and the package counts one review. A chosen `revise_map` then starts a revision. Read the results again with `map_results` and `map_recommendations`.
 
-**The chosen recommendations** are worked in recommendations jobs (`recommendations`, `manual:funnel-pages`), one per page and one per merge. They go on the Jobs board by themselves where CADE is set to do that; elsewhere they stay Open until a person schedules them in the app. Do not tell the person to start those jobs, and do not start one: `jobs_start` does not carry the type. To say where one stands, read its `status` in `map_recommendations`.
+**The chosen recommendations** are worked in recommendations jobs (`recommendations`, `manual:funnel-pages`), one per page and one per merge. They go on the Jobs board by themselves where CADE is set to do that; elsewhere they stay Open until a person schedules them in the app. Never start one: `jobs_start` does not carry the type. To say where one stands, read its `status` in `map_recommendations`. When it reads `open`, say that a person can schedule it in the app; otherwise say nothing about starting it.
 
 ## Never
 
