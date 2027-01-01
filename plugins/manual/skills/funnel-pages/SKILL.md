@@ -1,6 +1,6 @@
 ---
 name: funnel-pages
-description: Work a CADE funnel page job (funnel_page) or page changes job (page_changes) through cade-mcp. Funnel page - write the draft of one page of the approved funnel plan from the packet and confirmed profile alone, leave out a section whose fact is missing, a person always reviews it, CADE saves it to the site as a draft; publish with funnel_page_publish only when a person asks. Page changes - read a page the site already has whole, find its builder first, suggest only what its keyword needs with why, stop while a person chooses, then write each chosen change with job_write and read the page back, or give the steps (done_by_person). Use for a claimed funnel_page or page_changes job, "work funnel page job {id}", "work page changes job {id}", "write the page for {keyword} on {domain}", "redraft the page after my note", "fix the draft findings on job {id}", "suggest changes to {page} on {domain}", "publish the page for {keyword} on {domain}". Claiming, submitting and watching are manual:work-jobs.
+description: Work a CADE funnel page job (funnel_page), page changes job (page_changes) or recommendations job (recommendations) through cade-mcp. Funnel page - write the draft of one page of the approved funnel plan from the confirmed profile alone; a person reviews it, CADE saves it as a draft; publish only when a person asks. Page changes - read a page the site has whole, suggest what its keyword needs, stop while a person chooses, then write each chosen change and read it back. Recommendations - the same for what a map review or the topical map recommends for a page, a merge and its redirect included. Use for a claimed job of these types, "work funnel page job {id}", "work page changes job {id}", "work recommendations job {id}", "write the page for {keyword} on {domain}", "redraft the page after my note", "suggest changes to {page} on {domain}", "set up the redirect of recommendation {id} on {domain}", "publish the page for {keyword} on {domain}". Claiming, submitting and watching are manual:work-jobs.
 ---
 
 # manual: funnel-pages
@@ -133,3 +133,80 @@ An admin can put the copy CADE kept back on the site with `page_copy_restore(dom
 - Start the job, choose the changes for the person, or send `chat_approval` without their choice in this chat.
 - Suggest from a page you have not read whole, or state a fact the profile lacks.
 - Write a change the person did not choose, write to another page, or write to a builder's data the site has switched off.
+
+## Recommendations jobs
+
+A recommendations job (`recommendations`) carries out what the topical map or a map review recommends for one page of the site. Recommendations on one page share a job; a merge (`merge_pages`) always has a job of its own. It is made when recommendations go on the Jobs board: a person schedules them in the app, or CADE does where that is switched on. `jobs_start` does not carry it, so you never start one. Its stages are those of a page changes job, `plan` and `fixes`, both yours, and everything under "Page changes jobs" holds except where this section says otherwise.
+
+### Read the recommendations first
+
+The packet has no `last_job`, and its `page` has an `address`, a `title` and `search_console` figures but no keyword. `recommendations` takes the keyword's place. Read every entry before you read the page:
+
+- `id`, `kind`, `what` is asked and `why`;
+- `goal`: what it is for. Never promise a result from it;
+- `now`: the figures of the page it should improve, or null;
+- `page` and `other_page`, each with an `address` and a `title`. `other_page` is null when there is none.
+
+Then read the job's page whole and find its builder, as above. For a merge, read `other_page` whole too: you write only to `page`, but what is worth keeping comes from there.
+
+### Plan
+
+Send the fields of a page changes plan, with these added:
+
+- `items[].recommendation_id`: the recommendation the item carries out. One recommendation may take several items.
+- `items[].redirect_to`: set only on a redirect item (below).
+- `left_out`: one `{recommendation_id, reason}` for each recommendation no item carries out. Leave one out only with a reason, 10 to 300 characters: "The page already links to the drain cleaning page in its second paragraph." Each recommendation is in an item or in `left_out`, never in both, and none is missing.
+
+When every recommendation is left out, send no items and say why in `nothing_to_change`. At most 20 items, redirects included: the changes in the page's order, then the redirects.
+
+| `kind` | Items |
+|---|---|
+| `add_link` | The sentence of `page` that carries the link, its words and the address of `other_page` |
+| `fix_fact` | Each place on `page` that states the fact wrongly, corrected from `profile` |
+| `update_page` | The changes `what` and `why` ask for |
+| `merge_pages` | What is worth keeping from `other_page`, moved into `page`, then the redirect of `other_page` |
+| `prune_or_redirect` | The redirect of `page`; or, when no other page covers its topic, one item that says to remove it |
+
+**A redirect is an item of its own.** Only `merge_pages` and `prune_or_redirect` take one, and one recommendation takes one at most. Set `redirect_to` to a full `https://` or `http://` address on the domain's own host: no subdomain, no other site, and not the address being redirected. Fill the other fields as for any item: for Northgate Plumbing, `section` "Redirect", `now` "/drain-tips/ shows its own page", `suggested` "/drain-tips/ leads to /drain-cleaning/", and `why`.
+
+- **Merge.** `page` stays and `other_page` is redirected to it, so `redirect_to` is the address of `page`. A merge you carry out always has its redirect item: without it the check refuses the plan, and when the person does not choose it, or it is not made, the recommendation is Open again, whatever else was done. Say so when you show the items. When `other_page` is the one that should stay, or is the home page (which is never redirected), put the merge in `left_out` with that reason. A merge with no `other_page` takes no redirect item.
+- **Remove or redirect.** `redirect_to` is the closest page on the same topic, `other_page` when it fits. Never the home page: Google treats a page redirected there as a missing page. Only a merge whose `page` is the home page redirects to it. A job deletes nothing, so removing a page is a person's step.
+
+### Stop at Changes
+
+A person always chooses the items, in the job's drawer on the Jobs page, or in this chat (`chat_approval`). The Pages step does not show this job. Never choose for them.
+
+### Make the chosen changes
+
+Write the changes to the page first, with `job_write` and a read back after each write, as in a page changes job. Give a removal `done_by_person`, with the steps in `reason`. A write that answers `409 PAGE_LOCKED` means the site's own pages are left unchanged: give the item `skipped` with that reason. CADE keeps a copy of the page before the first write here too, but `page_copy_restore` does not reach it.
+
+Then make each chosen redirect. Never send one with `job_write`: CADE answers `409 ITEM_NOT_APPROVED`. In an unattended run make no redirect: `manual:work-jobs` "Unattended runs" says what to give the item. Otherwise, when the packet's `tools` list `recommendation_redirect`:
+
+1. Dry run: `recommendation_redirect(domain, confirm_domain, recommendation_id)`. It writes nothing and says what the real call would answer. Show the person `old_url`, `new_url`, `outcome` and `reason`.
+2. Unless the dry run answers `refused`, make the real call: the same call with `dry_run=false`. Make it also when the dry run answers `already_works`: only the real call records that the redirect works. The person's choice of the item is the yes for it.
+3. Read the answer, and give the item its outcome:
+
+| `outcome` | Means | Give the item |
+|---|---|---|
+| `works`, `already_works` | The old address leads to the new one | `done`, without `read_back` |
+| `ready` | The site holds the redirect, and `reason` is the step left | The step is the page cache: clear it with `job_write` on `seo-toolkit/cache` (no item, body `{"scope": "url", "url": "{old_url}"}`) and make the call again. The old address did not answer: make the call again in a few minutes. Any other step is a person's: ask for it, and make the call again once it is done. Still `ready`: `done_by_person`, with `reason` as the step |
+| `refused` | Nothing was changed; `reason` says why and what to do | `done_by_person`, with `reason` as the step |
+
+On a 502 or no answer, make the dry run again to see where it stands; the same call again is safe. `409 REDIRECT_BEING_MADE`: wait two minutes, then call again. `409 JOB_NOT_CLAIMED`: claim the job again. `409 PAGE_LOCKED`: give the item `skipped` with that reason. After any other 409 give the item `done_by_person`, with what CADE said and the step in `reason`.
+
+When `tools` does not list `recommendation_redirect` (a site not written from here, or a customer's assistant, which has no such tool), you make no redirect: give the item `done_by_person`, with the old address, the new address and "permanent redirect (301)" in `reason`.
+
+When the job ends, a recommendation is done only when every item chosen for it is `done`. With an item left for a person, or one not made, it is Open again and its drawer shows the reason.
+
+### A redirect after the job
+
+"Set up the redirect of recommendation {id} on {domain}" makes a redirect a person chose in a job that has ended. Make the dry run, show the two addresses and the answer, get the person's yes, then make the real call and read its answer as in the table above; on `ready`, tell the person the step and call again once it is done. One that works marks the recommendation done when its job left no other step. `409 ITEM_NOT_APPROVED`: no person chose a redirect for it, so it goes through a job first.
+
+**Undo**, only when a person asks: the same two calls with `remove=true`, the dry run first and the real call after their yes. It removes only the redirect this recommendation's own call made (`409 REDIRECT_NOT_MADE` when there is none) and opens the recommendation again. When the map was revised since, also give `topical_map_id`, the id of the version the recommendation is on, from `api_get("/domains/{domain}/topical-maps")`. It then opens on that older version, where it can only be read, and the redirect cannot be made again from there.
+
+### Never, in a recommendations job
+
+- Start the job, choose the changes for the person, or leave a recommendation out without a reason.
+- Redirect the page that stays, redirect to another site, or redirect to the home page outside a merge that keeps it.
+- Make or undo a redirect without its dry run, or call one `done` before the tool answered `works` or `already_works`.
+- Say that the work will raise a position or bring clicks.
