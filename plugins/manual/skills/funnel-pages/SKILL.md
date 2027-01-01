@@ -87,14 +87,16 @@ Read the page whole before you suggest anything: what the site stores and what a
 
 The page may be the home page or of the site's own type, such as a theme's `service` pages:
 
-- **Home page.** It has no slug in its address. List `api_get("{wp}/pages", {"_fields": "id,link", "per_page": 100})`, and the next pages with `page`, and keep the row whose `link` is the address.
-- **Not in `pages` or `posts`.** Find its id with `api_get("{wp}/search", {"search": "{words of the page's title}", "type": "post", "per_page": 100})`: keep the row whose `url` is the address, and read its `id` and `subtype`. Then `api_get("{wp}/types", {"context": "edit"})`: the `rest_base` of the type `subtype` names is `wp_type`. The type must read `viewable` true and `rest_namespace` `wp/v2`, or the site does not take it. CADE opens only `{wp_type}/{id}` of such a type, never its list.
-- **A home page that lists the latest posts** is no page on the site, so it has no id, and no change can be written to it from here. Do not release or skip the job, and this is no page you failed to read. At `plan`, submit a plan with no items:
-  - `nothing_to_change`: why, up to 300 characters.
-  - `left_out`, in a recommendations job only: one `{recommendation_id, reason}` for every entry of `recommendations`, each named once, `reason` 10 to 300 characters. A page changes job sends no `left_out`.
-  - Leave out `items`, `approval`, and both `wp_type` and `wp_id`: giving one of the two is a finding. This is the exception to the packet's rule that asks for them.
+- **Home page.** It has no slug in its address. First `api_get("{wp}/settings")`: `show_on_front` equal to `posts` means the home page lists the latest posts, which is no page on the site, so send the empty plan below. Otherwise list `api_get("{wp}/pages", {"_fields": "id,link", "per_page": 100})`, and the next pages with `page`, and keep the row whose `link` is the address.
+- **Not in `pages` or `posts`.** Find its id with `api_get("{wp}/search", {"search": "{words of the page's title}", "type": "post", "per_page": 100})`: keep the row whose `url` is the address, and read its `id` and `subtype`. Then `api_get("{wp}/types", {"context": "edit"})`: the `rest_base` of the type `subtype` names is `wp_type`. The type must read `viewable` true and `rest_namespace` `wp/v2`, or the site does not take it. CADE opens only `{wp_type}/{id}` of such a type, never its list. When `pages`, `posts` and every page of the `search` results hold no row for the address, or its type does not read that way, send the empty plan below. A read that fails or is refused is not that: it is a page you cannot read.
 
-  A customer reads each `reason`: name no tool, no code and no product, such as "The home page lists your latest posts, so this change is made in the theme or site settings." The plan goes to `in_review`, where a person approves it with nothing to choose. `fixes` is skipped, the job completes, and each recommendation is Open again with its reason.
+**The empty plan.** A home page that lists the latest posts, and a page whose type the site does not open or that no lookup above returns, have no id to write to. Send this only after that test or lookup, never for a page you can find. Do not release or skip the job, and this is no page you failed to read. At `plan`, submit a plan with no items:
+
+- `nothing_to_change`: why, up to 300 characters.
+- `left_out`, in a recommendations job only: one `{recommendation_id, reason}` for every entry of `recommendations`, each named once, `reason` 10 to 300 characters. A page changes job sends no `left_out`.
+- Leave out `items`, `approval`, and both `wp_type` and `wp_id`: giving one of the two is a finding. This is the exception to the packet's rule that asks for them.
+
+A customer reads `nothing_to_change` and each `reason`: name no tool, no code and no product, such as "The home page lists your latest posts, so this change is made in the theme or site settings.", or "This page is made by the site's theme, so the change is made there." The plan goes to `in_review`, where a person approves it with nothing to choose. `fixes` is skipped and the job completes. In a recommendations job, each recommendation is then Open again with its reason.
 
 ### Find the builder first
 
@@ -122,7 +124,9 @@ When the person chose the items in this chat, send them with the plan as `chat_a
 
 ### Make the chosen changes
 
-At `fixes`, make each item in `chosen` and nothing else, on the job's own page only:
+At `fixes`, make each item in `chosen` and nothing else, on the job's own page only.
+
+A customer can read every `reason`. Write it in plain words: name no tool, no error code and not CADE. Where the steps below say "that reason", give its meaning, such as "This site's own pages are left unchanged."
 
 - **Write** each change with `job_write(job_id, method, route, confirm_route, item_id, body)`, `item_id` the item's `id`. The routes are the page's `{wp_type}/{id}`, such as `pages/{id}` or `posts/{id}`, its `seo-toolkit/seo-fields/{id}`, its `seo-toolkit/elementor/documents/{id}`, and `seo-toolkit/cache` (no item, body `{"scope": "post", "id": {wp_id}}`) to clear the page cache after the last write. On Elementor, change a title, heading, text or link through the Elementor document, never the stored `content`. Write nothing to a page you could not read whole.
 - **CADE's refusals.** CADE writes a page changes job only to the page its plan names, and only through the domain's default WordPress connection: anything else is `409 JOB_PAGE_MISMATCH`. Before the job's first write to the page CADE keeps a copy of it; when it cannot, the write is refused with `502 PAGE_COPY_FAILED` and nothing was sent: send it again in a few minutes, once; if it is refused again, give the item `failed` with that reason. cade-mcp's `job_write` sends a page changes write through that same connection by itself.
@@ -168,14 +172,14 @@ Send the fields of a page changes plan, with these added:
 - `items[].redirect_to`: set only on a redirect item (below).
 - `left_out`: one `{recommendation_id, reason}` for each recommendation no item carries out. Leave one out only with a reason, 10 to 300 characters: "The page already links to the drain cleaning page in its second paragraph." Each recommendation is in an item or in `left_out`, never in both, and none is missing.
 
-When every recommendation is left out, send no items and say why in `nothing_to_change`. At most 20 items, redirects included: the changes in the page's order, then the redirects.
+When every recommendation is left out, send no items and say why in `nothing_to_change`. A customer reads it and each `reason`: name no tool, no code and no product. At most 20 items, redirects included: the changes in the page's order, then the redirects.
 
 | `kind` | Items |
 |---|---|
 | `add_link` | The sentence of `page` that carries the link, its words and the address of `other_page` |
 | `fix_fact` | Each place on `page` that states the fact wrongly, corrected from `profile` |
 | `update_page` | The changes `what` and `why` ask for |
-| `merge_pages` | What is worth keeping from `other_page`, moved into `page`, then the redirect of `other_page`. `suggested` holds at most 2,000 characters: split a longer part into several items. A price or phone number that `profile` lacks cannot be moved: leave it out, and tell the person |
+| `merge_pages` | What is worth keeping from `other_page`, moved into `page`, then the redirect of `other_page`. `suggested` holds at most 2,000 characters: split a longer part into several items. A price or phone number that `profile` lacks cannot be moved: leave it out, say in the item's `why` that it was left behind, without the figure or number, and tell the person when one is there |
 | `prune_or_redirect` | The redirect of `page`; or, when no other page covers its topic, one item that says to remove it |
 
 **A redirect is an item of its own.** Only `merge_pages` and `prune_or_redirect` take one, and one recommendation takes one at most. Set `redirect_to` to a full `https://` or `http://` address on the domain's own host: no subdomain, no other site, and not the address being redirected. Fill the other fields as for any item: for Northgate Plumbing, `section` "Redirect", `now` "/drain-tips/ shows its own page", `suggested` "/drain-tips/ leads to /drain-cleaning/", and `why`.
@@ -188,8 +192,6 @@ When every recommendation is left out, send no items and say why in `nothing_to_
 A person always chooses the items, in the job's drawer on the Jobs page, or in this chat (`chat_approval`). The Pages step does not show this job. Never choose for them.
 
 ### Make the chosen changes
-
-A customer can read every `reason`. Write it in plain words: name no tool, no error code and not CADE. Where the steps below say "that reason", give its meaning, such as "This site's own pages are left unchanged."
 
 Write the changes to the page first, with `job_write` and a read back after each write, as in a page changes job. Give a removal `done_by_person`, with the steps in `reason`. A write that answers `409 PAGE_LOCKED` means the site's own pages are left unchanged: give the item `skipped` with that reason. CADE keeps a copy of the page before the first write here too, but `page_copy_restore` does not reach it.
 
