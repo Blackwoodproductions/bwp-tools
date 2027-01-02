@@ -228,20 +228,20 @@ When the job ends, a recommendation is done only when every item chosen for it i
 
 This job asks where a live article that is on no page of the topical map belongs. You propose one of four outcomes, and a person approves it or sends it back. The job writes nothing to the site, so you find no builder and no page id, and the packet has no `page` and no `profile`. It gives `rules`, `outcomes` (each with its `when`, `give` and `then`), `article`, `map_pages` and, when there are any, `leaving_pages`. Follow `rules`; the steps below add how to decide and what comes after.
 
-1. **Check that it still needs a place.** When `recommendations` is empty, the article got a place or left the site while the job waited: submit a `plan` with only `nothing_to_change`, which says so, and go to step 5.
+1. **Check that it still needs a place.** When `recommendations` is empty, the article got a place or left the site while the job waited: submit a `plan` with only `nothing_to_change`, which says so, and go to step 5. A customer can read it: name no tool, no code and no product.
 2. **Read** `article.text` before you choose. When `text_cut` is true you have its first 8,000 characters, and `site_page` gives no more: judge the rest by `title` and `article.search_console.top_searches`, and claim nothing in `why` that you did not read.
-3. **Choose** the first outcome that fits, in this order:
+3. **Choose** the first outcome that fits, in the order below. On a large map the packet leaves out the pages' `other_searches`, and may leave out some pages too: `other_searches_note`, `map_pages_note` or `leaving_pages_note` says so. When one is there, read `topical_map(domain)` before you choose. Each of its `pages` has an `id`, a `role` and an `address` (null while it is not live). The page's searches are the `queries` of the `clusters` that its `cluster_id` and its `sections` name. Pass over a page whose `state` is `dropped` or `made_section`.
 
    | The article | `outcome` | Watch for |
    |---|---|---|
    | Answers the same search as a page of the map | `merge_into` | Only a page of `map_pages` whose `live` is true. That page stays, and the article is the one redirected to it |
    | Serves a topic of the map, with a search of its own | `add_under` | The page above it is the `root` or a `core_node`, live or still planned, never an `outer_node`. Compare `main_search` with the `main_search` and `other_searches` of every page, those of `leaving_pages` too: the check refuses one that any of them has |
-   | Had no traffic in the 28 days and fits no topic of the map | `remove_or_redirect` | Refused when `has_data` is false: choose one of the other three. `redirect_to` is a page that is there now: an address that was gone or redirected at the last crawl is refused |
-   | Is useful, but off the map's topics | `leave_out` | `why` says what makes it useful |
+   | Had no traffic in the 28 days and fits no topic of the map | `remove_or_redirect` | Refused when `has_data` is false, which means the site has no figures for those days: choose one of the other three. Not for an article whose `published_at` is after `start` either: its figures cover only a part of the days. `redirect_to` is a page that is there now: an address that was gone or redirected at the last crawl is refused |
+   | Is useful, but off the map's topics, or fits no row above | `leave_out` | `why` says what keeps the article |
 
-   - **The same search as a page still planned** (`live` false): nothing can be merged into it yet. Choose `add_under` with another search the article itself answers, one no page has. When it answers no other, choose `leave_out` and name the planned page in `why`.
+   - **The same search as a page still planned** (`live` false): nothing can be merged into it yet. Choose `add_under` with another search the article itself answers, one no page has. When it answers no other, choose `leave_out`. The article is then not asked about again, also once that page is live. Say both in `why`, which is what the approver reads: that a planned page has its search, by that page's title, and that the article will not come up again.
    - **`leaving_pages`** are about to leave the site. None takes the article: not as `planned_page_id`, not as `redirect_to`. Their searches stay taken until they are gone, so an article that answers one needs another search of its own, or a merge into a page of `map_pages` that answers the same search.
-4. **Submit** a `plan` that holds only `placement`. A customer can read `why`. For an article of Northgate Plumbing:
+4. **Submit** a `plan` that holds only `placement`. A customer can read `why`: name no tool, no code and no product. For an article of Northgate Plumbing:
 
    ```json
    {"placement": {"outcome": "add_under", "planned_page_id": "{id of the drain cleaning page}", "main_search": "how to clear a shower drain", "why": "It explains clearing a shower drain at home, a part of drain cleaning that no page of the map covers."}}
