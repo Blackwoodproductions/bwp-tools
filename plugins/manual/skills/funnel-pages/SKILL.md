@@ -239,7 +239,7 @@ This job asks where a live article that is on no page of the topical map belongs
    | Had no traffic in the 28 days and fits no topic of the map | `remove_or_redirect` | Refused when `has_data` is false, which means the site has no figures for those days: choose one of the other three. Not for an article whose `published_at` is after `start` either: its figures cover only a part of the days. `redirect_to` is a page that is there now: an address that was gone or redirected at the last crawl is refused |
    | Is useful, but off the map's topics, or fits no row above | `leave_out` | `why` says what keeps the article |
 
-   - **The same search as a page still planned** (`live` false): nothing can be merged into it yet. Choose `add_under` with another search the article itself answers, one no page has. When it answers no other, choose `leave_out`. The article is then not asked about again, also once that page is live. Say both in `why`, which is what the approver reads: that a planned page has its search, by that page's title, and that the article will not come up again.
+   - **The same search as a page that is still planned** (`live` false) **or `locked`**: nothing can be merged into it now. Choose `add_under` with another search the article itself answers, one no page has. When it answers no other, choose `leave_out`. The article is then not asked about again, also once that page is live or unlocked. Say both in `why`, which is what the approver reads: that a planned or locked page has its search, by that page's title, and that the article will not come up again.
    - **`leaving_pages`** are about to leave the site. None takes the article: not as `planned_page_id`, not as `redirect_to`. Their searches stay taken until they are gone, so an article that answers one needs another search of its own, or a merge into a page of `map_pages` that answers the same search.
 4. **Submit** a `plan` that holds only `placement`. A customer can read `why`: name no tool, no code and no product. For an article of Northgate Plumbing:
 
@@ -259,7 +259,7 @@ This job asks where a live article that is on no page of the topical map belongs
 
 An article that got a place or left the site before the approval only has its recommendation closed.
 
-**Approved, but not written.** CADE checks the map and the site again at the approval. When they changed so that the outcome no longer fits (the page left the map or is no longer live, its search was taken, another recommendation moves the article), it writes nothing and the job reads `needs_person`. The finding on `fixes` says why and what the person can do: send the plan back with a note, or skip the job. Report that sentence and leave the choice to them. After their note, on either stage, `plan` is open again: go on as under "A note".
+**Approved, but not written.** CADE checks the map and the site again at the approval. When they changed so that the outcome no longer fits (the page left the map, is no longer live or is locked against a merge, the search was taken, another recommendation moves the article), it writes nothing and the job reads `needs_person`. The finding on `fixes` says why and what the person can do: send the plan back with a note, or skip the job. Report that sentence and leave the choice to them. After their note, on either stage, `plan` is open again: go on as under "A note".
 
 ### Never, in a recommendations job
 
