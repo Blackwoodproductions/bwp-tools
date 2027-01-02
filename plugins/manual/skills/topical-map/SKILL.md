@@ -53,7 +53,7 @@ Claim and read each packet as `manual:work-jobs` "One job" says. When `gather`, 
 | `gather` | `site`; `profile` (business name, primary keyword, primary city, services, services not offered, topics to avoid) and `areas`; `confirmed_keywords`; `search_console_queries` (up to 300); `topic_candidates` (up to 200); `inventory_pages`; `inventory_note`, only when the site has more than 1,000 crawled pages; `limits` (`max_queries` 600, `max_pages` 150) | Empty |
 | `foundation` | `site`, `profile`, `areas` | Empty: no gather output |
 | `clusters` | `site`, `named_pages`, `inventory`, `inventory_note` | `gather` and `foundation`; the searches to group are `approved.gather.queries` |
-| `map` | `site`, `named_pages`, `inventory`, `inventory_note`, `limits` (`max_pages` 150, `max_new_page_level` 3, `page_tests_to_pass` 3), `four_page_tests` | `foundation` and `clusters`, no gather output; the clusters to place are `approved.clusters.clusters` |
+| `map` | `site`, `named_pages`, `inventory`, `inventory_note`, `limits` (`max_pages` 150, or more in a revision that keeps more; `max_new_page_level` 3, `page_tests_to_pass` 3), `four_page_tests` | `foundation` and `clusters`, no gather output; the clusters to place are `approved.clusters.clusters` |
 
 - `confirmed_keywords`: every keyword of the confirmed list, each with `text`, `named_page` (the address of the page the customer named for it, or the one the funnel plan left it to, itself or through a keyword it joins, or null), `demand` and `demand_kind`. `search_console_queries` and `topic_candidates` rows have `text`, `demand` and `demand_kind`; a topic candidate also has `similar_sites`.
 - `funnel_pages`, at `clusters` and `map`, on a first map of a domain that built its funnel pages first and on a revision of any domain: the live funnel pages the map takes in (a revision lists those the map in force holds no page for), each `{main_search, address, title, section_keywords}`. `main_search` can be null. `section_keywords` are confirmed keywords the funnel plan answers as sections of that page (`[]` with none). Only pages that are live and read since first published are listed.
@@ -138,15 +138,15 @@ Write `pages`, each `{cluster, role, parent, existing_page, page_tests, sections
 6. **Named pages.** A keyword in `named_pages` stays on the page the customer named: its cluster is the page whose `existing_page` is that `url`, or a section of it. When two keywords name one page, the second keyword's cluster is a section of the first's page. A named page is used as given: it needs neither `crawled` nor `can_match` to be true. The exceptions: a funnel page's `main_search` and `section_keywords` (step 7), and a replaced article's search whose named page is that article's `address` (Funnel pages in a revision).
 7. **Funnel pages.** When the packet gives `funnel_pages`, place the cluster holding each one's `main_search` (from `clusters`) as a page, with the funnel page's `address` as its `existing_page`. This wins over step 6: use that `address` even when `named_pages` gives another page for the keyword. A funnel page with no `main_search` is still the `existing_page` of one page of the map. The cluster of each of its `section_keywords` is the funnel page's own or goes in the funnel page's `sections` (not another parent's), never a page of its own, even when `named_pages` gives another page.
 8. **Page tests.** A page to write, other than the root, lists in `page_tests` the tests it passes, at least 3 of the four in `four_page_tests`: `demand` (its cluster's `demand` in `approved.clusters.clusters` is above 0), `different_entities` (its entities differ from its parent's: "combi boiler repair cost" shares them with "boiler repair cost" and fails), `low_similarity` (it is not close to a sibling page's cluster) and `known_pattern` (a kind of page searchers expect, such as a price, comparison or review page). The check counts `demand` only when the cluster has demand, and takes the other three as you list them: list only those the page passes. Leave `page_tests` empty on the root and on an existing page.
-9. **Size.** At most 150 pages, existing ones included. Sections are not pages.
+9. **Size.** At most 150 pages, existing ones included. Sections are not pages. Articles added with `add_under` can take a map past 150: a revision that keeps 150 pages or more holds those, the root and the listed `funnel_pages`, and no other page.
 
-**Sections or pages.** A cluster earns a page of its own when it passes the page tests. One that narrows its parent without new entities, sits close to a sibling, has no demand, would sit below level 3 or does not fit in the 150 becomes a section of its parent, in `sections`, in the order the page reads. Keep a page for another service, another place or another kind of page.
+**Sections or pages.** A cluster earns a page of its own when it passes the page tests. One that narrows its parent without new entities, sits close to a sibling, has no demand, would sit below level 3 or does not fit in the size limit (step 9) becomes a section of its parent, in `sections`, in the order the page reads. Keep a page for another service, another place or another kind of page.
 
 The checks refuse:
 - no root, a second root, a root with a parent or on an outer cluster, a page with no parent, and a role that does not follow its cluster's part;
 - a parent that is not a page of the map, and parents that loop;
 - a page to write below level 3, and a page under an outer page;
-- more than 150 pages;
+- more pages than step 9 allows;
 - a kept cluster placed nowhere or twice, a dropped cluster placed, and a cluster id the clusters stage does not hold;
 - a named page not used as given, other than as step 6 excepts;
 - a funnel page's cluster placed as a section or left out, its page with another `existing_page` than the funnel page's `address`, and a funnel page with no `main_search` that is no page's `existing_page`;
@@ -168,7 +168,7 @@ When `map` passes, `job_submit` answers `in_review` and the lease ends. A person
 
 ## Live articles on no page of the map
 
-Where staff switched it on for the domain, each live article that no page of the map in force holds opens a recommendation of the kind `place_article`, until a person decides where it belongs. Each is a recommendations job of its own, never part of a map job: work it as `manual:funnel-pages` "Place an article" says. An approved `add_under` adds the article to the map in force as an outer page, with no revision and no new version.
+Where staff switched it on for the domain, CADE opens a recommendation of the kind `place_article` for each live article that no page of the map in force holds. It opens none for an article a funnel page replaced, one another recommendation merges, removes or redirects, or one a person left out of the map. It closes an open one by itself once the article has a page or left the site. Each is a recommendations job of its own, never part of a map job: work it as `manual:funnel-pages` "Place an article" says. An approved `add_under` adds the article to the map in force as an outer page, with no revision and no new version.
 
 ## Revising the map
 
