@@ -1,6 +1,6 @@
 ---
 name: funnel-pages
-description: Work a CADE funnel page job (funnel_page), page changes job (page_changes) or recommendations job (recommendations) through cade-mcp. Funnel page - write one page of the approved funnel plan from the confirmed profile alone; a person reviews it, CADE saves it as a draft; publish only when a person asks. Page changes - read a page the site has whole, suggest what its keyword needs, stop while a person chooses, then write and check each chosen change. Recommendations - the same for what a map review or the topical map recommends for a page, merges and redirects included. Use for a claimed job of these types, "work funnel page job {id}", "work page changes job {id}", "work recommendations job {id}", "write the page for {keyword} on {domain}", "redraft the page after my note", "fix the draft findings on job {id}", "suggest changes to {page} on {domain}", "set up the redirect of recommendation {id} on {domain}", "publish the page for {keyword} on {domain}". Claiming, submitting and watching are manual:work-jobs.
+description: Work a CADE funnel page job (funnel_page), page changes job (page_changes) or recommendations job (recommendations) through cade-mcp. Funnel page - write one page of the approved funnel plan from the confirmed profile alone; a person reviews it, CADE saves it as a draft; publish only when a person asks. Page changes - read a page the site has whole, suggest what its keyword needs, stop while a person chooses, then write each chosen change. Recommendations - the same for what a map review or the topical map recommends for a page, merges, redirects and placing an article. Use for a claimed job of these types, "work funnel page job {id}", "work page changes job {id}", "work recommendations job {id}", "write the page for {keyword} on {domain}", "redraft the page after my note", "fix the draft findings on job {id}", "suggest changes to {page} on {domain}", "set up the redirect of recommendation {id} on {domain}", "publish the page for {keyword} on {domain}". Claiming, submitting and watching are manual:work-jobs.
 ---
 
 # manual: funnel-pages
@@ -151,7 +151,9 @@ An admin can put the copy CADE kept back on the site with `page_copy_restore(dom
 
 ## Recommendations jobs
 
-A recommendations job (`recommendations`) carries out what the topical map or a map review recommends for one page of the site. Recommendations on one page share a job; a merge (`merge_pages`) always has a job of its own. It is made when recommendations go on the Jobs board: a person schedules them in the app, or CADE does where that is switched on. `jobs_start` does not carry it, so you never start one. Its stages are those of a page changes job, `plan` and `fixes`, both yours, and everything under "Page changes jobs" holds except where this section says otherwise.
+A recommendations job (`recommendations`) carries out what the topical map or a map review recommends for one page of the site. Recommendations on one page share a job; a merge (`merge_pages`) and an article to place (`place_article`) always have a job of their own. It is made when recommendations go on the Jobs board: a person schedules them in the app, or CADE does where that is switched on. `jobs_start` does not carry it, so you never start one. Its stages are those of a page changes job, `plan` and `fixes`, both yours, and everything under "Page changes jobs" holds except where this section says otherwise.
+
+When the packet gives an `article` and `map_pages`, the job is to place an article (`place_article`): follow "Place an article" below in place of the steps before it. Nothing on the page changes.
 
 ### Read the recommendations first
 
@@ -221,6 +223,43 @@ When the job ends, a recommendation is done only when every item chosen for it i
 "Set up the redirect of recommendation {id} on {domain}" makes a redirect a person chose in a job that has ended. For a merge, first ask whether the content worth keeping from the old page is on the page that stays, and read that page to check. If it is not, stop: the content is moved first. Then make the dry run, show the two addresses and the answer, get the person's yes, then make the real call and read its answer as in the table above; on `ready`, tell the person the step and call again once it is done. One that works marks the recommendation done when its job left no other step. `409 ITEM_NOT_APPROVED`: no person chose a redirect for it, so it goes through a job first.
 
 **Undo** for one of two reasons: a person asks, or a check at `fixes` finds that a merge's redirect is live while a chosen change of that merge is not `done`. For that finding, finish the change first; when you cannot, ask the person whether to undo the redirect, and after the undo give it `done_by_person` with the content-first step above. With no person there, or without their yes, undo nothing: give the redirect `done_by_person`, with this in `reason`: "The redirect from {old} to {new} is live, but the content is missing: move it into {new}." An undo is the same two calls with `remove=true`, the dry run first and the real call only after the person's yes; `removed` means it is undone. It removes only the redirect this recommendation's own call made (`409 REDIRECT_NOT_MADE` when there is none) and opens the recommendation again. When the map was revised since, also give `topical_map_id`, the id of the version the recommendation is on, from `api_get("/domains/{domain}/topical-maps")`. It then opens on that older version, where it can only be read, and the redirect cannot be made again from there.
+
+### Place an article
+
+This job asks where a live article that is on no page of the topical map belongs. You propose one of four outcomes, and a person approves it or sends it back. The job writes nothing to the site, so you find no builder and no page id, and the packet has no `page` and no `profile`. It gives `rules`, `outcomes` (each with its `when`, `give` and `then`), `article`, `map_pages` and, when there are any, `leaving_pages`. Follow `rules`; the steps below add how to decide and what comes after.
+
+1. **Check that it still needs a place.** When `recommendations` is empty, the article got a place or left the site while the job waited: submit a `plan` with only `nothing_to_change`, which says so, and go to step 5. A customer can read it: name no tool, no code and no product.
+2. **Read** `article.text` before you choose. When `text_cut` is true you have its first 8,000 characters, and `site_page` gives no more: judge the rest by `title` and `article.search_console.top_searches`, and claim nothing in `why` that you did not read.
+3. **Choose** the first outcome that fits, in the order below. On a large map the packet leaves out the pages' `other_searches`, and may leave out some pages too: `other_searches_note`, `map_pages_note` or `leaving_pages_note` says so. When one is there, read `topical_map(domain)` before you choose. Each of its `pages` has an `id`, a `role` and an `address` (null while it is not live). The page's searches are the `queries` of the `clusters` that its `cluster_id` and its `sections` name. Pass over a page whose `state` is `dropped` or `made_section`.
+
+   | The article | `outcome` | Watch for |
+   |---|---|---|
+   | Answers the same search as a page of the map | `merge_into` | Only a page of `map_pages` whose `live` is true. That page stays, and the article is the one redirected to it |
+   | Serves a topic of the map, with a search of its own | `add_under` | The page above it is the `root` or a `core_node`, live or still planned, never an `outer_node`. Compare `main_search` with the `main_search` and `other_searches` of every page, those of `leaving_pages` too: the check refuses one that any of them has |
+   | Had no traffic in the 28 days and fits no topic of the map | `remove_or_redirect` | Refused when `has_data` is false, which means the site has no figures for those days: choose one of the other three. Not for an article whose `published_at` is after `start` either: its figures cover only a part of the days. `redirect_to` is a page that is there now: an address that was gone or redirected at the last crawl is refused |
+   | Is useful, but off the map's topics, or fits no row above | `leave_out` | `why` says what keeps the article |
+
+   - **The same search as a page that is still planned** (`live` false) **or `locked`**: nothing can be merged into it now. Choose `add_under` with another search the article itself answers, one no page has. When it answers no other, choose `leave_out`. The article is then not asked about again, also once that page is live or unlocked. Say both in `why`, which is what the approver reads: that a planned or locked page has its search, by that page's title, and that the article will not come up again.
+   - **`leaving_pages`** are about to leave the site. None takes the article: not as `planned_page_id`, not as `redirect_to`. Their searches stay taken until they are gone, so an article that answers one needs another search of its own, or a merge into a page of `map_pages` that answers the same search.
+4. **Submit** a `plan` that holds only `placement`. A customer can read `why`: name no tool, no code and no product. For an article of Northgate Plumbing:
+
+   ```json
+   {"placement": {"outcome": "add_under", "planned_page_id": "{id of the drain cleaning page}", "main_search": "how to clear a shower drain", "why": "It explains clearing a shower drain at home, a part of drain cleaning that no page of the map covers."}}
+   ```
+
+5. **Stop.** The plan lands `in_review`. Only a person approves it, on the Jobs board: a yes in the chat does not count, `chat_approval` is refused, and no setting approves it by itself. An unattended run may propose. Tell the person the outcome and where to approve it, then watch the job as `manual:work-jobs` says.
+
+**A note** opens `plan` again with a packet built anew. Claim the job, read the note, then choose from this packet's `map_pages` and ids, not from those you read before.
+
+**Approved.** `fixes` closes by itself and CADE carries out the outcome:
+
+- `add_under`: the article joins the map as an outer page, with a link each way between it and the page above it on the map. No link is written into a page by this job.
+- `merge_into`, `remove_or_redirect`: a new recommendation opens, `merge_pages` (`page` is the map's page, `other_page` the article) or `prune_or_redirect` (`page` is the article), and is worked in another job. Only that job moves content, redirects or asks for the removal: never say that the article was merged, redirected or removed.
+- `leave_out`: the article stays live and off the map, and is not asked about again.
+
+An article that got a place or left the site before the approval only has its recommendation closed.
+
+**Approved, but not written.** CADE checks the map and the site again at the approval. When they changed so that the outcome no longer fits (the page left the map, is no longer live or is locked against a merge, the search was taken, another recommendation moves the article), it writes nothing and the job reads `needs_person`. The finding on `fixes` says why and what the person can do: send the plan back with a note, or skip the job. Report that sentence and leave the choice to them. After their note, on either stage, `plan` is open again: go on as under "A note".
 
 ### Never, in a recommendations job
 
