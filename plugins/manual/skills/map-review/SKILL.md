@@ -1,6 +1,6 @@
 ---
 name: map-review
-description: Work a CADE map review job (task type map_review) through cade-mcp - findings (one move per live page of the topical map, optimise, produce or leave, from its Search Console figures, with the pages that compete and the searches that have no page) and changes (owed links placed on words that already stand in the live article, titles, descriptions, sections, pages to write next, recommendations for a person, and a revision of the map), read with map_results, map_recommendations, topical_map, site_pages and site_page; a person picks the changes, then CADE writes the chosen edits into the live articles at save. Use when a claimed job's task type is map_review, and for "work map review job {id}", "review the published pages of {domain}", "start a map review on {domain}", "fix the review findings on job {id}", "how did the map's pages do on {domain}", "what recommendations are open on {domain}". Claiming, submitting and watching are manual:work-jobs; a revision of the map is manual:topical-map.
+description: Work a CADE map review job (task type map_review) through cade-mcp - findings (one move per live page of the topical map, optimise, produce or leave, from its Search Console figures, with the pages that compete and the searches that have no page) and changes (owed links placed on words that already stand in the live article, titles, descriptions, sections, pages to write next, recommendations, and a revision of the map), read with map_results, map_recommendations, topical_map, site_pages and site_page; a person picks the changes, then CADE writes the chosen edits into the live articles at save. Use when a claimed job's task type is map_review, and for "work map review job {id}", "review the published pages of {domain}", "start a map review on {domain}", "fix the review findings on job {id}", "how did the map's pages do on {domain}", "what recommendations are open on {domain}". Claiming, submitting and watching are manual:work-jobs; a revision of the map is manual:topical-map.
 ---
 
 # manual: map-review
@@ -60,7 +60,7 @@ On a big site CADE cuts lists to keep the packet small, and leaves a note, endin
 | Tool | Reads | When |
 |---|---|---|
 | `map_results(domain, page, per_page)` | Every live page of the map in force, the most shown first, a page at a time (`per_page` up to 100, 50 by default): `address` (the packet's `page`), `planned_page_id`, `state`, `written_for_you`, `role`, `main_search`, `published_at`, `too_new`, `changed_last_review`, `clicks`, `impressions` and `position` in the window and before it (`clicks_before` and the rest), `main_search_position`, and `top_searches` (3, each with `clicks`, `impressions` and `position`) | When the packet left out a page's `top_searches` or a page's row, and to write a reason from a page's figures |
-| `map_recommendations(domain, state)` | The map's recommendations, newest first: `open` by default, `done`, or null for both | Before any `recommend` item, so you do not repeat one that is open |
+| `map_recommendations(domain, state)` | The map's recommendations, newest first: `open` by default, `done`, or null for both. `status` says where each stands, such as `scheduled` or `in_progress` while a job works it | Before any `recommend` item, so you do not repeat one that is open |
 | `topical_map(domain)` | The map in force: its planned pages and planned links, with their states | When `planned_pages` or `owed_links` was cut |
 | `site_pages(domain)`, `site_page(domain, page_id)` | An article's text, by the `page_id` `site_pages` lists for its address | Before you pick a link's words or a section's heading |
 | `search_console_queries(domain, page, per_page)` | The site's Search Console searches of the last 90 days | When `searches_not_in_map` was cut |
@@ -129,12 +129,12 @@ Work in this order: owed links, then the pages the findings moved to `optimise`,
 
 ### Recommendations
 
-`{kind: "recommend", recommendation, page, other_page, evidence}`: work for a person, with the evidence (at most 500 characters: the figures, the searches, the fact that differs).
+`{kind: "recommend", recommendation, page, other_page, evidence}`: work this review does not write itself, with the evidence (at most 500 characters: the figures, the searches, the fact that differs). `page` is always the page to change.
 
 | `recommendation` | When |
 |---|---|
-| `merge_pages` | Two pages compete for one search: `page` the weaker, `other_page` the stronger. Merge with a permanent redirect; a canonical tag alone is not enough |
-| `prune_or_redirect` | A page fits no cluster, or never ranked and has no search of its own |
+| `merge_pages` | Two pages compete for one search: `page` is the page that stays, usually the stronger, and `other_page` is redirected to it. Never the home page as `other_page`. Merge with a permanent redirect; a canonical tag alone is not enough |
+| `prune_or_redirect` | A page fits no cluster, or never ranked and has no search of its own: `page` is the page to go, `other_page` the closest page on its topic to redirect it to, when there is one; never the home page |
 | `add_link` | A page of the site's own owes a link (`page` carries it, `other_page` is the target). Between two pages a planned link joins, it is that link's recommendation |
 | `fix_fact` | A fact differs between pages: a name, an address, a price |
 | `update_page` | A change to a page CADE does not edit (the site's own page, a funnel page), or an edit the article cannot take (a description on a site with no SEO plugin, a section in an article not written in blocks) |
@@ -180,7 +180,9 @@ In an unattended run, never send `chat_approval`: `in_review` ends the session w
 
 At `save` CADE reads each chosen article once, applies every chosen edit, writes it once and reads it back. Its `outcomes` give each chosen edit `done` or `failed` with a reason. An edit already on the site is `done` without a write. An edit fails alone: when the customer changed the article and a link's words are gone, that item fails and the others are written. A refused sign-in or a site that does not answer stops the stage, and the job needs a person; run again, it writes only what is missing.
 
-When the job completes, CADE records the review once: the pages it changed read `changed_last_review` until the next review, the pages chosen to write next are written first, the chosen recommendations open, and the package counts one review. A chosen `revise_map` then starts a revision. Read the results again with `map_results` and `map_recommendations`.
+When the job completes, CADE records the review once: the pages it changed read `changed_last_review` until the next review, the pages chosen to write next are written first, the chosen recommendations open (below), and the package counts one review. A chosen `revise_map` then starts a revision. Read the results again with `map_results` and `map_recommendations`.
+
+**The chosen recommendations** are worked in recommendations jobs (`recommendations`, `manual:funnel-pages`), one per page and one per merge. They go on the Jobs board by themselves where CADE is set to do that; elsewhere they stay Open until a person schedules them in the app. Never start one: `jobs_start` does not carry the type. To say where one stands, read its `status` in `map_recommendations`. When it reads `open`, say that a person can schedule it in the app; otherwise say nothing about starting it.
 
 ## Never
 
